@@ -156,13 +156,8 @@ const DEFAULT = {
   vat: 8,
   downMax: 0.2,    // phần lẻ <= 0,2 tấn làm tròn xuống; đến 0,5 tính 0,5; trên 0,5 lên tròn tấn
   minTons: 0.5,
-  // Hệ số theo số tấn (sau làm tròn), áp cho mọi bậc trừ nội thành
-  coef: [
-    {upTo:1, k:2,   label:"đến 1 tấn"},
-    {upTo:3, k:1.5, label:"trên 1 đến 3 tấn"},
-    {upTo:5, k:1.3, label:"trên 3 đến 5 tấn"},
-    {upTo:null, k:1, label:"trên 5 tấn"}
-  ],
+  // Hệ số giảm dần theo tấn (trừ nội thành); số lẻ thì tính nội suy giữa 2 mốc, từ mốc cuối trở lên giữ nguyên
+  coef: [[1,2],[2,1.6],[3,1.4],[4,1.25],[5,1.1],[6,1]],
   bigNoteOver: 10, bigNote: "Đơn trên 10 tấn: cước có thể tốt hơn, giảm 50–100k/tấn. Hỏi lại Tú để check chính xác.",
   bigNoteCustomer: "Đơn trên 10 tấn có thể được giảm thêm 50–100k/tấn, bên em sẽ xác nhận giá chính xác.",
   // Bảng bậc km: đến km (null = trở lên), giá mỗi tấn
@@ -213,13 +208,18 @@ function unitPrice(km,m,bt){
   if(m==="formula"){const p=r1k(cfg.formula.base+cfg.formula.perKm*km);return {p,city:false,label:`${vnd(cfg.formula.base)} + ${num(cfg.formula.perKm)} đ × ${num(km)} km`}}
   return {p:t.price,city:false,label:`Bậc ${t.name} (${t.toKm==null?"trên "+num(tierFor(0).ts.at(-2).toKm):"đến "+num(t.toKm)} km)`};
 }
+function coefAt(t){
+  const c=cfg.coef;
+  if(t<=c[0][0])return c[0][1];
+  for(let i=1;i<c.length;i++){if(t<=c[i][0]){const [a,ka]=c[i-1],[b,kb]=c[i];return +(ka+(kb-ka)*(t-a)/(b-a)).toFixed(3)}}
+  return c[c.length-1][1];
+}
 function quote(tons,km,m){
   const bt=tons>0?billTons(tons):0;
   const u=unitPrice(km,m,bt);
-  const c=u.city?null:cfg.coef.find(c=>c.upTo==null||bt<=c.upTo);
-  const k=c?c.k:1;
+  const k=u.city?1:coefAt(bt);
   const unit=r1k(u.p*k);
-  return {bt,u,c,k,unit,base:r1k(bt*unit)};
+  return {bt,u,k,unit,base:r1k(bt*unit)};
 }
 
 function drawUnl(){$("unl").innerHTML=cfg.unload.map((u,i)=>`<button type="button" data-u="${i}" aria-pressed="${i===unl}">${esc(u.name)}<small>${esc(u.note)}</small></button>`).join("")}
@@ -249,7 +249,7 @@ function calc(){
   $("tfill").textContent=ts.map(t=>`${t.toKm==null?"trên "+num(ts[ts.length-2].toKm):"≤"+num(t.toKm)} km: ${num(t.price/1000)}k${t.city&&t.bigOver!=null?` (trên ${num(t.bigOver)} tấn ${num(t.bigPrice/1000)}k)`:""}`).join(" · ");
 
   const L=[[`Hàng ${num(tons)} tấn, làm tròn tính`,`${num(q.bt)} tấn`],[q.u.label,`${vnd(q.u.p)}/tấn`]];
-  if(q.k!==1)L.push([`Đơn ${q.c.label}: × ${num(q.k)}`,`${vnd(q.unit)}/tấn`]);
+  if(q.k!==1)L.push([`Hệ số đơn ${num(q.bt)} tấn: × ${num(q.k)}`,`${vnd(q.unit)}/tấn`]);
   L.push([`${num(q.bt)} tấn × ${vnd(q.unit)}`,vnd(q.base)]);
   if(uf)L.push([uf.label,vnd(ufee)]);
   if(adj)L.push([`${adj>0?"Cộng thêm":"Giảm"}${adjr?": "+adjr:""}`,(adj>0?"+":"")+vnd(adj)]);
