@@ -155,6 +155,7 @@ const DEFAULT = {
   downMax: 0.2,    // phần lẻ <= 0,2 tấn làm tròn xuống; đến 0,5 tính 0,5; trên 0,5 lên tròn tấn
   minTons: 0.5,
   smallUnder: 5, smallK: 1.3,   // đơn dưới 5 tấn nhân 1,3 (không áp cho nội thành)
+  tinyUnder: 3, tinyKm: 100, tinyK: 1.5,   // đơn dưới 3 tấn đi trên 100 km nhân 1,5
   // Bảng bậc km: đến km (null = trở lên), giá mỗi tấn
   tiers: [
     {name:"Nội thành", toKm:30,   price:600000, city:true, bigOver:5, bigPrice:500000}, // nội thành HCM: trên 5 tấn 500k/tấn
@@ -207,8 +208,10 @@ function quote(tons,km,m){
   const bt=tons>0?billTons(tons):0;
   const u=unitPrice(km,m,bt);
   const small=!u.city&&bt<cfg.smallUnder;
-  const unit=r1k(u.p*(small?cfg.smallK:1));
-  return {bt,u,small,unit,base:r1k(bt*unit)};
+  const tiny=small&&bt<cfg.tinyUnder&&km>cfg.tinyKm;
+  const k=tiny?cfg.tinyK:small?cfg.smallK:1;
+  const unit=r1k(u.p*k);
+  return {bt,u,small,tiny,k,unit,base:r1k(bt*unit)};
 }
 
 function drawUnl(){$("unl").innerHTML=cfg.unload.map((u,i)=>`<button type="button" data-u="${i}" aria-pressed="${i===unl}">${esc(u.name)}<small>${esc(u.note)}</small></button>`).join("")}
@@ -237,7 +240,7 @@ function calc(){
   $("tfill").textContent=ts.map(t=>`${t.toKm==null?"trên "+num(ts[ts.length-2].toKm):"≤"+num(t.toKm)} km: ${num(t.price/1000)}k${t.city&&t.bigOver!=null?` (trên ${num(t.bigOver)} tấn ${num(t.bigPrice/1000)}k)`:""}`).join(" · ");
 
   const L=[[`Hàng ${num(tons)} tấn, làm tròn tính`,`${num(q.bt)} tấn`],[q.u.label,`${vnd(q.u.p)}/tấn`]];
-  if(q.small)L.push([`Đơn dưới ${num(cfg.smallUnder)} tấn: × ${num(cfg.smallK)}`,`${vnd(q.unit)}/tấn`]);
+  if(q.small)L.push([q.tiny?`Đơn dưới ${num(cfg.tinyUnder)} tấn, trên ${num(cfg.tinyKm)} km: × ${num(q.k)}`:`Đơn dưới ${num(cfg.smallUnder)} tấn: × ${num(q.k)}`,`${vnd(q.unit)}/tấn`]);
   L.push([`${num(q.bt)} tấn × ${vnd(q.unit)}`,vnd(q.base)]);
   if(uf)L.push([uf.label,vnd(ufee)]);
   if(adj)L.push([`${adj>0?"Cộng thêm":"Giảm"}${adjr?": "+adjr:""}`,(adj>0?"+":"")+vnd(adj)]);
