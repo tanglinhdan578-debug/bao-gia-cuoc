@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Báo giá cước xe</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+[hidden]{display:none!important}
+/* VOICE work: a quick money tool for a sales team
+   IDEA a printed waybill / phiếu báo giá that fills itself in
+   PICTURE the quote ticket: big price, load bar of the truck tier, the worked sum
+   COLOUR white/black, one mint field for the price; night black with mint ink
+   TYPE Be Vietnam Pro 800 display + 400/500 text (full Vietnamese marks)
+   LAYOUT laptop: inputs left, ticket right; phone: inputs then sticky price bar */
+:root{--bg:#ffffff;--ink:#101112;--mute:#5b6160;--line:#d9dddb;--mint:#b8f5d0;--mintink:#0b2e1b;--panel:#f6f7f6;--warn:#9a3b00}
+@media(prefers-color-scheme:dark){:root{--bg:#0c0d0d;--ink:#eef2ef;--mute:#a3aba7;--line:#2b302e;--mint:#123a26;--mintink:#b8f5d0;--panel:#151817;--warn:#ffb37a}}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;margin:0;overflow-x:clip}
+.wrap{max-width:1120px;margin:0 auto;padding-block:24px 48px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1{font-size:clamp(30px,4.4vw,42px);line-height:1.05;letter-spacing:-.02em;margin:0 0 4px;font-weight:800}
+.sub{color:var(--mute);margin:0 0 20px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:start}
+.card{border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--panel)}
+label{display:block;font-weight:700;margin:0 0 6px}
+.field{margin-bottom:18px}
+.row{display:flex;gap:8px;align-items:center}
+input[type=number],input[type=text],select{font:inherit;font-size:18px;width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:48px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.unit{color:var(--mute);white-space:nowrap;font-weight:500}
+.zones{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.zones button{font:inherit;text-align:left;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer;min-height:56px}
+.zones button small{display:block;color:var(--mute);font-size:13px}
+.zones button[aria-pressed=true]{border-color:var(--ink);background:var(--mint);color:var(--mintink)}
+.zones button[aria-pressed=true] small{color:var(--mintink)}
+.chk{display:flex;gap:10px;align-items:center;font-weight:500;margin:4px 0}
+.chk input{width:20px;height:20px}
+.ticket{border:1.5px solid var(--ink);border-radius:14px;overflow:hidden;background:var(--bg)}
+.price{background:var(--mint);color:var(--mintink);padding:20px}
+.price .lbl{font-weight:700}
+.price .big{font-size:clamp(40px,6.5vw,64px);font-weight:800;letter-spacing:-.02em;line-height:1.05;white-space:nowrap;font-variant-numeric:tabular-nums}
+.price .note{font-size:14px;margin-top:4px}
+.truck{padding:16px 20px;border-bottom:1px dashed var(--line)}
+.bar{display:flex;gap:3px;margin:10px 0 6px}
+.bar div{flex:1;height:34px;border-radius:5px;background:var(--line);position:relative;font-size:12px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px;color:var(--mute)}
+.bar div.on{background:var(--ink);color:var(--bg);font-weight:700}
+.bar div.past{background:color-mix(in srgb,var(--ink) 28%,var(--bg))}
+.fill{font-size:14px;color:var(--mute)}
+.calc{padding:14px 20px}
+.calc table{width:100%;border-collapse:collapse;font-size:15px}
+.calc td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.calc td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;padding-left:12px}
+.calc tr.tot td{font-weight:800;border-bottom:0;font-size:17px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;padding:0 20px 20px}
+.btn{font:inherit;font-weight:700;padding:12px 18px;border-radius:10px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;min-height:48px}
+.btn.ghost{background:transparent;color:var(--ink)}
+.msg{font-size:14px;color:var(--mintink);background:var(--mint);border-radius:8px;padding:6px 10px;align-self:center}
+.err{color:var(--warn);font-size:14px;margin-top:6px}
+textarea{width:100%;font:14px/1.5 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel);color:var(--ink);margin:0 20px 20px;width:calc(100% - 40px)}
+details{margin-top:28px;border-top:1px solid var(--line);padding-top:16px}
+summary{font-weight:800;font-size:20px;cursor:pointer}
+.scroll{overflow-x:auto}
+.cfg{border-collapse:collapse;font-size:15px;min-width:520px;margin-top:12px}
+.cfg th{text-align:left;font-weight:700;padding:6px 8px;border-bottom:1.5px solid var(--ink)}
+.cfg td{padding:6px 8px;border-bottom:1px solid var(--line)}
+.cfg input{font-size:15px;min-height:38px;padding:6px 8px}
+.sample{font-size:14px;color:var(--mute);margin-top:10px}
+.sticky{display:none}
+@media(max-width:780px){.grid{grid-template-columns:minmax(0,1fr)}.sticky{display:flex;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;justify-content:space-between;align-items:center;background:var(--mint);color:var(--mintink);padding:10px 14px;border-radius:10px;margin-bottom:14px;font-weight:800}.sticky span:last-child{font-size:22px;white-space:nowrap}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <h1>Báo giá cước xe tải</h1>
+  <p class="sub">Nhập số tấn và số km từ kho, giá hiện ra ngay. Bảng giá cập nhật 04/12/2026.</p>
+  <div class="sticky" id="stk"><span>Cước tạm tính</span><span id="stkv">0 đ</span></div>
+
+  <div class="grid">
+    <form class="card" id="f" autocomplete="off">
+      <div class="field">
+        <label for="t">Tổng trọng tải đơn hàng</label>
+        <div class="row"><input id="t" type="number" inputmode="decimal" min="0" step="0.1" value="4.3"><select id="tu" style="width:auto;min-width:92px"><option value="1000">tấn</option><option value="1">kg</option></select></div>
+      </div>
+      <div class="field">
+        <label for="km">Quãng đường từ kho</label>
+        <div class="row"><input id="km" type="number" inputmode="decimal" min="0" step="1" value="430"><span class="unit">km</span></div>
+      </div>
+      <div class="field">
+        <label>Cách tính</label>
+        <div class="zones" id="modes">
+          <button type="button" data-m="tier" aria-pressed="true">Bảng bậc km<small>giá cố định theo từng bậc</small></button>
+          <button type="button" data-m="formula" aria-pressed="false">Công thức trơn<small id="fdesc"></small></button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="adj">Cộng / trừ thêm (không bắt buộc)</label>
+        <div class="row"><input id="adj" type="number" inputmode="numeric" step="50000" placeholder="VD: 300000 hoặc -200000"><span class="unit">đ</span></div>
+        <input id="adjr" type="text" placeholder="Lý do: hàng 2 chiều, đường khó, khách quen..." style="margin-top:8px;font-size:16px">
+      </div>
+      <div class="field" style="margin-bottom:6px">
+        <label for="cust">Khách hàng / điểm giao (không bắt buộc)</label>
+        <input id="cust" type="text" placeholder="VD: Cty An Phát, giao Nha Trang">
+      </div>
+      <label class="chk"><input type="checkbox" id="vat"> Cộng VAT <span id="vatr"></span></label>
+    </form>
+
+    <div class="ticket" aria-live="polite">
+      <div class="price">
+        <div class="lbl">Cước vận chuyển</div>
+        <div class="big" id="total">0 đ</div>
+        <div class="note" id="tnote"></div>
+      </div>
+      <div class="truck">
+        <strong id="tname">Bậc km</strong>
+        <div class="bar" id="bar"></div>
+        <div class="fill" id="tfill"></div>
+      </div>
+      <div class="calc"><table id="calc"></table></div>
+      <div class="actions">
+        <button class="btn" type="button" id="copy">Sao chép báo giá</button>
+        <button class="btn ghost" type="button" id="reset">Làm lại</button>
+        <span class="msg" id="cmsg" hidden>Đã sao chép</span>
+      </div>
+      <textarea id="txt" rows="8" readonly aria-label="Nội dung báo giá"></textarea>
+    </div>
+  </div>
+
+  <details id="cfgbox" hidden>
+    <summary>Bảng giá (bấm để xem và chỉnh)</summary>
+    <p class="sample">Chỉnh ở đây chỉ lưu trên máy này; muốn đổi cho cả đội thì báo Claude cập nhật.</p>
+    <h3>Bảng bậc km (giá mỗi tấn)</h3>
+    <div class="scroll"><table class="cfg" id="cfgR"></table></div>
+    <h3>Công thức trơn</h3>
+    <p class="row" style="max-width:560px;flex-wrap:wrap"><input id="fbase" type="number" step="10000" style="width:130px"><span class="unit">đ + </span><input id="fkm" type="number" step="50" style="width:100px"><span class="unit">đ × km, mỗi tấn (trên mức nội thành)</span></p>
+    <h3>Quy tắc chung</h3>
+    <p class="row" style="max-width:560px;flex-wrap:wrap"><span class="unit">Đơn dưới</span><input id="smin" type="number" step="0.5" style="width:80px"><span class="unit">tấn nhân hệ số</span><input id="sk" type="number" step="0.1" style="width:80px"><span class="unit">(trừ nội thành)</span></p>
+    <p class="row" style="max-width:560px;flex-wrap:wrap"><span class="unit">Phần lẻ đến</span><input id="downin" type="number" step="0.05" min="0" max="0.5" style="width:90px"><span class="unit">tấn thì làm tròn xuống</span></p>
+    <p class="row" style="max-width:360px"><span class="unit">VAT</span><input id="vatin" type="number" step="0.5" min="0"><span class="unit">%</span></p>
+    <p><button class="btn ghost" type="button" id="cfgreset">Khôi phục bảng giá mặc định</button></p>
+  </details>
+</div>
+
+<script>
+{
+// ===== BẢNG GIÁ (sửa ở đây để cập nhật cho cả đội) =====
+const DEFAULT = {
+  vat: 8,
+  downMax: 0.2,    // phần lẻ <= 0,2 tấn làm tròn xuống; đến 0,5 tính 0,5; trên 0,5 lên tròn tấn
+  minTons: 0.5,
+  smallUnder: 5, smallK: 1.5,   // đơn dưới 5 tấn nhân 1,5 (không áp cho nội thành)
+  // Bảng bậc km: đến km (null = trở lên), giá mỗi tấn
+  tiers: [
+    {name:"Nội thành", toKm:30,   price:750000, city:true, bigOver:5, bigPrice:500000}, // nội thành HCM: trên 5 tấn 500k/tấn
+    {name:"Gần",       toKm:150,  price:550000},
+    {name:"Trung bình",toKm:300,  price:500000},
+    {name:"Xa",        toKm:500,  price:800000},
+    {name:"Rất xa",    toKm:1000, price:1000000},
+    {name:"Bắc",       toKm:null, price:1800000}
+  ],
+  // Công thức trơn: giá/tấn = base + perKm × km (dùng khi vượt mức nội thành)
+  formula: {base:350000, perKm:850}
+};
+// ========================================================
+
+const $=id=>document.getElementById(id);
+const clone=o=>JSON.parse(JSON.stringify(o));
+let cfg=clone(DEFAULT);
+// bảng giá khóa: nhân viên không chỉnh được
+const save=()=>{try{localStorage.setItem("bgc-cfg6",JSON.stringify(cfg))}catch(e){}};
+let mode="tier";
+const vnd=n=>Math.round(n).toLocaleString("vi-VN")+" đ";
+const num=n=>(+n).toLocaleString("vi-VN",{maximumFractionDigits:2});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const r1k=n=>Math.round(n/1000)*1000;
+
+function billTons(x){
+  const f=Math.floor(x+1e-9),fr=+(x-f).toFixed(3);
+  const b=fr===0?f:fr<=cfg.downMax?f:fr<=0.5?f+0.5:f+1;
+  return Math.max(cfg.minTons,b);
+}
+function tierFor(km){
+  const ts=cfg.tiers.slice().sort((a,b)=>(a.toKm??1e9)-(b.toKm??1e9));
+  const i=ts.findIndex(t=>t.toKm==null||km<=t.toKm);
+  return {ts,i:i<0?ts.length-1:i,t:ts[i<0?ts.length-1:i]};
+}
+function unitPrice(km,m,bt){
+  const {t}=tierFor(km);
+  if(t.city){const big=t.bigOver!=null&&bt>t.bigOver;return {p:big?t.bigPrice:t.price,city:true,label:`${t.name} (đến ${num(t.toKm)} km)${big?`, đơn trên ${num(t.bigOver)} tấn`:""}`}}
+  if(m==="formula"){const p=r1k(cfg.formula.base+cfg.formula.perKm*km);return {p,city:false,label:`${vnd(cfg.formula.base)} + ${num(cfg.formula.perKm)} đ × ${num(km)} km`}}
+  return {p:t.price,city:false,label:`Bậc ${t.name} (${t.toKm==null?"trên "+num(tierFor(0).ts.at(-2).toKm):"đến "+num(t.toKm)} km)`};
+}
+function quote(tons,km,m){
+  const bt=tons>0?billTons(tons):0;
+  const u=unitPrice(km,m,bt);
+  const small=!u.city&&bt<cfg.smallUnder;
+  const unit=r1k(u.p*(small?cfg.smallK:1));
+  return {bt,u,small,unit,base:r1k(bt*unit)};
+}
+
+$("modes").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;mode=b.dataset.m;[...$("modes").children].forEach(x=>x.setAttribute("aria-pressed",x===b));calc()});
+
+function calc(){
+  const tons=Math.max(0,(parseFloat($("t").value)||0)*(+$("tu").value)/1000);
+  const km=Math.max(0,parseFloat($("km").value)||0);
+  const adj=parseFloat($("adj").value)||0, adjr=$("adjr").value.trim();
+  const q=quote(tons,km,mode), other=quote(tons,km,mode==="tier"?"formula":"tier");
+  const sub=Math.max(0,q.base+adj);
+  const vatOn=$("vat").checked, vat=vatOn?r1k(sub*cfg.vat/100):0, total=sub+vat;
+
+  $("total").textContent=vnd(total);$("stkv").textContent=vnd(total);
+  $("tnote").textContent=(vatOn?`Đã gồm VAT ${num(cfg.vat)}%`:"Chưa gồm VAT")+(q.u.city?"":` · cách ${mode==="tier"?"công thức trơn":"bảng bậc"} ra ${vnd(other.base+adj)}`);
+  $("fdesc").textContent=`${num(cfg.formula.base/1000)}k + ${num(cfg.formula.perKm)}đ × km`;
+
+  const {ts,i}=tierFor(km);
+  $("tname").textContent=`${num(km)} km → ${q.u.city?"nội thành":mode==="tier"?"bậc "+ts[i].name:"công thức trơn"}`;
+  $("bar").innerHTML=ts.map((t,j)=>`<div class="${j===i?"on":j<i?"past":""}">${t.toKm==null?">"+num(ts[j-1].toKm):num(t.toKm)}</div>`).join("");
+  $("tfill").textContent=ts.map(t=>`${t.toKm==null?"trên "+num(ts[ts.length-2].toKm):"≤"+num(t.toKm)} km: ${num(t.price/1000)}k${t.city&&t.bigOver!=null?` (trên ${num(t.bigOver)} tấn ${num(t.bigPrice/1000)}k)`:""}`).join(" · ");
+
+  const L=[[`Hàng ${num(tons)} tấn, làm tròn tính`,`${num(q.bt)} tấn`],[q.u.label,`${vnd(q.u.p)}/tấn`]];
+  if(q.small)L.push([`Đơn dưới ${num(cfg.smallUnder)} tấn: × ${num(cfg.smallK)}`,`${vnd(q.unit)}/tấn`]);
+  L.push([`${num(q.bt)} tấn × ${vnd(q.unit)}`,vnd(q.base)]);
+  if(adj)L.push([`${adj>0?"Cộng thêm":"Giảm"}${adjr?": "+adjr:""}`,(adj>0?"+":"")+vnd(adj)]);
+  if(vatOn)L.push([`VAT ${num(cfg.vat)}%`,vnd(vat)]);
+  $("calc").innerHTML=L.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")+`<tr class="tot"><td>Tổng cước</td><td>${vnd(total)}</td></tr>`;
+
+  const d=new Date(),cust=$("cust").value.trim();
+  $("txt").value=[
+    `BÁO GIÁ CƯỚC VẬN CHUYỂN (${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()})`,
+    cust?`Khách / điểm giao: ${cust}`:null,
+    `Quãng đường: ${num(km)} km`,
+    `Hàng: ${num(tons)} tấn (tính cước ${num(q.bt)} tấn)`,
+    `Đơn giá: ${vnd(q.unit)}/tấn`,
+    adj?`${adj>0?"Cộng thêm":"Giảm"}${adjr?" ("+adjr+")":""}: ${vnd(adj)}`:null,
+    `Cước: ${vnd(sub)}${vatOn?`\nVAT ${num(cfg.vat)}%: ${vnd(vat)}`:" (chưa VAT)"}`,
+    `TỔNG: ${vnd(total)}`
+  ].filter(Boolean).join("\n");
+  $("vatr").textContent=num(cfg.vat)+"%";
+}
+
+function drawCfg(){
+  $("cfgR").innerHTML=`<tr><th>Tên bậc</th><th>Đến km (trống = trở lên)</th><th>Giá/tấn (đ)</th></tr>`+
+    cfg.tiers.map((t,i)=>`<tr><td><input type="text" data-i="${i}" data-k="name" value="${esc(t.name)}"></td><td><input type="number" data-i="${i}" data-k="toKm" value="${t.toKm??""}"></td><td><input type="number" step="10000" data-i="${i}" data-k="price" value="${t.price}"></td></tr>`).join("");
+  $("vatin").value=cfg.vat;$("downin").value=cfg.downMax;$("fbase").value=cfg.formula.base;$("fkm").value=cfg.formula.perKm;$("smin").value=cfg.smallUnder;$("sk").value=cfg.smallK;
+}
+const SIMPLE={vatin:v=>cfg.vat=v,downin:v=>cfg.downMax=v,fbase:v=>cfg.formula.base=v,fkm:v=>cfg.formula.perKm=v,smin:v=>cfg.smallUnder=v,sk:v=>cfg.smallK=v};
+$("cfgbox").addEventListener("input",e=>{
+  const el=e.target;
+  if(SIMPLE[el.id])SIMPLE[el.id](parseFloat(el.value)||0);
+  else if(el.dataset.k){const t=cfg.tiers[+el.dataset.i],k=el.dataset.k;t[k]=k==="name"?el.value:k==="toKm"?(el.value===""?null:parseFloat(el.value)):(parseFloat(el.value)||0)}
+  else return;
+  save();calc();
+});
+$("cfgreset").addEventListener("click",()=>{cfg=clone(DEFAULT);try{localStorage.removeItem("bgc-cfg6")}catch(e){}drawCfg();calc()});
+
+$("f").addEventListener("input",calc);
+$("f").addEventListener("submit",e=>e.preventDefault());
+$("reset").addEventListener("click",()=>{$("f").reset();["km","t","adj","adjr","cust"].forEach(id=>$(id).value="");calc();$("t").focus()});
+$("copy").addEventListener("click",async()=>{
+  const m=$("cmsg");
+  try{await navigator.clipboard.writeText($("txt").value);m.textContent="Đã sao chép"}
+  catch(e){$("txt").select();m.textContent="Bôi đen sẵn, nhấn giữ để sao chép"}
+  m.hidden=false;clearTimeout(m._t);m._t=setTimeout(()=>m.hidden=true,2500);
+});
+
+drawCfg();calc();
+}
+</script>
+
+</body>
+</html>
