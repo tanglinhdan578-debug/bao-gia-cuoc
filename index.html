@@ -42,6 +42,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--ink);outli
 .price .lbl{font-weight:700}
 .price .big{font-size:clamp(40px,6.5vw,64px);font-weight:800;letter-spacing:-.02em;line-height:1.05;white-space:nowrap;font-variant-numeric:tabular-nums}
 .price .note{font-size:14px;margin-top:4px}
+.bnote{margin-top:10px;font-size:15px;font-weight:700;background:var(--bg);color:var(--ink);border-radius:8px;padding:8px 10px}
 .truck{padding:16px 20px;border-bottom:1px dashed var(--line)}
 .bar{display:flex;gap:3px;margin:10px 0 6px}
 .bar div{flex:1;height:34px;border-radius:5px;background:var(--line);position:relative;font-size:12px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px;color:var(--mute)}
@@ -116,6 +117,7 @@ summary{font-weight:800;font-size:20px;cursor:pointer}
         <div class="lbl">Cước vận chuyển</div>
         <div class="big" id="total">0 đ</div>
         <div class="note" id="tnote"></div>
+        <div class="bnote" id="bnote" hidden></div>
       </div>
       <div class="truck">
         <strong id="tname">Bậc km</strong>
@@ -155,7 +157,9 @@ const DEFAULT = {
   downMax: 0.2,    // phần lẻ <= 0,2 tấn làm tròn xuống; đến 0,5 tính 0,5; trên 0,5 lên tròn tấn
   minTons: 0.5,
   smallUnder: 5, smallK: 1.3,   // đơn dưới 5 tấn nhân 1,3 (không áp cho nội thành)
-  tinyUnder: 3, tinyKm: 100, tinyK: 1.5,   // đơn dưới 3 tấn đi trên 100 km nhân 1,5
+  tinyUnder: 3, tinyKm: 100, tinyK: 1.8,   // đơn dưới 3 tấn đi trên 100 km nhân 1,8
+  bigNoteOver: 10, bigNote: "Đơn trên 10 tấn: cước có thể tốt hơn, giảm 50–100k/tấn. Hỏi lại Tú để check chính xác.",
+  bigNoteCustomer: "Đơn trên 10 tấn có thể được giảm thêm 50–100k/tấn, bên em sẽ xác nhận giá chính xác.",
   // Bảng bậc km: đến km (null = trở lên), giá mỗi tấn
   tiers: [
     {name:"Nội thành", toKm:30,   price:600000, city:true, bigOver:5, bigPrice:500000}, // nội thành HCM: trên 5 tấn 500k/tấn
@@ -230,6 +234,7 @@ function calc(){
   const sub=Math.max(0,q.base+ufee+adj);
   const vatOn=$("vat").checked, vat=vatOn?r1k(sub*cfg.vat/100):0, total=sub+vat;
 
+  const big=tons>cfg.bigNoteOver;$("bnote").hidden=!big;$("bnote").textContent=big?cfg.bigNote:"";
   $("total").textContent=vnd(total);$("stkv").textContent=vnd(total);
   $("tnote").textContent=(vatOn?`Đã gồm VAT ${num(cfg.vat)}%`:"Chưa gồm VAT")+(q.u.city?"":` · cách ${mode==="tier"?"công thức trơn":"bảng bậc"} ra ${vnd(other.base+ufee+adj)}`);
   $("fdesc").textContent=`${num(cfg.formula.base/1000)}k + ${num(cfg.formula.perKm)}đ × km`;
@@ -257,7 +262,8 @@ function calc(){
     uf?`Phí hạ hàng (${uf.label}): ${vnd(ufee)}`:null,
     adj?`${adj>0?"Cộng thêm":"Giảm"}${adjr?" ("+adjr+")":""}: ${vnd(adj)}`:null,
     `Cước: ${vnd(sub)}${vatOn?`\nVAT ${num(cfg.vat)}%: ${vnd(vat)}`:" (chưa VAT)"}`,
-    `TỔNG: ${vnd(total)}`
+    `TỔNG: ${vnd(total)}`,
+    big?`Ghi chú: ${cfg.bigNoteCustomer}`:null
   ].filter(Boolean).join("\n");
   $("vatr").textContent=num(cfg.vat)+"%";
 }
