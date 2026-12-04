@@ -89,7 +89,7 @@ summary{font-weight:800;font-size:20px;cursor:pointer}
         <label for="km">Quãng đường từ kho</label>
         <div class="row"><input id="km" type="number" inputmode="decimal" min="0" step="1" value="430"><span class="unit">km</span></div>
       </div>
-      <div class="field">
+      <div class="field" hidden>
         <label>Cách tính</label>
         <div class="zones" id="modes">
           <button type="button" data-m="tier" aria-pressed="true">Bảng bậc km<small>giá cố định theo từng bậc</small></button>
@@ -156,18 +156,23 @@ const DEFAULT = {
   vat: 8,
   downMax: 0.2,    // phần lẻ <= 0,2 tấn làm tròn xuống; đến 0,5 tính 0,5; trên 0,5 lên tròn tấn
   minTons: 0.5,
-  smallUnder: 5, smallK: 1.3,   // đơn dưới 5 tấn nhân 1,3 (không áp cho nội thành)
-  tinyUnder: 3, tinyKm: 100, tinyK: 1.8,   // đơn dưới 3 tấn đi trên 100 km nhân 1,8
+  // Hệ số theo số tấn (sau làm tròn), áp cho mọi bậc trừ nội thành
+  coef: [
+    {upTo:1, k:2,   label:"đến 1 tấn"},
+    {upTo:3, k:1.5, label:"trên 1 đến 3 tấn"},
+    {upTo:5, k:1.3, label:"trên 3 đến 5 tấn"},
+    {upTo:null, k:1, label:"trên 5 tấn"}
+  ],
   bigNoteOver: 10, bigNote: "Đơn trên 10 tấn: cước có thể tốt hơn, giảm 50–100k/tấn. Hỏi lại Tú để check chính xác.",
   bigNoteCustomer: "Đơn trên 10 tấn có thể được giảm thêm 50–100k/tấn, bên em sẽ xác nhận giá chính xác.",
   // Bảng bậc km: đến km (null = trở lên), giá mỗi tấn
   tiers: [
-    {name:"Nội thành", toKm:30,   price:600000, city:true, bigOver:5, bigPrice:500000}, // nội thành HCM: trên 5 tấn 500k/tấn
-    {name:"Gần",       toKm:150,  price:550000},
-    {name:"Trung bình",toKm:300,  price:500000},
-    {name:"Xa",        toKm:500,  price:800000},
-    {name:"Rất xa",    toKm:1000, price:1000000},
-    {name:"Bắc",       toKm:null, price:1800000}
+    {name:"Nội thành", toKm:40,  price:500000, city:true},
+    {name:"Ngoại thành", toKm:70, price:400000},
+    {name:"Liên tỉnh", toKm:250, price:500000},
+    {name:"Đi xa",     toKm:400, price:700000},
+    {name:"Rất xa",    toKm:800, price:1200000},
+    {name:"Trên 800 km", toKm:null, price:1500000}
   ],
   // Công thức trơn: giá/tấn = base + perKm × km (dùng khi vượt mức nội thành)
   formula: {base:350000, perKm:850},
@@ -211,11 +216,10 @@ function unitPrice(km,m,bt){
 function quote(tons,km,m){
   const bt=tons>0?billTons(tons):0;
   const u=unitPrice(km,m,bt);
-  const small=!u.city&&bt<cfg.smallUnder;
-  const tiny=small&&bt<cfg.tinyUnder&&km>cfg.tinyKm;
-  const k=tiny?cfg.tinyK:small?cfg.smallK:1;
+  const c=u.city?null:cfg.coef.find(c=>c.upTo==null||bt<=c.upTo);
+  const k=c?c.k:1;
   const unit=r1k(u.p*k);
-  return {bt,u,small,tiny,k,unit,base:r1k(bt*unit)};
+  return {bt,u,c,k,unit,base:r1k(bt*unit)};
 }
 
 function drawUnl(){$("unl").innerHTML=cfg.unload.map((u,i)=>`<button type="button" data-u="${i}" aria-pressed="${i===unl}">${esc(u.name)}<small>${esc(u.note)}</small></button>`).join("")}
@@ -229,14 +233,14 @@ function calc(){
   const tons=Math.max(0,(parseFloat($("t").value)||0)*(+$("tu").value)/1000);
   const km=Math.max(0,parseFloat($("km").value)||0);
   const adj=parseFloat($("adj").value)||0, adjr=$("adjr").value.trim();
-  const q=quote(tons,km,mode), other=quote(tons,km,mode==="tier"?"formula":"tier");
+  const q=quote(tons,km,"tier");
   const uf=unloadFee(q.bt),ufee=uf?r1k(uf.fee):0;
   const sub=Math.max(0,q.base+ufee+adj);
   const vatOn=$("vat").checked, vat=vatOn?r1k(sub*cfg.vat/100):0, total=sub+vat;
 
   const big=tons>cfg.bigNoteOver;$("bnote").hidden=!big;$("bnote").textContent=big?cfg.bigNote:"";
   $("total").textContent=vnd(total);$("stkv").textContent=vnd(total);
-  $("tnote").textContent=(vatOn?`Đã gồm VAT ${num(cfg.vat)}%`:"Chưa gồm VAT")+(q.u.city?"":` · cách ${mode==="tier"?"công thức trơn":"bảng bậc"} ra ${vnd(other.base+ufee+adj)}`);
+  $("tnote").textContent=(vatOn?`Đã gồm VAT ${num(cfg.vat)}%`:"Chưa gồm VAT")+"";
   $("fdesc").textContent=`${num(cfg.formula.base/1000)}k + ${num(cfg.formula.perKm)}đ × km`;
 
   const {ts,i}=tierFor(km);
@@ -245,7 +249,7 @@ function calc(){
   $("tfill").textContent=ts.map(t=>`${t.toKm==null?"trên "+num(ts[ts.length-2].toKm):"≤"+num(t.toKm)} km: ${num(t.price/1000)}k${t.city&&t.bigOver!=null?` (trên ${num(t.bigOver)} tấn ${num(t.bigPrice/1000)}k)`:""}`).join(" · ");
 
   const L=[[`Hàng ${num(tons)} tấn, làm tròn tính`,`${num(q.bt)} tấn`],[q.u.label,`${vnd(q.u.p)}/tấn`]];
-  if(q.small)L.push([q.tiny?`Đơn dưới ${num(cfg.tinyUnder)} tấn, trên ${num(cfg.tinyKm)} km: × ${num(q.k)}`:`Đơn dưới ${num(cfg.smallUnder)} tấn: × ${num(q.k)}`,`${vnd(q.unit)}/tấn`]);
+  if(q.k!==1)L.push([`Đơn ${q.c.label}: × ${num(q.k)}`,`${vnd(q.unit)}/tấn`]);
   L.push([`${num(q.bt)} tấn × ${vnd(q.unit)}`,vnd(q.base)]);
   if(uf)L.push([uf.label,vnd(ufee)]);
   if(adj)L.push([`${adj>0?"Cộng thêm":"Giảm"}${adjr?": "+adjr:""}`,(adj>0?"+":"")+vnd(adj)]);
@@ -271,9 +275,9 @@ function calc(){
 function drawCfg(){
   $("cfgR").innerHTML=`<tr><th>Tên bậc</th><th>Đến km (trống = trở lên)</th><th>Giá/tấn (đ)</th></tr>`+
     cfg.tiers.map((t,i)=>`<tr><td><input type="text" data-i="${i}" data-k="name" value="${esc(t.name)}"></td><td><input type="number" data-i="${i}" data-k="toKm" value="${t.toKm??""}"></td><td><input type="number" step="10000" data-i="${i}" data-k="price" value="${t.price}"></td></tr>`).join("");
-  $("vatin").value=cfg.vat;$("downin").value=cfg.downMax;$("fbase").value=cfg.formula.base;$("fkm").value=cfg.formula.perKm;$("smin").value=cfg.smallUnder;$("sk").value=cfg.smallK;
+  $("vatin").value=cfg.vat;$("downin").value=cfg.downMax;$("fbase").value=cfg.formula.base;$("fkm").value=cfg.formula.perKm;
 }
-const SIMPLE={vatin:v=>cfg.vat=v,downin:v=>cfg.downMax=v,fbase:v=>cfg.formula.base=v,fkm:v=>cfg.formula.perKm=v,smin:v=>cfg.smallUnder=v,sk:v=>cfg.smallK=v};
+const SIMPLE={vatin:v=>cfg.vat=v,downin:v=>cfg.downMax=v,fbase:v=>cfg.formula.base=v,fkm:v=>cfg.formula.perKm=v};
 $("cfgbox").addEventListener("input",e=>{
   const el=e.target;
   if(SIMPLE[el.id])SIMPLE[el.id](parseFloat(el.value)||0);
