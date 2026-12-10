@@ -167,6 +167,7 @@ details[open] summary{margin-bottom:12px}
   </div>
 </div>
 
+<script src="assets/anh.js"></script>
 <script src="vendor/html2canvas.min.js"></script>
 <script src="vendor/jspdf.umd.min.js"></script>
 <script>
@@ -240,7 +241,7 @@ function renderSheet() {
   const t = o.terms;
   $('sheet').innerHTML = `
     <div class="hd">
-      <div class="lg"><img src="assets/logo.png" alt=""></div>
+      <div class="lg"><img src="${ANH.logo}" alt=""></div>
       <div class="co"><div class="n">${CTY.ten}</div><div class="l">${CTY.diachi}</div><div class="l">MST: ${CTY.mst}</div></div>
     </div>
     <div class="meta">
@@ -273,8 +274,8 @@ function renderSheet() {
       <div><span>-</span><span class="stk">${CTY.stk}</span></div>
     </div>
     <div class="ft">
-      <div class="qr"><img src="assets/qr.png" alt=""></div>
-      <div class="sig"><div class="d">${CTY.noiKy}, Ngày ${d} tháng ${m} năm ${y}</div><img src="assets/dau-chu-ky.png" alt=""></div>
+      <div class="qr"><img src="${ANH.qr}" alt=""></div>
+      <div class="sig"><div class="d">${CTY.noiKy}, Ngày ${d} tháng ${m} năm ${y}</div><img src="${ANH.dau}" alt=""></div>
     </div>`;
   $('tTong').textContent = (vnd(tong) || '0') + ' đ';
   $('tCon').textContent = (con < 0 ? '-' + vnd(-con) : (vnd(con) || '0')) + ' đ';
