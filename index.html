@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Báo giá cước xe</title>
+<meta name="claude:search" content="Công cụ báo giá cước xe tải chở đá kèm tra cứu tồn kho. Nhập số tấn và km để ra cước, hoặc chuyển sang tab Tồn kho để xem từng loại đá và quy cách còn bao nhiêu, gợi ý loại thay thế khi hết hàng và đưa số tấn sang báo giá. Nền trắng, ô giá màu xanh bạc hà.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -15,8 +16,9 @@
    COLOUR white/black, one mint field for the price; night black with mint ink
    TYPE Be Vietnam Pro 800 display + 400/500 text (full Vietnamese marks)
    LAYOUT laptop: inputs left, ticket right; phone: inputs then sticky price bar */
-:root{--bg:#ffffff;--ink:#101112;--mute:#5b6160;--line:#d9dddb;--mint:#b8f5d0;--mintink:#0b2e1b;--panel:#f6f7f6;--warn:#9a3b00}
-@media(prefers-color-scheme:dark){:root{--bg:#0c0d0d;--ink:#eef2ef;--mute:#a3aba7;--line:#2b302e;--mint:#123a26;--mintink:#b8f5d0;--panel:#151817;--warn:#ffb37a}}
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#101112;--mute:#5b6160;--line:#d9dddb;--mint:#b8f5d0;--mintink:#0b2e1b;--panel:#f6f7f6;--warn:#9a3b00;--amb:#ffe4a8;--ambink:#5a3d00;--red:#ffd6cf;--redink:#7a1a0c;--hetdot:#f1a99c;--okc:#127a3e}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c0d0d;--ink:#eef2ef;--mute:#a3aba7;--line:#2b302e;--mint:#123a26;--mintink:#b8f5d0;--panel:#151817;--warn:#ffb37a;--amb:#3a2c08;--ambink:#ffd27a;--red:#3d1510;--redink:#ffb0a3;--hetdot:#7a2a1f;--okc:#7ee2a6}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0c0d0d;--ink:#eef2ef;--mute:#a3aba7;--line:#2b302e;--mint:#123a26;--mintink:#b8f5d0;--panel:#151817;--warn:#ffb37a;--amb:#3a2c08;--ambink:#ffd27a;--red:#3d1510;--redink:#ffb0a3;--hetdot:#7a2a1f;--okc:#7ee2a6}:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;margin:0;overflow-x:clip}
 .wrap{max-width:1120px;margin:0 auto;padding-block:24px 48px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
@@ -70,6 +72,82 @@ summary{font-weight:800;font-size:20px;cursor:pointer}
 .sample{font-size:14px;color:var(--mute);margin-top:10px}
 .sticky{display:none}
 @media(max-width:780px){.grid{grid-template-columns:minmax(0,1fr)}.sticky{display:flex;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;justify-content:space-between;align-items:center;background:var(--mint);color:var(--mintink);padding:10px 14px;border-radius:10px;margin-bottom:14px;font-weight:800}.sticky span:last-child{font-size:22px;white-space:nowrap}}
+.ksrc{color:var(--mute);font-size:13px;margin:4px 0 14px}
+.kbtn{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:8px 14px;border:1.5px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer}
+.kbtn.s{border-color:var(--line);font-weight:500}
+.sbar{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 10px;margin:0 -2px}
+.sbox{position:relative}
+.sbox input{font:inherit;font-size:18px;width:100%;min-height:52px;padding:12px 44px 12px 14px;border:1.5px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink)}
+.sbox .x{position:absolute;right:4px;top:4px;width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:22px;cursor:pointer}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;font:inherit;font-size:14px;min-height:38px;padding:6px 12px;border:1.5px solid var(--line);border-radius:99px;background:var(--bg);color:var(--ink);cursor:pointer;white-space:nowrap}
+.chip[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.chip b{font-weight:800}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 6px}
+.stat{font:inherit;text-align:left;border:1.5px solid transparent;border-radius:12px;padding:10px 12px;cursor:pointer;color:inherit}
+.stat b{display:block;font-size:26px;font-weight:800;line-height:1.1}
+.stat span{font-size:13px}
+.stat.con{background:var(--mint);color:var(--mintink)}.stat.sap{background:var(--amb);color:var(--ambink)}.stat.het{background:var(--red);color:var(--redink)}
+.stat[aria-pressed=true]{border-color:var(--ink)}
+h2{font-size:17px;margin:18px 0 8px;font-weight:700}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.kcard{font:inherit;text-align:left;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-height:96px}
+.kcard .n{font-weight:700;line-height:1.25}
+.kcard .m{font-size:13px;color:var(--mute)}
+.dots{display:flex;gap:3px;flex-wrap:wrap;margin-top:auto}
+.dots i{width:10px;height:10px;border-radius:3px;background:var(--red)}
+.dots i.con{background:#2fbf6b}.dots i.sap{background:#e0a106}.dots i.het{background:var(--hetdot)}
+.klist{display:flex;flex-direction:column;gap:8px}
+.krow{border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden}
+.rh{font:inherit;color:inherit;background:none;border:0;width:100%;text-align:left;padding:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;cursor:pointer}
+.rh .nm{font-size:13px;color:var(--mute);grid-column:1/-1}
+.rh .qc{font-weight:800;font-size:18px;line-height:1.2}
+.rh .q{text-align:right;font-weight:800;font-size:20px;white-space:nowrap;line-height:1.2}
+.rh .q small{font-weight:500;font-size:13px;color:var(--mute)}
+.rh .ksub{font-size:13px;color:var(--mute)}
+.pill{justify-self:end;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.pill.con{background:var(--mint);color:var(--mintink)}.pill.sap{background:var(--amb);color:var(--ambink)}.pill.het{background:var(--red);color:var(--redink)}
+.kbar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--panel);overflow:hidden;margin-top:4px}
+.kbar i{display:block;height:100%;background:#2fbf6b;border-radius:3px}
+.kbar i.sap{background:#e0a106}
+.det{border-top:1px dashed var(--line);padding:12px;background:var(--panel)}
+.need{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.need input{font:inherit;font-size:17px;width:120px;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.verdict{margin:8px 0 0;font-weight:700}
+.verdict.ok{color:var(--okc)}.verdict.no{color:var(--redink)}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+.alt{margin-top:10px}
+.alt p{margin:0 0 6px;font-size:14px;font-weight:700}
+.alt.red{border-left:3px solid var(--redink);padding-left:10px}
+.alts{display:flex;flex-direction:column;gap:6px}
+.altb{font:inherit;color:inherit;text-align:left;display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;cursor:pointer;min-height:44px}
+.altb span{font-size:14px}.altb b{white-space:nowrap}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.empty{padding:24px 12px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
+.sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45)}
+.sheet .pn{background:var(--bg);width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:6px 14px calc(20px + env(safe-area-inset-bottom,0px))}
+.sheet .hd{position:sticky;top:0;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;z-index:1}
+.sheet h3{margin:0;font-size:22px;line-height:1.15;font-weight:800}
+.sheet .tot{font-size:14px;color:var(--mute);margin:0 0 10px}
+@media(prefers-reduced-motion:no-preference){.sheet .pn{animation:up .22s ease-out}@keyframes up{from{transform:translateY(40px);opacity:.4}}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:700;z-index:30}
+.foot{margin-top:28px;font-size:13px;color:var(--mute)}
+.tabs{display:flex;gap:6px;margin:0 0 16px;border-bottom:1.5px solid var(--line)}
+.tab{font:inherit;font-weight:700;font-size:16px;min-height:46px;padding:8px 16px;border:0;border-bottom:3px solid transparent;margin-bottom:-1.5px;background:none;color:var(--mute);cursor:pointer}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.ktop{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.ktop .ksrc{margin:0}
+.ord{border:1.5px dashed var(--line);border-radius:10px;padding:10px 12px;margin-bottom:18px;background:var(--bg)}
+.ord p{margin:0 0 6px;font-weight:700}
+.ord ul{list-style:none;margin:0;padding:0}
+.ord li{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:14px;padding:4px 0;border-bottom:1px solid var(--line)}
+.ord li b{white-space:nowrap}
+.ord li button{font:inherit;border:0;background:none;color:var(--mute);font-size:20px;width:36px;height:36px;cursor:pointer;flex:none}
+.ord .tt{font-size:14px;color:var(--mute);margin-top:6px}
+.linkb{font:inherit;font-size:14px;font-weight:700;border:0;background:none;color:var(--ink);text-decoration:underline;cursor:pointer;padding:6px 0;min-height:36px}
+.kbtn.add{background:var(--ink);color:var(--bg)}
+
 </style>
 </head>
 <body>
@@ -77,13 +155,24 @@ summary{font-weight:800;font-size:20px;cursor:pointer}
 <div class="wrap">
   <h1>Báo giá cước xe tải</h1>
   <p class="sub">Nhập số tấn và số km từ kho, giá hiện ra ngay. Bảng giá cập nhật 04/12/2026.</p>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tabBG" aria-selected="true" aria-controls="pBG">Báo giá cước</button>
+    <button class="tab" role="tab" id="tabTK" aria-selected="false" aria-controls="pTK">Tồn kho</button>
+  </div>
+  <section id="pBG" role="tabpanel" aria-labelledby="tabBG">
   <div class="sticky" id="stk"><span>Cước tạm tính</span><span id="stkv">0 đ</span></div>
 
   <div class="grid">
     <form class="card" id="f" autocomplete="off">
+      <div class="ord" id="ord" hidden>
+        <p>Hàng trong đơn</p>
+        <ul id="ordl"></ul>
+        <div class="tt" id="ordt"></div>
+      </div>
       <div class="field">
         <label for="t">Tổng trọng tải đơn hàng</label>
         <div class="row"><input id="t" type="number" inputmode="decimal" min="0" step="0.1" value="4.3"><select id="tu" style="width:auto;min-width:92px"><option value="1000">tấn</option><option value="1">kg</option></select></div>
+        <button type="button" class="linkb" id="goTK">Chọn hàng từ tồn kho để tự tính số tấn</button>
       </div>
       <div class="field">
         <label for="km">Quãng đường từ kho</label>
@@ -147,7 +236,34 @@ summary{font-weight:800;font-size:20px;cursor:pointer}
     <p class="row" style="max-width:360px"><span class="unit">VAT</span><input id="vatin" type="number" step="0.5" min="0"><span class="unit">%</span></p>
     <p><button class="btn ghost" type="button" id="cfgreset">Khôi phục bảng giá mặc định</button></p>
   </details>
+  </section>
+  <section id="pTK" role="tabpanel" aria-labelledby="tabTK" hidden>
+  <div class="ktop"><p class="ksrc" id="src">Đang tải…</p><button class="kbtn s" id="up">Nạp file Excel mới</button></div>
+  <input type="file" id="file" accept=".xlsx,.xls" hidden>
+<div class="sbar">
+    <div class="sbox">
+      <input id="q" type="search" autocomplete="off" placeholder="Tên đá hoặc quy cách" aria-label="Tìm sản phẩm hoặc quy cách">
+      <button class="x" id="clr" aria-label="Xoá tìm kiếm" hidden>×</button>
+    </div>
+    <div class="chips" id="qcs" aria-label="Quy cách hay dùng"></div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+  <div class="chips" id="cats" aria-label="Nhóm hàng"></div>
+
+  <div id="view"></div>
+
+  <p class="foot">“Còn bán được” lấy cột Tồn theo đơn (đã trừ hàng giữ cho đơn). Số tấn là ước tính theo độ dày, tỷ trọng đá 2,6 tấn/m³, chỉ để tham khảo khi báo cước.</p>
+  </section>
 </div>
+<div class="sheet" id="sheet" hidden>
+  <div class="pn" role="dialog" aria-modal="true" aria-labelledby="sh">
+    <div class="hd"><h3 id="sh"></h3><button class="kbtn s" id="close">Đóng</button></div>
+    <p class="tot" id="stot"></p>
+    <div class="klist" id="slist"></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
 
 <script>
 {
@@ -263,6 +379,7 @@ function calc(){
     cust?`Khách / điểm giao: ${cust}`:null,
     `Quãng đường: ${num(km)} km`,
     `Hàng: ${num(tons)} tấn (tính cước ${num(q.bt)} tấn)`,
+    ...(window.tkLines||[]).map(x=>'  - '+x),
     `Đơn giá: ${vnd(q.unit)}/tấn, cước xe ${vnd(q.base)}`,
     uf?`Phí hạ hàng (${uf.label}): ${vnd(ufee)}`:null,
     adj?`${adj>0?"Cộng thêm":"Giảm"}${adjr?" ("+adjr+")":""}: ${vnd(adj)}`:null,
@@ -299,6 +416,202 @@ $("copy").addEventListener("click",async()=>{
 });
 
 drawUnl();drawCfg();calc();
+}
+</script>
+<script>
+{
+const SEED=[["TN-206012","Đá ong: Đá tự nhiên + quy cách","20X60x1.2","M2",90.0,90.0,"","CAO"],["TN-156012","Đá ong: Đá tự nhiên + quy cách","15x60X1.2","M2",53.19,53.19,"","CAO"],["TN-106012","Đá ong: Đá tự nhiên + quy cách","10X60x1.2","M2",38.46,38.46,"","CAO"],["TN-306012","Đá ong: Đá tự nhiên + quy cách","30X60x1.2","M2",130.74,130.74,"","CAO"],["TN-101020","Đá ong: Đá tự nhiên + quy cách","10X10X2","M2",0.0,0.0,"","QUÁ HẠN"],["TN-102020","Đá ong: Đá tự nhiên + quy cách","10X20X2","M2",0.0,0.0,"","QUÁ HẠN"],["TN-202020","Đá ong: Đá tự nhiên + quy cách","20X20X2","M2",0.0,0.0,"","QUÁ HẠN"],["TN-106020","Đá ong: Đá tự nhiên + quy cách","10X60X2","M2",0.0,0.0,"","QUÁ HẠN"],["TN-156020","Đá ong: Đá tự nhiên + quy cách","15X60X2","M2",0.0,0.0,"","QUÁ HẠN"],["TN-206020","Đá ong: Đá tự nhiên + quy cách","20X60X2","M2",0.0,0.0,"","QUÁ HẠN"],["TN-306020","Đá ong: Đá tự nhiên + quy cách","30X60X2","M2",39.84,39.84,"","CAO"],["TN-306030","Đá ong: Đá tự nhiên + quy cách","30X60X3","M2",30.0,30.0,"","CAO"],["DOQ-1010","Đá ong quay : Đá tự nhiên + quy cách","10x10","Viên",0.0,0.0,"","QUÁ HẠN"],["DOQ-1020","Đá ong quay : Đá tự nhiên + quy cách","10x20","Viên",0.0,0.0,"","QUÁ HẠN"],["DOQ-2020","Đá ong quay : Đá tự nhiên + quy cách","20x20","Viên",0.0,0.0,"","QUÁ HẠN"],["DOQ-2030","Đá ong quay : Đá tự nhiên + quy cách","20x30","Viên",45.0,45.0,"","CAO"],["BZDK-101020","Đá bazan đen khò: Đá tự nhiên BZK + Quy cách","10X10X2","M2",72.0,72.0,"100","THẤP"],["BZDK-202020","Đá bazan đen khò: Đá tự nhiên BZK + Quy cách","20x20x2","M2",70.0,70.0,"","CAO"],["BZDK-303020","Đá bazan đen khò: Đá tự nhiên BZK + Quy cách","30x30x2","M2",50.0,0.0,"","CAO"],["BZDK-306020","Đá bazan đen khò: Đá tự nhiên BZK + Quy cách","30x60x2","M2",175.0,175.0,"","CAO"],["BZDK-101030","Đá bazan đen khò: Đá tự nhiên BZK + Quy cách","10X10X3","M2",33.6,8.6,"","CAO"],["ĐB","Đá Bìa","","kiện",3.0,3.0,"","CAO"],["ĐBBZ","Đá Bìa Bazan","","m2",118.0,118.0,"","CAO"],["SD-306020","Đá sọc dưa: Đá tự nhiên SD + Quy cách","30x60x2","M2",78.0,78.0,"150","THẤP"],["SD-101020","Đá sọc dưa: Đá tự nhiên SD + Quy cách","10x10x2","M2",0.0,0.0,"","QUÁ HẠN"],["RXV","Rối xám vàng","22 lớp","kiện",0.0,0.0,"","QUÁ HẠN"],["RVCD","Đá rối vàng cổ điển: Đá tự nhiên RVCD","","M2",0.0,0.0,"250","THẤP"],["ĐRTS","Đá rối Trắng Sữa: Đá tự nhiên ĐRTS","","lớp",140.0,0.0,"","CAO"],["RVCT-4060","Đá rối vàng chẻ tay: Đá tự nhiên RVCT + Quy cách","40X60","M2",0.0,0.0,"150","THẤP"],["RVB","Đá rối vàng băm: Đá tự nhiên RVB","","M2",167.0,104.0,"","CAO"],["RXD","Đá rối xanh đen: Đá tự nhiên RXD","","Kiện",5.0,5.0,"","CAO"],["RVAK","Đá rối vàng ánh kim: Đá tự nhiên RVAK","","Kiện",2.75,2.75,"5 kiện","THẤP"],["RVHD","Đá rối vàng hướng dương: Đá tự nhiên RVHD","","Kiện",4.5,4.5,"","CAO"],["RVĐS","Đá rối vàng đa sắc: Đá tự nhiên RVĐS (xám cháy)","","Kiện",0.0,0.0,"","QUÁ HẠN"],["XTH-306020","Đá xanh thanh hóa: Đá tự nhiên TH + quy cách","30x60x2","M2",671.5,671.5,"100","CAO"],["XDTH","Đá xanh đen Thanh Hóa","","m2",0.0,0.0,"","QUÁ HẠN"],["CTPH-3060","Đá chẻ phước hòa: Đá tự nhiên PH + quy cách CVT","ĐÁ BƯỚC DẠO GRANITE 30*60*6cm 10 viên","Viên",130.0,130.0,"50","QUÁ HẠN"],["BDBZ-608030","Đá bước dạo bazan: Đá tự nhiên BDBZ + quy cách","60x80X3","viên",0.0,0.0,"","QUÁ HẠN"],["BDBZ-405030","Đá bước dạo bazan: Đá tự nhiên BDBZ + quy cách","40x50X3","viên",212.0,212.0,"50","CAO"],["BDGRN-306060","ĐÁ BƯỚC DẠO GRANITE","30x60X6","viên",0.0,0.0,"","QUÁ HẠN"],["BDCT-1010","Đá bốc đen: Đá tự nhiên BD + quy cách BDCT","10x10","M2",0.0,0.0,"50","THẤP"],["BDCT-1020","Đá bốc đen: Đá tự nhiên BD + quy cách BDCT","10x20","M2",75.0,75.0,"50","QUÁ HẠN"],["BDCT-1530","Đá bốc đen: Đá tự nhiên BD + quy cách BDCT","15x30","M2",0.0,0.0,"50","THẤP"],["BDCT-3060","Đá bốc đen: Đá tự nhiên BD + quy cách BDCT","30x60","M2",0.0,0.0,"","QUÁ HẠN"],["CBCT-1010x5","Đá Cubic chẻ tay","10x10x5","m2",4.7,4.7,"","CAO"],["CBCT-1010x10","Đá Cubic chẻ tay","10x10x10","m2",7.2,7.2,"","CAO"],["ĐGTS-1050","ĐÁ GHÉP TRẮNG SỮA","10 x 50cm","m2",4.0,4.0,"","CAO"],["ĐTĐZN","Đá Trung Đông Z Nhỏ","","M2",0.0,0.0,"","QUÁ HẠN"],["ĐTĐZL","Đá Trung Đông Z Lớn","","M2",10.0,10.0,"","CAO"],["GabroXDK","Đá Tự Nhiên Gabro Khò","60x120x2","M2",0.0,0.0,"","QUÁ HẠN"],["SGHM","Slap Granite Hồng Mận","","m2",1778.0,396.0,"","CAO"],["GT-20","Sân vườn gõ cạnh GT","2cm","kiện",2.5,2.5,"","CAO"],["GT-30","Sân vườn gõ cạnh GT","3cm","kiện",5.24,5.24,"","CAO"],["GT-50","Sân vườn gõ cạnh GT","5cm","kiện",0.0,0.0,"","QUÁ HẠN"],["TAT-2060","Thạch Anh trắng TAT","20x60","M2",9.0,9.0,"","CAO"],["TAT-1560","Thạch Anh trắng TAT","15x60","M2",0.0,0.0,"","QUÁ HẠN"],["TAT-106012","Thạch Anh trắng TAT","10X60X1.2","M2",3.0,3.0,"","CAO"],["TAV-2020","thạch Anh vàng TAV","20x20","M2",0.2,0.2,"","CAO"],["TAV-1020","thạch Anh vàng TAV","10x20","M2",4.1,4.1,"","CAO"],["TAV-1010","thạch Anh vàng TAV","10x10","M2",7.0,7.0,"","CAO"],["TAV-3060","thạch Anh vàng TAV","30X60X2","M2",515.0,515.0,"","CAO"],["HSX-306020","Đá tự nhiên Hoa Sơn Xanh","30x60x2","M2",61.84,-138.16,"","CAO"],["SVV-24","Sỏi vò vàng 24 (50kg)","","Tấn",-0.2,-0.2,"",""],["SVV-46","Sỏi vò vàng 46 (50kg)","","Tấn",3.3,3.3,"",""],["SV-12","Sỏi vàng 12 (12kg)","","Tấn",0.0,0.0,"","QUÁ HẠN"],["SV-1","Sỏi vàng 1cm(12kg)","","Tấn",8.5,1.5,"","CAO"],["SV-23","Sỏi vàng 23 (12kg)","","Tấn",0.0,0.0,"1 tấn","THẤP"],["ST-12","Sỏi trắng 12 (15kg)","","Tấn",9.5,9.5,"","CAO"],["ST-23","Sỏi trắng 23 (15kg)","","Tấn",4.0,4.0,"1 tấn","THẤP"],["SD","Sỏi đen","","Tấn",0.0,0.0,"","QUÁ HẠN"],["SXD-12","Sỏi xám đen 1-2cm","","Tấn",3.0,3.0,"","CAO"],["SXD-23","Sỏi xám đen 2-3cm","","Tấn",4.4,4.4,"","CAO"],["SC-30-40","Sỏi củi (Đá cuội 30-40cm)","","Tấn",8.9,8.9,"","CAO"],["SC-2-7","Sỏi củi (Đá cuội 2-7cm)","","Tấn",4.2,4.2,"","CAO"],["SC-5-10","Sỏi củi (Đá cuội 5-10cm)","","Tấn",0.0,0.0,"","QUÁ HẠN"],["SC-5-15","Sỏi củi (Đá cuội 5-15cm)","","Tấn",6.7,6.7,"","CAO"],["SC-80","Sỏi củi (Đá cuội 80cm)","","Tấn",0.0,0.0,"","QUÁ HẠN"],["SS12","Sỏi suối 1-2cm","1cm-2cm","Tấn",0.45,0.45,"5 tấn","THẤP"],["SS23","Sỏi suối 2-3cm","","Tấn",-0.1,-0.1,"","THẤP"],["SS24","Sỏi suối 2-4mm","","",1.45,1.45,"","CAO"],["SVG","Sỏi vò granite","","Tấn",0.0,0.0,"","QUÁ HẠN"],["AWS3000","Dung dịch chống thấm AWS3000","","lit",0.0,0.0,"","QUÁ HẠN"],["AWS6000","Dung dịch chống thấm AWS6000","","lit",0.0,0.0,"","QUÁ HẠN"],["Pallet","Pallet","","cái",0.0,0.0,"","QUÁ HẠN"],["PE","PE","","thùng",0.0,0.0,"","QUÁ HẠN"],["LƯỚI","LƯỚI","","cuộn",0.0,0.0,"","QUÁ HẠN"],["KEO","KEO","","thùng",0.0,0.0,"","QUÁ HẠN"],["KEO TC1","Keo TC1 Trong nhà","","",0.0,0.0,"","QUÁ HẠN"],["KEO C1","Keo C1 Trong nhà","","bao",0.0,0.0,"","QUÁ HẠN"],["KEO C2","Keo C2 ngoài trời","","bo",0.0,0.0,"","QUÁ HẠN"],["HPS","ĐÁ DÁN LƯỚI","31x62x2","M2",0.0,0.0,"","QUÁ HẠN"],["DL01","ĐÁ DÁN LƯỚI DL01","","M2",46.0,18.0,"","CAO"]];
+const SEED_SRC="File Tồn kho (9).xlsx, nạp ngày 11/12/2026";
+const KEY='tonkho-demo-v1';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fold=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
+const normQ=s=>fold(s).replace(/(\d)\s*[x*×]\s*(?=\d)/g,'$1x').replace(/,/g,'.');
+const fmt=n=>(Math.round(n*100)/100).toLocaleString('vi-VN',{maximumFractionDigits:2});
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+
+let items=[],src=SEED_SRC,st={q:'',stat:'',cat:'',open:null,prod:null};
+
+function nums(qc){return (String(qc).match(/\d+(?:[.,]\d+)?/g)||[]).map(x=>parseFloat(x.replace(',','.')))}
+function catOf(n){const f=fold(n);if(/^soi|soi /.test(f))return 'Sỏi';if(/\broi\b/.test(f))return 'Đá rối';if(/keo|pallet|^pe$|luoi|dung dich/.test(f))return 'Vật tư';return 'Đá lát, ốp'}
+function build(rows){
+  return rows.map(([code,name,qc,unit,real,avail,min,flag],i)=>{
+    const short=cap(name.split(':')[0].trim().replace(/\s+/g,' '));
+    const d=nums(qc);const face=d.length>=2?[d[0],d[1]].sort((a,b)=>a-b).join('x'):'';
+    const key=d.length>=2?face+(d[2]!=null?'x'+d[2]:''):'';
+    const mn=parseFloat(String(min).replace(',','.'))||0;
+    const s=avail<=0?'het':((mn>0&&avail<mn)||(flag==='THẤP')?'sap':'con');
+    const u=unit?unit.toLowerCase()==='m2'?'m²':unit.toLowerCase():'';
+    const thick=(u==='m²'&&d.length>=3&&d[2]<=20)?d[2]:0;
+    return {i,code,name,short,qc,unit:u,real,avail,min:mn,s,face,key,thick,cat:catOf(short),hay:normQ(short+' '+name+' '+code+' '+qc+' '+key)};
+  });
+}
+function tons(it,q){if(it.unit==='tấn')return q;if(it.thick)return q*it.thick/100*2.6;return null}
+function products(){const m=new Map();for(const it of items){const k=fold(it.short);if(!m.has(k))m.set(k,{name:it.short,cat:it.cat,list:[]});m.get(k).list.push(it)}return [...m.values()]}
+function subs(it){
+  const pool=items.filter(o=>o!==it&&o.avail>0&&fold(o.short)!==fold(it.short));
+  let same=it.key?pool.filter(o=>o.key===it.key):[];
+  let near=it.face?pool.filter(o=>o.face===it.face&&o.key!==it.key):[];
+  let cat=(!same.length&&!near.length)?pool.filter(o=>o.cat===it.cat):[];
+  const by=(a,b)=>b.avail-a.avail;
+  return {same:same.sort(by).slice(0,5),near:near.sort(by).slice(0,4),cat:cat.sort(by).slice(0,4)};
+}
+const lbl={con:'Còn hàng',sap:'Sắp hết',het:'Hết hàng'};
+
+function rowHTML(it,showName){
+  const open=st.open===it.i;
+  const ref=Math.max(it.real,it.min*2,1);
+  const pct=Math.max(0,Math.min(100,it.avail/ref*100));
+  const held=it.real-it.avail;
+  let sub=`Mã ${esc(it.code)}`;
+  if(Math.abs(held)>0.009)sub+=` · tồn thực tế ${fmt(it.real)}, đang giữ cho đơn ${fmt(held)}`;
+  let h=`<div class="krow"><button class="rh" data-open="${it.i}" aria-expanded="${open}">`+
+    (showName?`<span class="nm">${esc(it.short)}</span>`:'')+
+    `<span class="qc">${esc(it.qc||'Không quy cách')}</span><span class="q">${it.avail<=0&&it.avail>-0.009?'0':fmt(it.avail)} <small>${esc(it.unit)}</small></span>`+
+    `<span class="ksub">${sub}</span><span class="pill ${it.s}">${lbl[it.s]}${it.avail<0?' (âm kho)':''}</span>`+
+    (it.s!=='het'?`<span class="kbar"><i class="${it.s}" style="width:${pct.toFixed(1)}%"></i></span>`:'')+`</button>`;
+  const sb=it.s==='het'||open?subs(it):null;
+  if(it.s==='het'&&!open)h+=`<div class="det">${altHTML(sb,true)}</div>`;
+  if(open)h+=`<div class="det">
+    <div class="need"><label for="need${it.i}">Khách cần</label><input id="need${it.i}" data-need="${it.i}" type="number" inputmode="decimal" min="0" step="any" value="${st.need||''}" placeholder="0"><span>${esc(it.unit)}</span></div>
+    <div id="vd${it.i}">${verdict(it,st.need)}</div>
+    ${altHTML(sb,it.s==='het')}
+    <div class="acts"><button class="kbtn add" data-add="${it.i}">Thêm vào đơn, tính cước</button><button class="kbtn" data-copy="${it.i}">Sao chép tin báo khách</button></div></div>`;
+  return h+'</div>';
+}
+function verdict(it,need){
+  need=parseFloat(String(need||'').replace(',','.'));
+  if(!(need>0))return `<p class="hint">Nhập số lượng để xem có đủ hàng không${it.thick||it.unit==='tấn'?' và ước tính số tấn chở':''}.</p>`;
+  const t=tons(it,need);const tt=t!=null?` · ước tính ${fmt(t)} tấn khi chở`:'';
+  return need<=it.avail?`<p class="verdict ok">Đủ hàng, còn dư ${fmt(it.avail-need)} ${esc(it.unit)}${tt}</p>`
+    :`<p class="verdict no">Thiếu ${fmt(need-Math.max(it.avail,0))} ${esc(it.unit)}${tt}</p><p class="hint">Có thể bù bằng các loại bên dưới.</p>`;
+}
+function altHTML(sb,red){
+  const b=o=>`<button class="altb" data-jump="${o.i}"><span>${esc(o.short)} · ${esc(o.qc||'')}</span><b>${fmt(o.avail)} ${esc(o.unit)}</b></button>`;
+  let h='';
+  if(sb.same.length)h+=`<div class="alt${red?' red':''}"><p>Cùng quy cách, còn hàng</p><div class="alts">${sb.same.map(b).join('')}</div></div>`;
+  if(sb.near.length)h+=`<div class="alt"><p>Cùng khổ mặt, khác độ dày</p><div class="alts">${sb.near.map(b).join('')}</div></div>`;
+  if(sb.cat.length)h+=`<div class="alt${red?' red':''}"><p>Loại khác cùng nhóm còn hàng</p><div class="alts">${sb.cat.map(b).join('')}</div></div>`;
+  if(!h&&red)h=`<p class="hint">Chưa có loại nào cùng quy cách còn hàng.</p>`;
+  return h;
+}
+function pass(it){return (!st.stat||it.s===st.stat)&&(!st.cat||it.cat===st.cat)}
+function render(){
+  const all=items.filter(it=>!st.cat||it.cat===st.cat);
+  const c={con:0,sap:0,het:0};all.forEach(it=>c[it.s]++);
+  $('stats').innerHTML=['con','sap','het'].map(k=>`<button class="stat ${k}" data-stat="${k}" aria-pressed="${st.stat===k}"><b>${c[k]}</b><span>${lbl[k]}</span></button>`).join('');
+  const cats=['Đá lát, ốp','Đá rối','Sỏi','Vật tư'];
+  $('cats').innerHTML=`<button class="chip" data-cat="" aria-pressed="${!st.cat}">Tất cả nhóm</button>`+cats.map(k=>`<button class="chip" data-cat="${k}" aria-pressed="${st.cat===k}">${k}</button>`).join('');
+  const qc=new Map();items.forEach(it=>{if(it.key&&it.avail>0)qc.set(it.key,(qc.get(it.key)||0)+1)});
+  $('qcs').innerHTML=[...qc.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,n])=>`<button class="chip" data-qc="${k}" aria-pressed="${normQ(st.q)===k}"><b>${k}</b> · ${n} loại</button>`).join('');
+  $('clr').hidden=!st.q;
+  const v=$('view');
+  if(st.q.trim()){
+    const toks=normQ(st.q).split(/\s+/).filter(Boolean);
+    const res=items.filter(it=>pass(it)&&toks.every(t=>it.hay.includes(t)));
+    const ord={con:0,sap:1,het:2};res.sort((a,b)=>ord[a.s]-ord[b.s]||b.avail-a.avail);
+    v.innerHTML=`<h2>${res.length} kết quả cho “${esc(st.q.trim())}”</h2>`+(res.length?`<div class="klist">${res.map(it=>rowHTML(it,true)).join('')}</div>`:`<div class="empty">Không thấy sản phẩm nào. Thử gõ ngắn hơn, ví dụ “bazan” hoặc “30x60”.</div>`);
+    return;
+  }
+  const ps=products().filter(p=>p.list.some(pass));
+  v.innerHTML=`<h2>Bấm tên đá để xem tồn kho</h2>`+(ps.length?`<div class="kgrid">${ps.map(p=>{const ok=p.list.filter(x=>x.avail>0).length;return `<button class="kcard" data-prod="${esc(fold(p.name))}"><span class="n">${esc(p.name)}</span><span class="m">${ok}/${p.list.length} quy cách còn hàng</span><span class="dots">${p.list.map(x=>`<i class="${x.s}"></i>`).join('')}</span></button>`}).join('')}</div>`:`<div class="empty">Không có sản phẩm nào khớp bộ lọc.</div>`);
+}
+function renderSheet(){
+  if(st.prod==null){$('sheet').hidden=true;document.body.style.overflow='';return}
+  const p=products().find(x=>fold(x.name)===st.prod);if(!p){st.prod=null;return renderSheet()}
+  $('sh').textContent=p.name;
+  const ok=p.list.filter(x=>x.avail>0);
+  $('stot').textContent=`${ok.length}/${p.list.length} quy cách còn hàng`+(ok.length&&new Set(ok.map(x=>x.unit)).size===1?` · tổng ${fmt(ok.reduce((a,x)=>a+x.avail,0))} ${ok[0].unit}`:'');
+  const ord={con:0,sap:1,het:2};
+  $('slist').innerHTML=[...p.list].sort((a,b)=>ord[a.s]-ord[b.s]||b.avail-a.avail).map(it=>rowHTML(it,false)).join('');
+  $('sheet').hidden=false;document.body.style.overflow='hidden';
+}
+function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,1800)}
+function msg(it){
+  const need=parseFloat(String(st.need||'').replace(',','.'));
+  let m=`${it.short}${it.qc?' quy cách '+it.qc:''}: `;
+  m+=it.avail>0?`hiện còn ${fmt(it.avail)} ${it.unit}.`:`hiện đang hết hàng.`;
+  if(need>0)m+=need<=it.avail?` Đủ cho ${fmt(need)} ${it.unit} anh/chị cần.`:` Chưa đủ ${fmt(need)} ${it.unit} anh/chị cần.`;
+  const sb=subs(it);const alt=sb.same.length?sb.same:sb.cat;
+  if(it.avail<=0||(need>it.avail)){if(alt.length)m+=` Bên em có thể thay bằng: `+alt.slice(0,3).map(o=>`${o.short} ${o.qc} (còn ${fmt(o.avail)} ${o.unit})`).join('; ')+'.'}
+  return m;
+}
+function reRender(){render();renderSheet()}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  const d=t.dataset;
+  if(d.stat!=null){st.stat=st.stat===d.stat?'':d.stat;render()}
+  else if(d.cat!=null){st.cat=d.cat;render()}
+  else if(d.qc!=null){st.q=normQ(st.q)===d.qc?'':d.qc;$('q').value=st.q;st.open=null;render()}
+  else if(d.prod!=null){st.prod=d.prod;st.open=null;st.need='';renderSheet()}
+  else if(d.open!=null){const i=+d.open;st.open=st.open===i?null:i;st.need='';reRender()}
+  else if(d.jump!=null){const it=items[+d.jump];st.prod=fold(it.short);st.open=it.i;st.need='';renderSheet();requestAnimationFrame(()=>{const b=document.querySelector(`#slist [data-open="${it.i}"]`);b&&b.scrollIntoView({block:'center'})})}
+  else if(d.copy!=null){const m=msg(items[+d.copy]);try{navigator.clipboard.writeText(m).then(()=>toast('Đã sao chép, dán vào Zalo'),()=>toast(m))}catch(_){toast(m)}}
+  else if(d.add!=null){addOrd(items[+d.add])}
+  else if(d.rm!=null){ord.splice(+d.rm,1);ordRender(true)}
+  else if(t.id==='tabBG'){showTab('bg')}
+  else if(t.id==='tabTK'||t.id==='goTK'){showTab('tk')}
+  else if(t.id==='reset'){ord=[];ordRender(false)}
+  else if(t.id==='up'){$('file').click()}
+  else if(t.id==='clr'){st.q='';$('q').value='';st.open=null;render();$('q').focus()}
+  else if(t.id==='close'){st.prod=null;st.open=null;renderSheet()}
+});
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet'){st.prod=null;st.open=null;renderSheet()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&st.prod!=null){st.prod=null;st.open=null;renderSheet()}});
+$('q').addEventListener('input',e=>{st.q=e.target.value;st.open=null;render()});
+document.addEventListener('input',e=>{const n=e.target.dataset&&e.target.dataset.need;if(n==null)return;st.need=e.target.value;const it=items[+n];$('vd'+n).innerHTML=verdict(it,st.need)});
+
+function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+$('file').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;$('src').textContent='Đang đọc file…';
+  try{
+    await loadXLSX();
+    const wb=XLSX.read(await f.arrayBuffer());const ws=wb.Sheets[wb.SheetNames[0]];
+    const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+    const hi=rows.findIndex(r=>r.some(c=>fold(c)==='ten hang'));if(hi<0)throw 0;
+    const H=rows[hi].map(c=>fold(String(c).trim()));const col=n=>H.indexOf(n);
+    const ci={code:col('ma hang'),name:col('ten hang'),qc:col('quy cach'),unit:col('dvt'),real:col('ton kho thuc te'),avail:col('ton theo don'),min:col('ton min'),st:col('trang thai')};
+    if(ci.name<0||ci.real<0)throw 0;
+    const num=v=>{const x=parseFloat(String(v).replace(',','.'));return isFinite(x)?Math.round(x*100)/100:0};
+    const clean=v=>(v===0||v==='0'||v==null)?'':String(v).trim();
+    const data=rows.slice(hi+1).filter(r=>String(r[ci.name]).trim()).map(r=>[clean(r[ci.code]),String(r[ci.name]).trim(),clean(r[ci.qc]),clean(r[ci.unit]),num(r[ci.real]),ci.avail>=0?num(r[ci.avail]):num(r[ci.real]),ci.min>=0?clean(r[ci.min]):'',ci.st>=0?clean(r[ci.st]):'']);
+    const now=new Date();const label=`File ${f.name}, nạp lúc ${now.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})} ${now.toLocaleDateString('vi-VN')}`;
+    items=build(data);src=label;$('src').textContent=label+` · ${data.length} mã hàng`;
+    try{localStorage.setItem(KEY,JSON.stringify({src:label,data}))}catch(_){}
+    st.open=null;st.prod=null;reRender();toast('Đã cập nhật tồn kho');
+  }catch(_){$('src').textContent=src;toast('Không đọc được file. Cần file có cột Tên hàng, Tồn kho thực tế.')}
+  e.target.value='';
+});
+
+function showTab(k){const tk=k==='tk';$('pTK').hidden=!tk;$('pBG').hidden=tk;$('tabTK').setAttribute('aria-selected',tk);$('tabBG').setAttribute('aria-selected',!tk);
+  try{if(tk){if(location.hash!=='#ton-kho')location.hash='ton-kho'}else if(location.hash)history.replaceState(null,'',location.pathname+location.search)}catch(_){}
+  window.scrollTo(0,0)}
+window.addEventListener('hashchange',()=>showTab(location.hash==='#ton-kho'?'tk':'bg'));
+let ord=[];try{ord=JSON.parse(localStorage.getItem('tonkho-ord')||'[]')}catch(_){ord=[]}
+function ordRender(fill){
+  try{localStorage.setItem('tonkho-ord',JSON.stringify(ord))}catch(_){}
+  $('ord').hidden=!ord.length;
+  $('ordl').innerHTML=ord.map((o,k)=>`<li><span>${esc(o.name)}${o.qc?' · '+esc(o.qc):''}: <b>${fmt(o.qty)} ${esc(o.unit)}</b>${o.tons!=null?` ≈ ${fmt(o.tons)} tấn`:' (chưa rõ tấn)'}</span><button type="button" data-rm="${k}" aria-label="Bỏ món này">×</button></li>`).join('');
+  const sum=ord.reduce((a,o)=>a+(o.tons||0),0),unk=ord.filter(o=>o.tons==null).length;
+  $('ordt').textContent=ord.length?`Tổng ≈ ${fmt(sum)} tấn, đã điền vào ô trọng tải bên dưới.`+(unk?` ${unk} món chưa rõ trọng lượng, nhớ cộng tay.`:''):'';
+  window.tkLines=ord.map(o=>`${o.name}${o.qc?' '+o.qc:''}: ${fmt(o.qty)} ${o.unit}`);
+  if(fill&&ord.length){$('t').value=Math.round(sum*100)/100;$('tu').value='1000'}
+  $('f').dispatchEvent(new Event('input',{bubbles:true}));
+}
+function addOrd(it){
+  const q=parseFloat(String(st.need||'').replace(',','.'));
+  if(!(q>0)){toast('Nhập số lượng khách cần trước');const n=document.querySelector('[data-need]');n&&n.focus();return}
+  const t=tons(it,q);
+  ord.push({name:it.short,qc:it.qc,qty:q,unit:it.unit,tons:t==null?null:Math.round(t*100)/100});
+  st.prod=null;st.open=null;st.need='';renderSheet();render();showTab('bg');ordRender(true);
+  toast(q>it.avail?'Đã thêm vào đơn (lưu ý: kho không đủ)':'Đã thêm vào đơn');
+}
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.data&&s.data.length){items=build(s.data);src=s.src}}catch(_){}
+if(!items.length)items=build(SEED);
+$('src').textContent=`${src} · ${items.length} mã hàng`;
+render();ordRender(ord.length>0);
+if(location.hash==='#ton-kho')showTab('tk');
 }
 </script>
 
