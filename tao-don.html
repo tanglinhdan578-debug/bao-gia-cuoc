@@ -90,6 +90,32 @@ details[open] summary{margin-bottom:12px}
 .ft .sig{text-align:right}
 .ft .sig .d{font-weight:700;font-size:23px}
 .ft .sig img{width:400px;margin-top:40px}
+.ha{color:var(--red);font-weight:700}
+/* Mẫu hộ Maika */
+#sheet.mk{padding:24px 30px 26px;font-size:20px}
+.mk .mhd{display:grid;grid-template-columns:300px 1fr;align-items:center;border-bottom:4px double #000;padding-bottom:6px}
+.mk .mhd img{width:270px}
+.mk .mhd .co{text-align:center;font-weight:700}
+.mk .mhd .co .n{font-size:27px;margin-bottom:6px;white-space:nowrap}
+.mk .mhd .co div{margin:4px 0}
+.mk .mma{font-weight:700;font-family:Arial,sans-serif;font-size:17px;margin:6px 0 0}
+.mk .ttl{color:#000;font-size:34px;margin:6px 0 2px}
+.mk .kg{text-align:center;font-size:25px;margin:0}
+.mk .intro{text-align:center;margin:2px 0 18px}
+.mk .it th,.mk .it td{border:1.5px solid #000;padding:8px 6px;font-weight:700}
+.mk .it td.q{color:#000}
+.mk .it tr.s td{padding:10px 6px}
+.mk .it tr.s.red td{color:var(--red)}
+.mk .it td.r{text-align:right}
+.mk .mnt{margin:12px 0 0;padding:0;list-style:none}
+.mk .mnt li{display:grid;grid-template-columns:70px 1fr;margin:0 0 14px}
+.mk .mnt li:before{content:"-";padding-left:28px}
+.mk .rb{color:var(--red);font-weight:700}
+.mk .ri{color:var(--red);font-style:italic;font-weight:700}
+.mk .mft{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start;margin-top:4px}
+.mk .mft .qr{text-align:center}.mk .mft .qr img{width:300px}
+.mk .mft .sig{text-align:center;font-weight:700}
+.mk .mft .sig img{width:330px;margin-top:10px}
 </style>
 </head>
 <body>
@@ -100,18 +126,29 @@ details[open] summary{margin-bottom:12px}
   <div class="grid">
     <form id="frm" autocomplete="off" onsubmit="return false">
       <div class="card">
+        <h2>Hộ kinh doanh</h2>
+        <div class="choice" role="radiogroup" aria-label="Hộ kinh doanh" style="margin:0">
+          <label><input type="radio" name="ho" value="ts" checked> Thảo Stone</label>
+          <label><input type="radio" name="ho" value="mk"> Maika</label>
+        </div>
+      </div>
+      <div class="card">
         <h2>Khách hàng</h2>
         <div class="two">
           <div class="f"><label for="kh">Tên khách</label><input id="kh" placeholder="VD: Nguyễn Văn Minh"></div>
           <div class="f"><label for="sdt">Số điện thoại</label><input id="sdt" inputmode="tel" placeholder="VD: 0373088175"></div>
         </div>
         <div class="f"><label for="diadiem">Địa điểm giao hàng</label><input id="diadiem" placeholder="VD: Phù Mỹ, Bình Định"></div>
+        <div class="choice" role="radiogroup" aria-label="Phí hạ hàng">
+          <label><input type="radio" name="ha" value="0" checked> Chưa gồm phí hạ hàng</label>
+          <label><input type="radio" name="ha" value="1"> Đã gồm phí hạ hàng</label>
+        </div>
         <div class="two">
           <div class="f"><label for="tg">Thời gian giao hàng</label><input id="tg" placeholder="VD: 15/12/2026 hoặc 3–5 ngày"></div>
           <div class="f"><label for="ngay">Ngày lập đơn</label><input id="ngay" type="date"></div>
         </div>
         <div class="two">
-          <div class="f"><label for="so">Số đơn</label><input id="so" inputmode="numeric"></div>
+          <div class="f" id="soF"><label for="so">Số đơn</label><input id="so" inputmode="numeric"></div>
           <div class="f"><label for="ma">Mã ĐH</label><input id="ma" inputmode="numeric"></div>
         </div>
       </div>
@@ -123,7 +160,7 @@ details[open] summary{margin-bottom:12px}
         <div class="tot" style="margin-top:12px"><span>Thành tiền</span><span id="tTong">0</span></div>
         <div class="two">
           <div class="f"><label for="tamung">Tạm ứng (đ)</label><input id="tamung" inputmode="numeric" placeholder="0"></div>
-          <div class="f"><label>&nbsp;</label><button type="button" class="btn ghost sm" id="tu30" style="width:100%;min-height:44px">Điền 30% tổng</button></div>
+          <div class="f"><label>&nbsp;</label><button type="button" class="btn ghost sm" id="tu30" style="width:100%;min-height:44px">Điền tạm ứng</button></div>
         </div>
         <div class="tot"><span>Còn lại</span><span id="tCon">0</span></div>
       </div>
@@ -131,7 +168,9 @@ details[open] summary{margin-bottom:12px}
       <div class="card">
         <details>
           <summary>Điều khoản in trên đơn (ít khi sửa)</summary>
+          <p style="font-size:14px;color:var(--mute);margin:0 0 10px">Điều khoản lưu riêng cho từng hộ. Chỗ ghi {HA} sẽ in chữ ĐÃ hoặc CHƯA màu đỏ theo ô phí hạ hàng.</p>
           <div class="f"><label for="g1">Ghi chú giá</label><textarea id="g1"></textarea></div>
+          <div class="f"><label for="gd">Ghi chú sau địa điểm giao</label><input id="gd"></div>
           <div class="f"><label for="g2">Kiểm hàng</label><input id="g2"></div>
           <div class="f"><label for="g3">Phương thức thanh toán</label><textarea id="g3"></textarea></div>
           <div class="f"><label for="g4">Sai số cho phép</label><input id="g4"></div>
@@ -170,26 +209,55 @@ details[open] summary{margin-bottom:12px}
 </div>
 
 <script src="assets/anh.js"></script>
+<script src="assets/anh-maika.js"></script>
 <script src="vendor/html2canvas.min.js"></script>
 <script src="vendor/jspdf.umd.min.js"></script>
 <script>
-const CTY = {
-  ten: 'TỔNG KHO ĐÁ ỐP LÁT THẢO STONE',
-  tenNgan: 'Tổng Kho Đá Ốp Lát Thảo Stone',
-  diachi: 'ĐỊA CHỈ: 9/3 KHU 3 -  THUẬN TRƯỜNG - BÀU HÀM - THÀNH PHỐ ĐỒNG NAI',
-  mst: '075197006503',
-  hotline: '0974,721,731',
-  noiKy: 'TP Đồng Nai',
-  stk: 'STK: 1401 9999 997 - NH Techcombank - Chủ Tài Khoản: HKD Đá Ốp Lát Thảo Stone  (Đào Thị Thu Thảo)'
+const HO = {
+  ts: {
+    ten: 'TỔNG KHO ĐÁ ỐP LÁT THẢO STONE',
+    tenNgan: 'Tổng Kho Đá Ốp Lát Thảo Stone',
+    diachi: 'ĐỊA CHỈ: 9/3 KHU 3 -  THUẬN TRƯỜNG - BÀU HÀM - THÀNH PHỐ ĐỒNG NAI',
+    mst: '075197006503',
+    hotline: '0974,721,731',
+    noiKy: 'TP Đồng Nai',
+    stk: 'STK: 1401 9999 997 - NH Techcombank - Chủ Tài Khoản: HKD Đá Ốp Lát Thảo Stone  (Đào Thị Thu Thảo)',
+    tamUng: 0.3, file: 'ThaoStone',
+    terms: {
+      g1: 'Giá trên đã bao gồm chi phí vận chuyển và {HA} gồm phí hạ hàng tại chỗ - đường không cấm tải xe lớn vào được',
+      gd: '',
+      g2: 'Hàng được kiểm đếm chất lượng và số lượng ngay tại thời điểm giao hàng.',
+      g3: 'Phương thức thanh toán: Tạm ứng 30% giá trị đơn hàng, Phần còn lại thanh toán đủ khi nhận hàng',
+      g4: 'Sai số cho phép: +-2mm , vân đá tự nhiên',
+      g5: 'Lưu ý: Bảng báo giá có hiệu lực trong vòng 10 ngày.'
+    }
+  },
+  mk: {
+    ten: 'TỔNG KHO ĐÁ ỐP LÁT-THẾ GIỚI ĐÁ TỰ NHIÊN',
+    tenNgan: 'Tổng kho Đá Ốp Lát-Thế Giới Đá Tự Nhiên',
+    diachi: 'Địa chỉ: Số 211, Ấp Tân Lập, Phường Phước Tân, Tp Đồng Nai.',
+    mst: '075195013522',
+    hotline: 'Call/zalo: 0948.245.246 (Ms Mai Ka)',
+    noiKy: 'Tp Đồng Nai',
+    stk: 'Số tài khoản: 49191777- NH ACB- Chủ tài khoản: HKD THẾ GIỚI ĐÁ TỰ NHIÊN',
+    tamUng: 0.5, file: 'Maika',
+    terms: {
+      g1: 'Giá trên chưa bao gồm thuế VAT',
+      gd: '( {HA} bao gồm xuống hàng, đường xe vào được).',
+      g2: 'Hàng được kiểm đếm chất lượng và số lượng ngay tại thời điểm giao hàng.',
+      g3: 'Phương thức thanh toán: Tạm ứng 50% tổng giá trị đơn hàng, số còn lại thanh toán ngay khi nhận hàng.',
+      g4: 'Ghi chú: Đá tự nhiên có độ chênh lệch vân đá và màu, sai số cho phép +-2cm',
+      g5: 'Bảng giá có hiệu lực trong 7 ngày'
+    }
+  }
 };
-const TERMS = {
-  g1: 'Giá trên đã bao gồm chi phí vận chuyển và bao CHƯA gồm hạ hàng tại chỗ - đường không cấm tải xe lớn vào được',
-  g2: 'Hàng được kiểm đếm chất lượng và số lượng ngay tại thời điểm giao hàng.',
-  g3: 'Phương thức thanh toán: Tạm ứng 30% giá trị đơn hàng, Phần còn lại thanh toán đủ khi nhận hàng',
-  g4: 'Sai số cho phép: +-2mm , vân đá tự nhiên',
-  g5: 'Lưu ý: Bảng báo giá có hiệu lực trong vòng 10 ngày.'
-};
-const LS_ORDERS = 'ts_orders', LS_TERMS = 'ts_terms';
+const TK = ['g1', 'gd', 'g2', 'g3', 'g4', 'g5'];
+let ho = localStorage.getItem('don_ho') === 'mk' ? 'mk' : 'ts';
+const C = () => HO[ho];
+const lsTerms = h => 'don_terms_' + h;
+const savedTerms = h => { try { return { ...HO[h].terms, ...JSON.parse(localStorage.getItem(lsTerms(h)) || '{}') }; } catch (_) { return { ...HO[h].terms }; } };
+const IMG = () => ho === 'mk' ? ANH_MK : ANH;
+const LS_ORDERS = 'ts_orders';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num = s => { const d = String(s ?? '').replace(/[^\d]/g, ''); return d ? parseInt(d, 10) : 0; };
@@ -199,7 +267,7 @@ const decimal = s => { const v = parseFloat(String(s ?? '').replace(',', '.')); 
 let items = [];
 const blankItem = () => ({ ten: '', qc: '', vien: '', dvt: 'M2', sl: '', gia: '' });
 const orders = () => JSON.parse(localStorage.getItem(LS_ORDERS) || '[]');
-const nextMa = () => orders().reduce((m, o) => Math.max(m, +o.ma || 0), 0) + 1;
+const nextMa = () => orders().filter(o => (o.ho || 'ts') === ho).reduce((m, o) => Math.max(m, +o.ma || 0), 0) + 1;
 
 function today() { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }
 function lineTotal(it) { return Math.round(decimal(it.sl) * num(it.gia)); }
@@ -223,16 +291,19 @@ function renderItems() {
 }
 
 function readForm() {
-  const terms = {}; for (const k in TERMS) terms[k] = $(k).value;
+  const terms = {}; for (const k of TK) terms[k] = $(k).value;
   return {
     kh: $('kh').value.trim(), sdt: $('sdt').value.trim(), diadiem: $('diadiem').value.trim(),
     tg: $('tg').value.trim(), ngay: $('ngay').value || today(), so: $('so').value.trim(), ma: $('ma').value.trim(),
-    items: items.map(x => ({ ...x })), tamung: num($('tamung').value), terms
+    items: items.map(x => ({ ...x })), tamung: num($('tamung').value), terms,
+    ho, ha: document.querySelector('[name=ha]:checked').value === '1'
   };
 }
 
+function haText(t, ha) { return esc(t).replace(/\{HA\}/g, `<span class="ha">${ha ? 'ĐÃ' : 'CHƯA'}</span>`); }
 function renderSheet() {
-  const o = readForm();
+  const o = readForm(), CTY = C(), A = IMG();
+  $('sheet').className = ho;
   const tong = total(), con = tong - o.tamung;
   const [y, m, d] = o.ngay.split('-');
   const rows = o.items.filter(it => it.ten || it.sl || it.gia);
@@ -240,10 +311,11 @@ function renderSheet() {
     <tr><td>${rows.length ? i + 1 : ''}</td><td>${esc(it.ten.toUpperCase())}</td><td class="l">${esc(it.qc.toUpperCase())}</td>
     <td>${esc(it.vien)}</td><td>${esc(it.dvt)}</td><td class="q">${esc(it.sl)}</td>
     <td>${vnd(num(it.gia))}</td><td>${vnd(lineTotal(it))}</td></tr>`).join('');
-  const t = o.terms;
+  const t = o.terms, H = x => haText(x, o.ha);
+  if (ho === 'mk') return renderMaika(o, CTY, A, H, rows, tong, con, d, m, y);
   $('sheet').innerHTML = `
     <div class="hd">
-      <div class="lg"><img src="${ANH.logo}" alt=""></div>
+      <div class="lg"><img src="${A.logo}" alt=""></div>
       <div class="co"><div class="n">${CTY.ten}</div><div class="l">${CTY.diachi}</div><div class="l">MST: ${CTY.mst}</div></div>
     </div>
     <div class="meta">
@@ -266,22 +338,64 @@ function renderSheet() {
       </tbody>
     </table>
     <div class="nt">
-      <div><span>-</span><span class="i">${esc(t.g1)}</span></div>
-      <div><span>-</span><span>Địa điểm giao hàng tại: ${esc(o.diadiem.toUpperCase())}</span></div>
+      <div><span>-</span><span class="i">${H(t.g1)}</span></div>
+      <div><span>-</span><span>Địa điểm giao hàng tại: ${esc(o.diadiem.toUpperCase())}${t.gd ? ' ' + H(t.gd) : ''}</span></div>
       <div><span>-</span><span>Thời gian giao hàng : ${esc(o.tg)}</span></div>
-      <div><span>-</span><span>${esc(t.g2)}</span></div>
-      <div><span>-</span><span>${esc(t.g3)}</span></div>
-      <div><span>-</span><span class="i">${esc(t.g4)}</span></div>
-      <div><span>-</span><span>${esc(t.g5)}</span></div>
+      <div><span>-</span><span>${H(t.g2)}</span></div>
+      <div><span>-</span><span>${H(t.g3)}</span></div>
+      <div><span>-</span><span class="i">${H(t.g4)}</span></div>
+      <div><span>-</span><span>${H(t.g5)}</span></div>
       <div><span>-</span><span class="stk">${CTY.stk}</span></div>
     </div>
     <div class="ft">
-      <div class="qr"><img src="${ANH.qr}" alt=""></div>
-      <div class="sig"><div class="d">${CTY.noiKy}, Ngày ${d} tháng ${m} năm ${y}</div><img src="${ANH.dau}" alt=""></div>
+      <div class="qr"><img src="${A.qr}" alt=""></div>
+      <div class="sig"><div class="d">${CTY.noiKy}, Ngày ${d} tháng ${m} năm ${y}</div><img src="${A.dau}" alt=""></div>
     </div>`;
+  totals(tong, con);
+}
+function totals(tong, con) {
   $('tTong').textContent = (vnd(tong) || '0') + ' đ';
   $('tCon').textContent = (con < 0 ? '-' + vnd(-con) : (vnd(con) || '0')) + ' đ';
   fitPreview();
+}
+
+function renderMaika(o, c, A, H, rows, tong, con, d, m, y) {
+  const t = o.terms;
+  const body = (rows.length ? rows : [blankItem()]).map((it, i) => `
+    <tr><td>${rows.length ? i + 1 : ''}</td><td>${esc(it.ten.toUpperCase())}</td><td>${esc(it.qc)}</td>
+    <td>${esc(it.dvt.toLowerCase())}</td><td>${esc(it.sl)}</td><td class="r">${vnd(num(it.gia))}</td><td class="r">${vnd(lineTotal(it))}</td></tr>`).join('');
+  $('sheet').innerHTML = `
+    <div class="mhd"><div><img src="${A.logo}" alt=""></div>
+      <div class="co"><div class="n">${c.ten}</div><div>${c.diachi}</div><div>Mã số HKD: ${c.mst}</div><div>${c.hotline}</div></div></div>
+    <div class="mma">Mã: ${esc(String(o.ma).padStart(2, '0'))}</div>
+    <div class="ttl">ĐƠN ĐẶT HÀNG</div>
+    <p class="kg">Kính gửi: KH- ${esc(o.kh.toUpperCase())}${o.sdt ? '-' + esc(o.sdt) : ''}</p>
+    <p class="intro">${c.tenNgan} kính gửi Quý khách hàng bảng báo giá như sau:</p>
+    <table class="it">
+      <colgroup><col style="width:70px"><col style="width:270px"><col style="width:290px"><col style="width:120px"><col style="width:115px"><col style="width:120px"><col></colgroup>
+      <thead><tr><th rowspan="2">STT</th><th rowspan="2">TÊN HÀNG</th><th>Quy cách (cm)</th><th rowspan="2">ĐVT</th><th rowspan="2">SỐ LƯỢNG</th><th rowspan="2">ĐƠN GIÁ (VNĐ)</th><th rowspan="2">THÀNH TIỀN</th></tr>
+        <tr><th>(W x L x H)</th></tr></thead>
+      <tbody>${body}
+        <tr class="s red"><td colspan="6" class="k">Tổng đơn hàng</td><td class="r">${vnd(tong) || '0'}</td></tr>
+        <tr class="s red"><td colspan="6" class="k">Tạm ứng</td><td class="r">${vnd(o.tamung) || '0'}</td></tr>
+        <tr class="s"><td colspan="6" class="k">Còn lại</td><td class="r">${con < 0 ? '-' + vnd(-con) : (vnd(con) || '0')}</td></tr>
+      </tbody>
+    </table>
+    <ul class="mnt">
+      <li><span class="ri">${H(t.g1)}</span></li>
+      <li><span>Địa điểm giao hàng tại: &nbsp;<b>${esc(o.diadiem.toUpperCase())}</b> <span class="rb">${H(t.gd)}</span></span></li>
+      <li><span>Thời gian giao hàng: ${esc(o.tg)}</span></li>
+      <li><span>${H(t.g2)}</span></li>
+      <li><span>${H(t.g3)}</span></li>
+      <li><span class="rb">${H(t.g4)}</span></li>
+      <li><span class="rb">${H(t.g5)}</span></li>
+      <li><span class="rb">${esc(c.stk)}</span></li>
+    </ul>
+    <div class="mft">
+      <div class="qr"><img src="${A.qr}" alt=""></div>
+      <div class="sig"><div>${c.noiKy}, ngày ${+d} tháng ${+m} năm ${y}</div><div>Chủ Hộ Kinh Doanh</div><img src="${A.dau}" alt=""></div>
+    </div>`;
+  totals(tong, con);
 }
 
 function fitPreview() {
@@ -309,19 +423,32 @@ $('items').addEventListener('click', e => {
   items.splice(+r, 1); renderItems(); renderSheet();
 });
 $('add').onclick = () => { items.push(blankItem()); renderItems(); renderSheet(); $('items').lastElementChild.previousElementSibling.querySelector('input').focus(); };
-$('tu30').onclick = () => { $('tamung').value = vnd(Math.round(total() * 0.3 / 1000) * 1000); renderSheet(); };
+$('tu30').onclick = () => { $('tamung').value = vnd(Math.round(total() * C().tamUng / 1000) * 1000); renderSheet(); };
 $('tamung').addEventListener('focusout', e => { if (e.target.value) e.target.value = vnd(num(e.target.value)); });
 $('frm').addEventListener('input', e => { if (!e.target.dataset.k) renderSheet(); });
 $('frm').addEventListener('change', e => {
-  if (e.target.id in TERMS) { const t = {}; for (const k in TERMS) t[k] = $(k).value; localStorage.setItem(LS_TERMS, JSON.stringify(t)); }
+  if (TK.includes(e.target.id)) { const t = {}; for (const k of TK) t[k] = $(k).value; localStorage.setItem(lsTerms(ho), JSON.stringify(t)); }
+  if (e.target.name === 'ha') renderSheet();
+  if (e.target.name === 'ho') { ho = e.target.value; localStorage.setItem('don_ho', ho); switchHo(); }
 });
-$('resetTerms').onclick = () => { for (const k in TERMS) $(k).value = TERMS[k]; localStorage.removeItem(LS_TERMS); renderSheet(); };
+$('resetTerms').onclick = () => { for (const k of TK) $(k).value = C().terms[k]; localStorage.removeItem(lsTerms(ho)); renderSheet(); };
+function hoUI() {
+  document.querySelector(`[name=ho][value=${ho}]`).checked = true;
+  $('tu30').textContent = `Điền ${Math.round(C().tamUng * 100)}% tổng`;
+  $('soF').hidden = ho === 'mk';
+}
+function switchHo() { // giữ khách và hàng, đổi mẫu, điều khoản và số đơn theo hộ
+  const o = readForm(), ma = nextMa(), t = savedTerms(ho);
+  for (const k of TK) $(k).value = t[k];
+  $('so').value = $('ma').value = String(ma);
+  hoUI(); renderSheet(); renderHist();
+}
 addEventListener('resize', fitPreview);
 
 /* ---- Xuất file ---- */
 function fileBase(o) {
   const slug = o.kh.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^\w]+/g, '_').replace(/^_|_$/g, '');
-  return `DonDatHang_${o.ma || 'x'}${slug ? '_' + slug : ''}`;
+  return `DonDatHang_${HO[o.ho || 'ts'].file}_${o.ma || 'x'}${slug ? '_' + slug : ''}`;
 }
 async function capture() {
   await document.fonts.ready;
@@ -389,7 +516,7 @@ $('share').onclick = async () => {
 
 /* ---- Lưu đơn (tạm trên trình duyệt; bước sau sẽ lưu lên máy chủ) ---- */
 function saveOrder(o) {
-  const list = orders().filter(x => String(x.ma) !== String(o.ma));
+  const list = orders().filter(x => !(String(x.ma) === String(o.ma) && (x.ho || 'ts') === o.ho));
   list.unshift({ ...o, tong: total(), trangthai: 'Đã báo khách', luc: new Date().toISOString() });
   localStorage.setItem(LS_ORDERS, JSON.stringify(list));
   renderHist();
@@ -397,25 +524,30 @@ function saveOrder(o) {
 function renderHist() {
   const list = orders();
   $('hist').innerHTML = list.length ? list.map(o => `
-    <li><span><b>#${esc(o.ma)} · ${esc(o.kh)}</b><span class="m">${esc(o.ngay.split('-').reverse().join('/'))} · ${vnd(o.tong)} đ · ${esc(o.trangthai)}</span></span>
-    <button type="button" class="btn ghost sm" data-open="${esc(o.ma)}">Mở</button></li>`).join('')
+    <li><span><b>${(o.ho || 'ts') === 'mk' ? 'Maika' : 'Thảo Stone'} #${esc(o.ma)} · ${esc(o.kh)}</b><span class="m">${esc(o.ngay.split('-').reverse().join('/'))} · ${vnd(o.tong)} đ · ${esc(o.trangthai)}</span></span>
+    <button type="button" class="btn ghost sm" data-open="${esc(o.ma)}" data-ho="${o.ho || 'ts'}">Mở</button></li>`).join('')
     : '<li class="m">Chưa có đơn nào.</li>';
 }
 $('hist').addEventListener('click', e => {
   const ma = e.target.dataset.open; if (!ma) return;
-  const o = orders().find(x => String(x.ma) === ma); if (o) { load(o); scrollTo({ top: 0, behavior: 'smooth' }); }
+  const h = e.target.dataset.ho || 'ts';
+  const o = orders().find(x => String(x.ma) === ma && (x.ho || 'ts') === h); if (o) { load(o); scrollTo({ top: 0, behavior: 'smooth' }); }
 });
 
 function load(o) {
   for (const k of ['kh', 'sdt', 'diadiem', 'tg', 'ngay', 'so', 'ma']) $(k).value = o[k] || '';
   $('tamung').value = vnd(o.tamung);
-  for (const k in TERMS) $(k).value = o.terms?.[k] ?? TERMS[k];
+  if (o.ho) { ho = o.ho; localStorage.setItem('don_ho', ho); }
+  const dt = savedTerms(ho);
+  for (const k of TK) $(k).value = o.terms?.[k] ?? dt[k];
+  document.querySelector(`[name=ha][value="${o.ha ? 1 : 0}"]`).checked = true;
+  hoUI();
   items = o.items.length ? o.items.map(x => ({ ...x })) : [blankItem()];
   $('msg').hidden = true; $('share').hidden = true; lastFile = null;
   renderItems(); renderSheet();
 }
 function newOrder() {
-  const saved = JSON.parse(localStorage.getItem(LS_TERMS) || 'null') || TERMS;
+  const saved = savedTerms(ho);
   const ma = nextMa();
   load({ ngay: today(), so: String(ma), ma: String(ma), items: [blankItem()], tamung: 0, terms: saved });
 }
@@ -433,6 +565,7 @@ if (window.top !== window) {
     newOrder();
     if (h.kh) $('kh').value = h.kh;
     if (h.items && h.items.length) items = h.items.map(x => ({ ...blankItem(), ...x }));
+    if (h.ha != null) document.querySelector(`[name=ha][value="${h.ha ? 1 : 0}"]`).checked = true;
     renderItems(); renderSheet();
     say('Đã chuyển hàng và cước từ báo giá. Điền đơn giá từng loại đá rồi bấm Lưu đơn.');
   });

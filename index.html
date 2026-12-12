@@ -619,7 +619,8 @@ function toOrder(){
   const lines=ord.map(o=>({ten:o.name,qc:o.qc||'',vien:'',dvt:U[o.unit]||o.unit||'',sl:String(o.qty).replace('.',','),gia:''}));
   const tot=parseInt(($('total').textContent||'').replace(/\D/g,''),10)||0,km=$('km').value;
   if(tot>0)lines.push({ten:'Cước vận chuyển',qc:km?km+' km':'',vien:'',dvt:'Chuyến',sl:'1',gia:tot.toLocaleString('vi-VN')});
-  showTab('td');tdSend({kh:$('cust').value.trim(),items:lines});
+  const ub=document.querySelector('#unl [aria-pressed=true]');
+  showTab('td');tdSend({kh:$('cust').value.trim(),items:lines,ha:!!ub&&ub.dataset.u!=='0'});
 }
 let ord=[];try{ord=JSON.parse(localStorage.getItem('tonkho-ord')||'[]')}catch(_){ord=[]}
 function ordRender(fill){
