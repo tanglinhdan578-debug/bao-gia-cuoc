@@ -253,7 +253,7 @@ h2{font-size:17px;margin:18px 0 8px;font-weight:700}
 
   <div id="view"></div>
 
-  <p class="foot">“Còn bán được” lấy cột Tồn theo đơn (đã trừ hàng giữ cho đơn). Số tấn là ước tính theo độ dày, tỷ trọng đá 2,6 tấn/m³, chỉ để tham khảo khi báo cước.</p>
+  <p class="foot">“Còn bán được” lấy cột Tồn theo đơn (đã trừ hàng giữ cho đơn). Số tấn quy đổi 55 kg mỗi m², chỉ để tham khảo khi báo cước.</p>
   </section>
 </div>
 <div class="sheet" id="sheet" hidden>
@@ -317,11 +317,7 @@ const num=n=>(+n).toLocaleString("vi-VN",{maximumFractionDigits:2});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const r1k=n=>Math.round(n/1000)*1000;
 
-function billTons(x){
-  const f=Math.floor(x+1e-9),fr=+(x-f).toFixed(3);
-  const b=fr===0?f:fr<=cfg.downMax?f:fr<=0.5?f+0.5:f+1;
-  return Math.max(cfg.minTons,b);
-}
+function billTons(x){return Math.round(x*1000)/1000} // tính đúng số nhập, không làm tròn
 function tierFor(km){
   const ts=cfg.tiers.slice().sort((a,b)=>(a.toKm??1e9)-(b.toKm??1e9));
   const i=ts.findIndex(t=>t.toKm==null||km<=t.toKm);
@@ -346,8 +342,8 @@ function rawQuote(bt,km,m){
 function quote(tons,km,m){
   const bt=tons>0?billTons(tons):0;
   const q=rawQuote(bt,km,m);q.floor=null;
-  // chốt chặn: không thấp hơn đơn ít tấn hơn (bước 0,5 tấn)
-  for(let s=0.5;s<bt-1e-9;s+=0.5){const r=rawQuote(s,km,m);if(r.base>q.base){q.base=r.base;q.floor=s}}
+  // chốt chặn: không thấp hơn đơn ít tấn hơn (dò bước 0,1 tấn)
+  for(let s=0.1;s<bt-1e-9;s=Math.round((s+0.1)*10)/10){const r=rawQuote(s,km,m);if(r.base>q.base){q.base=r.base;q.floor=s}}
   return q;
 }
 
@@ -378,7 +374,7 @@ function calc(){
   $("bar").innerHTML=ts.map((t,j)=>`<div class="${j===i?"on":j<i?"past":""}">${t.toKm==null?">"+sk(ts[j-1].toKm):sk(t.toKm)}</div>`).join("");
   $("tfill").textContent=ts.map(t=>`${t.toKm==null?"trên "+num(ts[ts.length-2].toKm):"≤"+num(t.toKm)} km: ${num(t.price/1000)}k`).join(" · ");
 
-  const L=[[`Hàng ${num(tons)} tấn, làm tròn tính`,`${num(q.bt)} tấn`],[q.u.label,`${vnd(q.u.p)}/tấn`]];
+  const L=[[`Hàng`,`${num(q.bt)} tấn`],[q.u.label,`${vnd(q.u.p)}/tấn`]];
   if(q.k!==1)L.push([`Hệ số ${groupFor(km).name}, ${num(q.bt)} tấn: × ${num(q.k)}`,`${vnd(q.unit)}/tấn`]);
   L.push([`${num(q.bt)} tấn × ${vnd(q.unit)}`,vnd(q.floor?r1k(q.bt*q.unit):q.base)]);
   if(q.floor)L.push([`Giữ bằng giá đơn ${num(q.floor)} tấn (không thấp hơn đơn ít tấn)`,vnd(q.base)]);
@@ -392,7 +388,7 @@ function calc(){
     `BÁO GIÁ CƯỚC VẬN CHUYỂN (${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()})`,
     cust?`Khách / điểm giao: ${cust}`:null,
     `Quãng đường: ${num(km)} km`,
-    `Hàng: ${num(tons)} tấn (tính cước ${num(q.bt)} tấn)`,
+    `Hàng: ${num(q.bt)} tấn`,
     ...(window.tkLines||[]).map(x=>'  - '+x),
     `Đơn giá: ${vnd(q.floor?q.base/q.bt:q.unit)}/tấn, cước xe ${vnd(q.base)}`,
     uf?`Phí hạ hàng (${uf.label}): ${vnd(ufee)}`:null,
@@ -459,7 +455,8 @@ function build(rows){
     return {i,code,name,short,qc,unit:u,real,avail,min:mn,s,face,key,thick,cat:catOf(short),hay:normQ(short+' '+name+' '+code+' '+qc+' '+key)};
   });
 }
-function tons(it,q){if(it.unit==='tấn')return q;if(it.thick)return q*it.thick/100*2.6;return null}
+const KG_M2=55; // mỗi m² đá tính 55 kg
+function tons(it,q){if(it.unit==='tấn')return q;if(it.unit==='m²')return q*KG_M2/1000;return null}
 function products(){const m=new Map();for(const it of items){const k=fold(it.short);if(!m.has(k))m.set(k,{name:it.short,cat:it.cat,list:[]});m.get(k).list.push(it)}return [...m.values()]}
 function subs(it){
   const pool=items.filter(o=>o!==it&&o.avail>0&&fold(o.short)!==fold(it.short));
@@ -494,7 +491,7 @@ function rowHTML(it,showName){
 }
 function verdict(it,need){
   need=parseFloat(String(need||'').replace(',','.'));
-  if(!(need>0))return `<p class="hint">Nhập số lượng để xem có đủ hàng không${it.thick||it.unit==='tấn'?' và ước tính số tấn chở':''}.</p>`;
+  if(!(need>0))return `<p class="hint">Nhập số lượng để xem có đủ hàng không${it.unit==='m²'||it.unit==='tấn'?' và ước tính số tấn chở':''}.</p>`;
   const t=tons(it,need);const tt=t!=null?` · ước tính ${fmt(t)} tấn khi chở`:'';
   return need<=it.avail?`<p class="verdict ok">Đủ hàng, còn dư ${fmt(it.avail-need)} ${esc(it.unit)}${tt}</p>`
     :`<p class="verdict no">Thiếu ${fmt(need-Math.max(it.avail,0))} ${esc(it.unit)}${tt}</p><p class="hint">Có thể bù bằng các loại bên dưới.</p>`;
