@@ -134,6 +134,8 @@ h2{font-size:17px;margin:18px 0 8px;font-weight:700}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:700;z-index:30}
 .foot{margin-top:28px;font-size:13px;color:var(--mute)}
 .tabs{display:flex;gap:6px;margin:0 0 16px;border-bottom:1.5px solid var(--line)}
+.tab{white-space:nowrap}@media(max-width:480px){.tab{padding:8px 10px;font-size:15px}}
+.tab.tlink{margin-left:auto;display:flex;align-items:center;text-decoration:none;color:var(--ink);white-space:nowrap}
 .tab{font:inherit;font-weight:700;font-size:16px;min-height:46px;padding:8px 16px;border:0;border-bottom:3px solid transparent;margin-bottom:-1.5px;background:none;color:var(--mute);cursor:pointer}
 .tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
 .ktop{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
@@ -158,6 +160,7 @@ h2{font-size:17px;margin:18px 0 8px;font-weight:700}
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" id="tabBG" aria-selected="true" aria-controls="pBG">Báo giá cước</button>
     <button class="tab" role="tab" id="tabTK" aria-selected="false" aria-controls="pTK">Tồn kho</button>
+    <a class="tab tlink" href="https://claude.ai/artifact/J9hRVAP4bz3nbJp9ADUvSL" target="_blank" rel="noopener">Tạo đơn ↗</a>
   </div>
   <section id="pBG" role="tabpanel" aria-labelledby="tabBG">
   <div class="sticky" id="stk"><span>Cước tạm tính</span><span id="stkv">0 đ</span></div>
@@ -253,7 +256,7 @@ h2{font-size:17px;margin:18px 0 8px;font-weight:700}
 
   <div id="view"></div>
 
-  <p class="foot">“Còn bán được” lấy cột Tồn theo đơn (đã trừ hàng giữ cho đơn). Số tấn quy đổi 55 kg mỗi m², chỉ để tham khảo khi báo cước.</p>
+  <p class="foot">“Còn bán được” lấy cột Tồn theo đơn (đã trừ hàng giữ cho đơn). Số tấn quy đổi: mỗi m² dày 1 cm nặng 27,5 kg (dày 2 cm là 55 kg, 3 cm là 82,5 kg); quy cách không ghi độ dày thì tạm tính 2 cm. Chỉ để tham khảo khi báo cước.</p>
   </section>
 </div>
 <div class="sheet" id="sheet" hidden>
@@ -455,8 +458,8 @@ function build(rows){
     return {i,code,name,short,qc,unit:u,real,avail,min:mn,s,face,key,thick,cat:catOf(short),hay:normQ(short+' '+name+' '+code+' '+qc+' '+key)};
   });
 }
-const KG_M2=55; // mỗi m² đá tính 55 kg
-function tons(it,q){if(it.unit==='tấn')return q;if(it.unit==='m²')return q*KG_M2/1000;return null}
+const KG_CM=27.5, DEF_CM=2; // mỗi m² dày 1 cm nặng 27,5 kg; quy cách không ghi độ dày thì tạm tính 2 cm
+function tons(it,q){if(it.unit==='tấn')return q;if(it.unit==='m²')return q*KG_CM*(it.thick||DEF_CM)/1000;return null}
 function products(){const m=new Map();for(const it of items){const k=fold(it.short);if(!m.has(k))m.set(k,{name:it.short,cat:it.cat,list:[]});m.get(k).list.push(it)}return [...m.values()]}
 function subs(it){
   const pool=items.filter(o=>o!==it&&o.avail>0&&fold(o.short)!==fold(it.short));
@@ -492,7 +495,7 @@ function rowHTML(it,showName){
 function verdict(it,need){
   need=parseFloat(String(need||'').replace(',','.'));
   if(!(need>0))return `<p class="hint">Nhập số lượng để xem có đủ hàng không${it.unit==='m²'||it.unit==='tấn'?' và ước tính số tấn chở':''}.</p>`;
-  const t=tons(it,need);const tt=t!=null?` · ước tính ${fmt(t)} tấn khi chở`:'';
+  const t=tons(it,need);const tt=t!=null?` · ước tính ${fmt(t)} tấn khi chở${it.unit==='m²'&&!it.thick?' (quy cách không ghi độ dày, tạm tính 2 cm)':''}`:'';
   return need<=it.avail?`<p class="verdict ok">Đủ hàng, còn dư ${fmt(it.avail-need)} ${esc(it.unit)}${tt}</p>`
     :`<p class="verdict no">Thiếu ${fmt(need-Math.max(it.avail,0))} ${esc(it.unit)}${tt}</p><p class="hint">Có thể bù bằng các loại bên dưới.</p>`;
 }
