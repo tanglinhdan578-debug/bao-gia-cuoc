@@ -47,7 +47,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--ink);outli
 .bnote{margin-top:10px;font-size:15px;font-weight:700;background:var(--bg);color:var(--ink);border-radius:8px;padding:8px 10px}
 .truck{padding:16px 20px;border-bottom:1px dashed var(--line)}
 .bar{display:flex;gap:3px;margin:10px 0 6px}
-.bar div{flex:1;height:34px;border-radius:5px;background:var(--line);position:relative;font-size:12px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px;color:var(--mute)}
+.bar div{flex:1;min-width:0;height:34px;border-radius:5px;background:var(--line);position:relative;font-size:10px;letter-spacing:-.3px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px;color:var(--mute)}
 .bar div.on{background:var(--ink);color:var(--bg);font-weight:700}
 .bar div.past{background:color-mix(in srgb,var(--ink) 28%,var(--bg))}
 .fill{font-size:14px;color:var(--mute)}
@@ -154,7 +154,7 @@ h2{font-size:17px;margin:18px 0 8px;font-weight:700}
 
 <div class="wrap">
   <h1>Báo giá cước xe tải</h1>
-  <p class="sub">Nhập số tấn và số km từ kho, giá hiện ra ngay. Bảng giá cập nhật 04/12/2026.</p>
+  <p class="sub">Nhập số tấn và số km từ kho, giá hiện ra ngay. Bảng giá cập nhật 12/12/2026.</p>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" id="tabBG" aria-selected="true" aria-controls="pBG">Báo giá cước</button>
     <button class="tab" role="tab" id="tabTK" aria-selected="false" aria-controls="pTK">Tồn kho</button>
@@ -272,19 +272,27 @@ const DEFAULT = {
   vat: 8,
   downMax: 0.2,    // phần lẻ <= 0,2 tấn làm tròn xuống; đến 0,5 tính 0,5; trên 0,5 lên tròn tấn
   minTons: 0.5,
-  // Hệ số giảm dần theo tấn (trừ nội thành); số lẻ thì tính nội suy giữa 2 mốc, từ mốc cuối trở lên giữ nguyên
-  coef: [[1,2],[2,1.6],[3,1.4],[4,1.25],[5,1.1],[6,1]],
-  bigNoteOver: 10, bigNote: "Đơn trên 10 tấn: cước có thể tốt hơn, giảm 50–100k/tấn. Hỏi lại Tú để check chính xác.",
-  bigNoteCustomer: "Đơn trên 10 tấn có thể được giảm thêm 50–100k/tấn, bên em sẽ xác nhận giá chính xác.",
+  // Hệ số theo nhóm quãng đường × số tấn. Số lẻ tính nội suy giữa 2 mốc; từ mốc cuối trở lên giữ nguyên.
+  // Đơn nhỏ đắt hơn mỗi tấn (xe chạy gần như rỗng); từ 10 tấn giảm 0,9 → 0,8.
+  // Có thêm chốt chặn: tổng cước không bao giờ thấp hơn đơn ít tấn hơn cùng quãng đường.
+  coefGroups: [
+    {name:"đến 40 km",   toKm:40,   coef:[[1,1.4],[2,1.2],[3,1.1],[4,1.05],[5,1],[8,1],[10,0.9],[15,0.85],[20,0.8]]},
+    {name:"40–150 km",   toKm:150,  coef:[[1,1.8],[2,1.5],[3,1.3],[4,1.2],[5,1.1],[6,1],[8,1],[10,0.9],[15,0.85],[20,0.8]]},
+    {name:"trên 150 km", toKm:null, coef:[[1,2],[2,1.6],[3,1.4],[4,1.25],[5,1.1],[6,1],[8,1],[10,0.9],[15,0.85],[20,0.8]]}
+  ],
   // Bảng bậc km: đến km (null = trở lên), giá mỗi tấn
   tiers: [
-    {name:"Nội thành", toKm:40,  price:500000, city:true},
-    {name:"Ngoại thành", toKm:70, price:400000},
-    {name:"Liên tỉnh", toKm:250, price:500000},
-    {name:"Đi xa",     toKm:400, price:700000},
-    {name:"Xa 400–600", toKm:600, price:1000000},
-    {name:"Xa 600–800", toKm:800, price:1200000},
-    {name:"Trên 800 km", toKm:null, price:1500000}
+    {name:"0–40 km",      toKm:40,   price:500000, city:true},
+    {name:"40–70 km",     toKm:70,   price:500000},
+    {name:"70–100 km",    toKm:100,  price:500000},
+    {name:"100–150 km",   toKm:150,  price:500000},
+    {name:"150–250 km",   toKm:250,  price:500000},
+    {name:"250–400 km",   toKm:400,  price:650000},
+    {name:"400–600 km",   toKm:600,  price:700000},
+    {name:"600–800 km",   toKm:800,  price:800000},
+    {name:"800–1000 km",  toKm:1000, price:1000000},
+    {name:"1000–1200 km", toKm:1200, price:1300000},
+    {name:"Trên 1200 km", toKm:null, price:1500000}
   ],
   // Công thức trơn: giá/tấn = base + perKm × km (dùng khi vượt mức nội thành)
   formula: {base:350000, perKm:850},
@@ -302,7 +310,7 @@ const $=id=>document.getElementById(id);
 const clone=o=>JSON.parse(JSON.stringify(o));
 let cfg=clone(DEFAULT);
 // bảng giá khóa: nhân viên không chỉnh được
-const save=()=>{try{localStorage.setItem("bgc-cfg6",JSON.stringify(cfg))}catch(e){}};
+const save=()=>{try{localStorage.setItem("bgc-cfg7",JSON.stringify(cfg))}catch(e){}};
 let mode="tier",unl=0;
 const vnd=n=>Math.round(n).toLocaleString("vi-VN")+" đ";
 const num=n=>(+n).toLocaleString("vi-VN",{maximumFractionDigits:2});
@@ -321,22 +329,26 @@ function tierFor(km){
 }
 function unitPrice(km,m,bt){
   const {t}=tierFor(km);
-  if(t.city){const big=t.bigOver!=null&&bt>t.bigOver;return {p:big?t.bigPrice:t.price,city:true,label:`${t.name} (đến ${num(t.toKm)} km)${big?`, đơn trên ${num(t.bigOver)} tấn`:""}`}}
   if(m==="formula"){const p=r1k(cfg.formula.base+cfg.formula.perKm*km);return {p,city:false,label:`${vnd(cfg.formula.base)} + ${num(cfg.formula.perKm)} đ × ${num(km)} km`}}
-  return {p:t.price,city:false,label:`Bậc ${t.name} (${t.toKm==null?"trên "+num(tierFor(0).ts.at(-2).toKm):"đến "+num(t.toKm)} km)`};
+  return {p:t.price,city:!!t.city,label:`Bậc ${t.name}`};
 }
-function coefAt(t){
-  const c=cfg.coef;
+function groupFor(km){return cfg.coefGroups.find(g=>g.toKm==null||km<=g.toKm)||cfg.coefGroups.at(-1)}
+function coefAt(t,km){
+  const c=groupFor(km).coef;
   if(t<=c[0][0])return c[0][1];
   for(let i=1;i<c.length;i++){if(t<=c[i][0]){const [a,ka]=c[i-1],[b,kb]=c[i];return +(ka+(kb-ka)*(t-a)/(b-a)).toFixed(3)}}
   return c[c.length-1][1];
 }
+function rawQuote(bt,km,m){
+  const u=unitPrice(km,m,bt),k=coefAt(bt,km),unit=r1k(u.p*k);
+  return {bt,u,k,unit,base:r1k(bt*unit)};
+}
 function quote(tons,km,m){
   const bt=tons>0?billTons(tons):0;
-  const u=unitPrice(km,m,bt);
-  const k=u.city?1:coefAt(bt);
-  const unit=r1k(u.p*k);
-  return {bt,u,k,unit,base:r1k(bt*unit)};
+  const q=rawQuote(bt,km,m);q.floor=null;
+  // chốt chặn: không thấp hơn đơn ít tấn hơn (bước 0,5 tấn)
+  for(let s=0.5;s<bt-1e-9;s+=0.5){const r=rawQuote(s,km,m);if(r.base>q.base){q.base=r.base;q.floor=s}}
+  return q;
 }
 
 function drawUnl(){$("unl").innerHTML=cfg.unload.map((u,i)=>`<button type="button" data-u="${i}" aria-pressed="${i===unl}">${esc(u.name)}<small>${esc(u.note)}</small></button>`).join("")}
@@ -355,19 +367,21 @@ function calc(){
   const sub=Math.max(0,q.base+ufee+adj);
   const vatOn=$("vat").checked, vat=vatOn?r1k(sub*cfg.vat/100):0, total=sub+vat;
 
-  const big=tons>cfg.bigNoteOver;$("bnote").hidden=!big;$("bnote").textContent=big?cfg.bigNote:"";
+  $("bnote").hidden=true;
   $("total").textContent=vnd(total);$("stkv").textContent=vnd(total);
   $("tnote").textContent=(vatOn?`Đã gồm VAT ${num(cfg.vat)}%`:"Chưa gồm VAT")+"";
   $("fdesc").textContent=`${num(cfg.formula.base/1000)}k + ${num(cfg.formula.perKm)}đ × km`;
 
   const {ts,i}=tierFor(km);
-  $("tname").textContent=`${num(km)} km → ${q.u.city?"nội thành":mode==="tier"?"bậc "+ts[i].name:"công thức trơn"}`;
-  $("bar").innerHTML=ts.map((t,j)=>`<div class="${j===i?"on":j<i?"past":""}">${t.toKm==null?">"+num(ts[j-1].toKm):num(t.toKm)}</div>`).join("");
-  $("tfill").textContent=ts.map(t=>`${t.toKm==null?"trên "+num(ts[ts.length-2].toKm):"≤"+num(t.toKm)} km: ${num(t.price/1000)}k${t.city&&t.bigOver!=null?` (trên ${num(t.bigOver)} tấn ${num(t.bigPrice/1000)}k)`:""}`).join(" · ");
+  $("tname").textContent=`${num(km)} km → bậc ${ts[i].name}`;
+  const sk=k=>k>=1000?num(k/1000)+"k":num(k);
+  $("bar").innerHTML=ts.map((t,j)=>`<div class="${j===i?"on":j<i?"past":""}">${t.toKm==null?">"+sk(ts[j-1].toKm):sk(t.toKm)}</div>`).join("");
+  $("tfill").textContent=ts.map(t=>`${t.toKm==null?"trên "+num(ts[ts.length-2].toKm):"≤"+num(t.toKm)} km: ${num(t.price/1000)}k`).join(" · ");
 
   const L=[[`Hàng ${num(tons)} tấn, làm tròn tính`,`${num(q.bt)} tấn`],[q.u.label,`${vnd(q.u.p)}/tấn`]];
-  if(q.k!==1)L.push([`Hệ số đơn ${num(q.bt)} tấn: × ${num(q.k)}`,`${vnd(q.unit)}/tấn`]);
-  L.push([`${num(q.bt)} tấn × ${vnd(q.unit)}`,vnd(q.base)]);
+  if(q.k!==1)L.push([`Hệ số ${groupFor(km).name}, ${num(q.bt)} tấn: × ${num(q.k)}`,`${vnd(q.unit)}/tấn`]);
+  L.push([`${num(q.bt)} tấn × ${vnd(q.unit)}`,vnd(q.floor?r1k(q.bt*q.unit):q.base)]);
+  if(q.floor)L.push([`Giữ bằng giá đơn ${num(q.floor)} tấn (không thấp hơn đơn ít tấn)`,vnd(q.base)]);
   if(uf)L.push([uf.label,vnd(ufee)]);
   if(adj)L.push([`${adj>0?"Cộng thêm":"Giảm"}${adjr?": "+adjr:""}`,(adj>0?"+":"")+vnd(adj)]);
   if(vatOn)L.push([`VAT ${num(cfg.vat)}%`,vnd(vat)]);
@@ -380,12 +394,11 @@ function calc(){
     `Quãng đường: ${num(km)} km`,
     `Hàng: ${num(tons)} tấn (tính cước ${num(q.bt)} tấn)`,
     ...(window.tkLines||[]).map(x=>'  - '+x),
-    `Đơn giá: ${vnd(q.unit)}/tấn, cước xe ${vnd(q.base)}`,
+    `Đơn giá: ${vnd(q.floor?q.base/q.bt:q.unit)}/tấn, cước xe ${vnd(q.base)}`,
     uf?`Phí hạ hàng (${uf.label}): ${vnd(ufee)}`:null,
     adj?`${adj>0?"Cộng thêm":"Giảm"}${adjr?" ("+adjr+")":""}: ${vnd(adj)}`:null,
     `Cước: ${vnd(sub)}${vatOn?`\nVAT ${num(cfg.vat)}%: ${vnd(vat)}`:" (chưa VAT)"}`,
     `TỔNG: ${vnd(total)}`,
-    big?`Ghi chú: ${cfg.bigNoteCustomer}`:null
   ].filter(Boolean).join("\n");
   $("vatr").textContent=num(cfg.vat)+"%";
 }
@@ -403,7 +416,7 @@ $("cfgbox").addEventListener("input",e=>{
   else return;
   save();calc();
 });
-$("cfgreset").addEventListener("click",()=>{cfg=clone(DEFAULT);try{localStorage.removeItem("bgc-cfg6")}catch(e){}drawCfg();calc()});
+$("cfgreset").addEventListener("click",()=>{cfg=clone(DEFAULT);try{localStorage.removeItem("bgc-cfg7")}catch(e){}drawCfg();calc()});
 
 $("f").addEventListener("input",calc);
 $("f").addEventListener("submit",e=>e.preventDefault());
