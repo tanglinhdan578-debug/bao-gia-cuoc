@@ -82,7 +82,7 @@ $('#tao').onclick=function(){var n=nhom();if(!Object.keys(n).length)return alert
 $('#chep').onclick=function(){var t=$('#lk');t.select();t.setSelectionRange(0,99999);var ok=false;try{ok=document.execCommand('copy')}catch(e){}
   if(navigator.clipboard)navigator.clipboard.writeText(t.value).then(function(){$('#st-chep').textContent='Đã sao chép ✓'},function(){$('#st-chep').textContent=ok?'Đã sao chép ✓':'Bấm giữ vào ô để sao chép'});else $('#st-chep').textContent=ok?'Đã sao chép ✓':'Bấm giữ vào ô để sao chép'};
 // Link có sẵn token (…trien-khai-telegram.html#tk=…): tự điền rồi tự tìm nhóm
-try{if(/^#tk=/.test(location.hash)){$('#tk').value=decodeURIComponent(location.hash.slice(4));history.replaceState(null,'',location.pathname);$('#tim').click()}}catch(e){}
+try{var m=(location.hash+'&'+location.search).match(/[#?&]tk=([^&#]+)/);if(m){$('#tk').value=decodeURIComponent(m[1]);history.replaceState(null,'',location.pathname);$('#tim').click()}}catch(e){}
 </script>
 </body>
 </html>
