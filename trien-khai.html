@@ -400,9 +400,9 @@ function actionBox(o){
   }
   const anh=(o.anh||[]).map(a=>`<div><a href="${esc(anhUrl(a))}" target="_blank" rel="noopener"><img src="${esc(anhNho(a))}" alt="Ảnh hàng đã giao" loading="lazy"></a><button type="button" data-xa-anh="${esc(a)}" aria-label="Bỏ ảnh">×</button></div>`).join('');
   return `<form class="act" data-act="tt">
-      <div><label>Cước thực tế (đ)</label><div class="grid"><input name="cuocTT" inputmode="numeric" data-tien value="${coTT(o)?esc(Number(o.xe.cuocTT).toLocaleString('vi-VN')):''}" placeholder="Sale báo: ${esc(money(o.cuoc))}"><button class="pri">Lưu cước thực tế</button></div></div>
-      <div><label>Ảnh hàng đã giao${o.anh&&o.anh.length?` (${o.anh.length})`:''}</label>${anh?`<div class="anh">${anh}</div>`:''}
-        ${cuBan?`<div class="hint" style="margin:6px 0 0">Chức năng thêm ảnh sẽ mở khi cầu nối Google được cập nhật.</div>`:`<label class="up" style="margin-top:6px"><input type="file" accept="image/*" multiple data-up-anh>📷 Thêm ảnh hàng đã giao</label>`}</div>
+      ${coTT(o)?'':`<div><label>Cước thực tế (đ)</label><div class="grid"><input name="cuocTT" inputmode="numeric" data-tien placeholder="Sale báo: ${esc(money(o.cuoc))}"><button class="pri">Lưu cước thực tế</button></div></div>`}
+      ${anh||!cuBan?`<div><label>Ảnh hàng đã giao${o.anh&&o.anh.length?` (${o.anh.length})`:''}</label>${anh?`<div class="anh">${anh}</div>`:''}
+        ${cuBan?'':`<label class="up" style="margin-top:6px"><input type="file" accept="image/*" multiple data-up-anh>📷 Thêm ảnh hàng đã giao</label>`}</div>`:''}
       <div class="actions">${back}</div></form>`;
 }
 function counts(){
