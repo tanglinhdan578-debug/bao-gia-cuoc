@@ -215,8 +215,17 @@ function cot(o){const it=o.items||[],j=f=>it.map(f).join('\n'),D=o.duyet,S=o.soa
     !D?'':noi.length===1?noi[0]:j(i=>noiItem(o,i)),D?[...new Set(it.filter(i=>itNoi(o,i)==='xuong').map(i=>xw(itXuong(o,i))))].filter(Boolean).join(', '):'',
     D&&D.han?D.han:'',D?[nd.kho&&'Kho',nd.xuong&&'Trưởng phòng'].filter(Boolean).join(' + ')+' xác nhận':'',
     !!S.at,X.bs||'',[X.tx,X.sdt].filter(Boolean).join(' - '),coTT(o)?+X.cuocTT||0:'',coTT(o)?chenh(o):'',(o.anh||[]).map(anhUrl).join('\n'),logLines(o).join('\n')]}
-let loading=false,cuBan=false;
-function load(){if(/DAN_LINK_CAU_NOI/.test(API)){$('#st').hidden=false;$('#st').textContent='Trang đang chờ kết nối Google Sheet. Quản lý sẽ báo khi dùng được.';return}if(loading)return;loading=true;api('list').then(()=>{ready=true;$('#st').hidden=true},err=>{$('#st').hidden=false;$('#st').textContent='Lỗi tải dữ liệu: '+(err&&err.message||err)+'. Kiểm tra mạng rồi thử lại.'}).then(()=>{loading=false})}
+let loading=false,cuBan=false,dangChuyen=false;
+/* Sang tháng mới: đơn chưa xong của tháng trước tự chuyển sang file tháng này (giữ mã gốc), để không bị mất khỏi web */
+function maThang(){const d=new Date();return String(d.getFullYear()).slice(2)+pad(d.getMonth()+1)}
+async function chuyenThang(){
+  if(dangChuyen)return;const ym=maThang(),ton=orders.filter(o=>o.status!=='xong'&&/^DH\d{4}/.test(o.id)&&o.id.slice(2,6)!==ym);if(!ton.length)return;
+  dangChuyen=true;
+  for(const o of ton){const moi=Object.assign({},o,{id:'DH'+ym+o.id.slice(6),goc:o.goc||o.id});
+    try{if(!find(moi.id))await api('save',moi);await api('del',o.id)}catch(e){}}
+  dangChuyen=false;
+}
+function load(){if(/DAN_LINK_CAU_NOI/.test(API)){$('#st').hidden=false;$('#st').textContent='Trang đang chờ kết nối Google Sheet. Quản lý sẽ báo khi dùng được.';return}if(loading)return;loading=true;api('list').then(()=>{ready=true;$('#st').hidden=true;chuyenThang()},err=>{$('#st').hidden=false;$('#st').textContent='Lỗi tải dữ liệu: '+(err&&err.message||err)+'. Kiểm tra mạng rồi thử lại.'}).then(()=>{loading=false})}
 function myName(){return $('#me').value.trim()}
 try{$('#me').value=localStorage.getItem('tk-me')||''}catch(e){}
 $('#me').addEventListener('input',()=>{try{localStorage.setItem('tk-me',myName())}catch(e){}});
@@ -352,6 +361,7 @@ function card(o){
     if(!S.kho&&!S.xuong&&S.at)log.push(`${S.role||''} xác nhận soạn xong ${dt(S.at)}${who(S.by)}`);}
   if(o.xe&&o.xe.at)log.push(`Điều xe ${dt(o.xe.at)}${who(o.xe.by)}`);
   const kv=[
+    o.goc?['Mã gốc',esc(o.goc)+' (đơn tồn chuyển sang tháng này)']:null,
     o.sale?['Sale',esc(o.sale)]:null,
     ['Khách',`${esc(o.kh)} · ${esc(o.sdt)}`],
     ['Địa chỉ',esc(o.dc)+(map?` · <a href="${esc(map)}" target="_blank" rel="noopener">Mở Google Map</a>`:'')],
@@ -414,7 +424,7 @@ function renderList(){
   if(view==='tao-don')return;
   const v=VIEWS[view],q=$('#q').value.trim().toLowerCase();
   let list=orders.filter(o=>o.status===v.st);
-  if(q)list=list.filter(o=>[o.id,o.sale,o.kh,o.sdt,o.dc,...(o.items||[]).map(i=>i.ten+' '+i.qc),o.xe&&o.xe.bs].join(' ').toLowerCase().includes(q));
+  if(q)list=list.filter(o=>[o.id,o.goc,o.sale,o.kh,o.sdt,o.dc,...(o.items||[]).map(i=>i.ten+' '+i.qc),o.xe&&o.xe.bs].join(' ').toLowerCase().includes(q));
   list.sort((a,b)=>v.st==='xong'?((b.xe&&b.xe.at)||0)-((a.xe&&a.xe.at)||0):((a.duyet&&a.duyet.han)||'9').localeCompare((b.duyet&&b.duyet.han)||'9')||a.createdAt-b.createdAt);
   if(v.st==='xong')list=list.slice(0,200);
   const el=$('#list');
