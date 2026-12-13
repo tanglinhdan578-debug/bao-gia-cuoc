@@ -185,7 +185,7 @@ const toast=m=>{[].forEach.call(document.querySelectorAll('.toast'),x=>x.remove(
 const ask=m=>new Promise(r=>{const d=$('#dlg');$('#dlgMsg').textContent=m;d.hidden=false;const done=v=>{d.hidden=true;$('#dlgYes').onclick=$('#dlgNo').onclick=null;r(v)};$('#dlgYes').onclick=()=>done(true);$('#dlgNo').onclick=()=>done(false)});
 
 /* ---------- Gọi máy chủ Google Apps Script ---------- */
-const API='https://script.google.com/macros/s/AKfycbwR-MEScpFjR34yd0S5ot96czuEYYmD-6QcpAe9evEiDLvqA3G6d7-VkVHtau2eKgpQ/exec';
+const API='https://script.google.com/macros/s/AKfycbxMUbo_0jam5dfvtwgx-TsWn9JFHagdqAAPGA-Am9gF0wW3GGvN1YbutfOkYdgm0YbQ/exec';
 function call(body){return fetch(API,{method:'POST',body:JSON.stringify(body)}).then(r=>r.json()).then(j=>{if(j.loi)throw new Error(j.loi);orders=j.ds||[];pending=false;renderList();return j})}
 function api(fn,a,b){return fn==='list'?call({a:'list'}):fn==='save'?call({a:'save',don:a}):fn==='patch'?call({a:'patch',id:a,sua:b}):call({a:'del',id:a})}
 let loading=false;
