@@ -64,6 +64,13 @@ function dong_(sh, id) {
 function gio_(t) { return t ? Utilities.formatDate(new Date(t), 'Asia/Ho_Chi_Minh', 'HH:mm dd/MM') : ''; }
 function ghi_(ss, o) {
   var sh = ss.getSheetByName('Đơn hàng');
+  if (o._cot) { // trang web đã soạn sẵn nội dung các cột
+    var cc = o._cot; delete o._cot;
+    [2, 18].forEach(function (i) { var m = String(cc[i]).match(/^(\d{4})-(\d\d)-(\d\d)$/); if (m) cc[i] = new Date(+m[1], +m[2] - 1, +m[3]); });
+    var rr = dong_(sh, o.id); if (rr < 0) rr = Math.max(sh.getLastRow(), 1) + 1;
+    sh.getRange(rr, 1, 1, 25).setValues([cc.slice(0, 24).concat([JSON.stringify(o)])]);
+    return;
+  }
   var it = o.items || [], d = o.duyet || {}, s = o.soan || {}, x = o.xe || {};
   var col = function (f) { return it.map(f).join('\n'); };
   var han = d.han ? d.han.split('-') : null;
