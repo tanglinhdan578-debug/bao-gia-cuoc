@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quản lý triển khai đơn hàng</title>
-<meta name="claude:search" content="Bảng quản lý triển khai đơn hàng đá theo 4 bước: sale tạo đơn, trưởng phòng duyệt nơi bốc và hạn hoàn thành, kho hoặc xưởng xác nhận soạn hàng, điều phối nhập biển số xe. Tự tính số viên từ quy cách và số m2. Giống một bảng kanban theo dõi đơn hàng.">
+<meta name="claude:search" content="Bảng quản lý triển khai đơn hàng đá theo 4 bước: sale chọn tên mình và tạo đơn, trưởng phòng duyệt nơi bốc và hạn hoàn thành, kho hoặc xưởng xác nhận soạn hàng, điều phối nhập biển số xe. Tự tính số viên từ quy cách và số m2. Giống một bảng kanban theo dõi đơn hàng.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap&subset=vietnamese" rel="stylesheet">
 <style>
@@ -70,7 +70,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .log{font-size:13px;color:var(--mute);display:grid;gap:2px;border-top:1px dashed var(--line);padding-top:8px}
 .log span::before{content:"✓ ";color:var(--g)}
 .act{padding:14px 16px;background:var(--mist);display:grid;gap:12px}
-.seg{display:flex;gap:6px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+#saleSeg label{flex:1 1 90px}
 .seg label{flex:1;margin:0;color:var(--ink);font-size:15px}
 .seg input{position:absolute;opacity:0;width:1px;height:1px}
 .seg span{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer;font-weight:500}
@@ -109,6 +110,10 @@ a{color:var(--gd)}
     <div class="bar"><div><h2 id="f-title">Sale tạo đơn triển khai</h2><p>Điền thông tin đơn đã chốt, bấm chuyển để gửi Trưởng Phòng Văn duyệt.</p></div></div>
     <form id="f" class="form" autocomplete="off">
       <fieldset>
+        <legend>Sale phụ trách</legend>
+        <div class="seg" id="saleSeg"></div>
+      </fieldset>
+      <fieldset>
         <legend>Khách hàng</legend>
         <div class="grid">
           <div><label for="kh">Tên khách hàng *</label><input id="kh" required></div>
@@ -143,7 +148,7 @@ a{color:var(--gd)}
 
   <section id="v-list" hidden>
     <div class="bar"><div><h2 id="l-title"></h2><p id="l-desc"></p></div>
-      <input id="q" class="search" type="search" placeholder="Tìm mã đơn, khách, SĐT, sản phẩm…" aria-label="Tìm đơn"></div>
+      <input id="q" class="search" type="search" placeholder="Tìm mã đơn, sale, khách, SĐT, sản phẩm…" aria-label="Tìm đơn"></div>
     <div id="list" class="list"></div>
   </section>
 </main>
@@ -171,6 +176,7 @@ const VIEWS={
  'hoan-tat':{st:'xong',t:'Đơn đã hoàn tất',d:'Các đơn đã có xe bốc hàng.'},
  'tao-don':{st:'duyet'}
 };
+const SALES=['Maika','Tú','Phúc','Hương','Thảo'];
 const STEP_ORDER=['duyet','soan','xe','xong'];
 
 let pending=false,db=null,user=null,orders=[],names={},editing=null,view='tao-don';
@@ -243,10 +249,15 @@ $('#add').onclick=()=>{items.push(blank());renderItems();$(`.item[data-i="${item
 $('#tanhint').addEventListener('click',e=>{if(e.target.id==='useTan'){$('#tan').value=fmt(estTan(items),2);saveDraft()}});
 $('#dc').addEventListener('input',()=>{$('#mapq').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent($('#dc').value.trim())});
 $('#cuoc').addEventListener('input',e=>{const d=e.target.value.replace(/\D/g,'');e.target.value=d?Number(d).toLocaleString('vi-VN'):''});
+const saleVal=()=>{const c=document.querySelector('[name=sale]:checked');return c?c.value:''};
+const setSale=v=>document.querySelectorAll('[name=sale]').forEach(i=>i.checked=i.value===v);
+$('#saleSeg').innerHTML=SALES.map(n=>`<label><input type="radio" name="sale" value="${esc(n)}" required><span>${esc(n)}</span></label>`).join('');
+$('#saleSeg').addEventListener('change',()=>{try{localStorage.setItem('tk-sale',saleVal())}catch(e){}});
 const FIELDS=['kh','sdt','dc','map','cuoc','tan','gc'];
 function saveDraft(){if(editing)return;try{const o={items};FIELDS.forEach(f=>o[f]=$('#'+f).value);localStorage.setItem('tk-draft',JSON.stringify(o))}catch(e){}}
 $('#f').addEventListener('input',e=>{if(FIELDS.includes(e.target.id))saveDraft()});
 function fillForm(o){
+  let sv=o.sale;if(sv==null){try{sv=localStorage.getItem('tk-sale')||''}catch(e){sv=''}}setSale(sv);
   FIELDS.forEach(f=>$('#'+f).value=o[f]??'');
   items=(o.items&&o.items.length?o.items:[blank()]).map(x=>({...blank(),...x,m2:String(x.m2??''),vien:String(x.vien??'')}));
   $('#dc').dispatchEvent(new Event('input'));renderItems();
@@ -263,7 +274,8 @@ $('#f').addEventListener('submit',async e=>{
   const its=items.filter(it=>it.ten.trim()||it.qc.trim()||num(it.m2)).map(it=>({ten:it.ten.trim(),qc:it.qc.trim(),unit:it.unit,m2:num(it.m2),vien:Math.round(num(it.vien)),manual:!!it.manual}));
   if(!its.length)return toast('Thêm ít nhất 1 sản phẩm.');
   if(its.some(it=>!it.ten))return toast('Mỗi dòng hàng cần có tên sản phẩm.');
-  const data={kh:$('#kh').value.trim(),sdt:$('#sdt').value.trim(),items:its,dc:$('#dc').value.trim(),map:$('#map').value.trim(),
+  if(!saleVal())return toast('Chọn sale phụ trách đơn.');
+  const data={sale:saleVal(),kh:$('#kh').value.trim(),sdt:$('#sdt').value.trim(),items:its,dc:$('#dc').value.trim(),map:$('#map').value.trim(),
     cuoc:Number($('#cuoc').value.replace(/\D/g,''))||0,tan:num($('#tan').value),gc:$('#gc').value.trim()};
   $('#sub').disabled=true;
   try{
@@ -289,11 +301,12 @@ function noiText(o){return o.duyet?(o.duyet.noi==='kho'?'Kho':'Xưởng '+String
 function card(o){
   const map=safeUrl(o.map);
   const han=o.duyet&&o.duyet.han,late=han&&o.status!=='xong'&&dLocal(han)<dLocal(today());
-  const log=[`Sale tạo ${dt(o.createdAt)}${who(o.createdBy)}`];
+  const log=[`Sale ${o.sale||''} tạo ${dt(o.createdAt)}${o.sale?'':who(o.createdBy)}`];
   if(o.duyet&&o.duyet.at)log.push(`Duyệt ${dt(o.duyet.at)}${who(o.duyet.by)}`);
   if(o.soan&&o.soan.at)log.push(`${o.soan.role} xác nhận soạn xong ${dt(o.soan.at)}${who(o.soan.by)}`);
   if(o.xe&&o.xe.at)log.push(`Điều xe ${dt(o.xe.at)}${who(o.xe.by)}`);
   const kv=[
+    o.sale?['Sale',esc(o.sale)]:null,
     ['Khách',`${esc(o.kh)} · ${esc(o.sdt)}`],
     ['Địa chỉ',esc(o.dc)+(map?` · <a href="${esc(map)}" target="_blank" rel="noopener">Mở Google Map</a>`:'')],
     ['Cước',esc(money(o.cuoc))],
@@ -343,7 +356,7 @@ function renderList(){
   if(view==='tao-don')return;
   const v=VIEWS[view],q=$('#q').value.trim().toLowerCase();
   let list=orders.filter(o=>o.status===v.st);
-  if(q)list=list.filter(o=>[o.id,o.kh,o.sdt,o.dc,...(o.items||[]).map(i=>i.ten+' '+i.qc),o.xe&&o.xe.bs].join(' ').toLowerCase().includes(q));
+  if(q)list=list.filter(o=>[o.id,o.sale,o.kh,o.sdt,o.dc,...(o.items||[]).map(i=>i.ten+' '+i.qc),o.xe&&o.xe.bs].join(' ').toLowerCase().includes(q));
   list.sort((a,b)=>v.st==='xong'?(b.xe?.at||0)-(a.xe?.at||0):(a.duyet?.han||'9').localeCompare(b.duyet?.han||'9')||a.createdAt-b.createdAt);
   if(v.st==='xong')list=list.slice(0,200);
   const el=$('#list');
