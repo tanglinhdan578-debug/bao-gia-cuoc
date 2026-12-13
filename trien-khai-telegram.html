@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cài đặt Telegram – Triển khai đơn hàng</title>
+<style>
+body{font:16px/1.5 -apple-system,system-ui,sans-serif;margin:0;background:#f4f7f5;color:#1d2b24}
+header{background:#00a862;color:#fff;padding:18px 16px}h1{margin:0;font-size:22px}
+main{padding:16px;max-width:640px;margin:auto;display:grid;gap:14px}
+.box{background:#fff;border:1px solid #dbe5df;border-radius:12px;padding:14px}
+input,select,textarea{width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #c8d4cd;border-radius:8px;background:#fff}
+label{display:block;margin:10px 0 4px;color:#5d6d64;font-size:14px}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 16px;border-radius:8px;border:0;background:#00a862;color:#fff;margin-top:10px}
+button.sub{background:#e7f4ec;color:#06703f}
+.g{border-top:1px solid #e3ebe6;padding:10px 0}.g b{display:block}
+.code{font-family:ui-monospace,Menlo,monospace;color:#06703f;word-break:break-all}
+.mute{color:#5d6d64;font-size:14px}.err{color:#c62828}.ok{color:#06703f;font-weight:600}
+</style>
+</head>
+<body>
+<header><h1>Cài đặt thông báo Telegram</h1></header>
+<main>
+<div class="box">
+  <b>1.</b> Thêm bot vào từng nhóm bộ phận, rồi trong mỗi nhóm gõ <span class="code">/start</span> và gửi.<br>
+  <b>2.</b> Dán token của bot (lấy ở @BotFather) vào ô dưới, bấm <b>Tìm nhóm</b>.<br>
+  <b>3.</b> Chọn nhóm cho từng bộ phận, bấm <b>Gửi thử</b> để kiểm tra, rồi bấm <b>Tạo link cài đặt</b>.<br>
+  <b>4.</b> Gửi link cài đặt <b>riêng</b> cho từng nhân viên dùng trang web. Mỗi người mở link 1 lần bằng trình duyệt mình hay dùng (Safari/Chrome) là xong.
+</div>
+<div class="box">
+  <label for="tk">Token của bot</label>
+  <input id="tk" placeholder="123456789:AA…" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <button id="tim">Tìm nhóm</button>
+  <div id="kq"></div>
+</div>
+<div class="box" id="chon" hidden>
+  <label for="n-tp">Nhóm Trưởng phòng (đơn mới cần duyệt, hàng xưởng cần làm)</label><select id="n-tp"></select>
+  <label for="n-kho">Nhóm Kho (hàng kho cần soạn)</label><select id="n-kho"></select>
+  <label for="n-xe">Nhóm Điều xe (đơn đã soạn xong, cần xe)</label><select id="n-xe"></select>
+  <label for="n-sale">Nhóm Sale (đơn hoàn tất, cước thực tế, chênh lệch)</label><select id="n-sale"></select>
+  <button class="sub" id="thu">Gửi thử vào các nhóm đã chọn</button> <span id="st-thu"></span>
+  <br><button id="tao">Tạo link cài đặt</button>
+  <div id="link" hidden>
+    <label for="lk">Link cài đặt (giữ kín, chỉ gửi cho nhân viên)</label>
+    <textarea id="lk" rows="5" readonly></textarea>
+    <button id="chep">Sao chép link</button> <span id="st-chep"></span>
+  </div>
+</div>
+</main>
+<script>
+var $=function(s){return document.querySelector(s)};
+var BP={tp:'Trưởng phòng',kho:'Kho',xe:'Điều xe',sale:'Sale'};
+function esc(v){return String(v==null?'':v).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function goi(m,p){return fetch('https://api.telegram.org/bot'+$('#tk').value.trim()+'/'+m,{method:'POST',body:new URLSearchParams(p||{})}).then(function(r){return r.json()})}
+function nhom(){var o={};Object.keys(BP).forEach(function(k){var v=$('#n-'+k).value;if(v)o[k]=v});return o}
+$('#tim').onclick=function(){
+  var kq=$('#kq');kq.innerHTML='<p class="mute">Đang tìm…</p>';$('#chon').hidden=true;
+  goi('getMe').then(function(me){
+    if(!me.ok)throw new Error('Token không đúng. Sao chép lại token từ @BotFather.');
+    return goi('getUpdates').then(function(u){
+      if(!u.ok)throw new Error(u.description||'Không đọc được tin của bot');
+      var ds={};(u.result||[]).forEach(function(x){[x.message,x.edited_message,x.channel_post,x.my_chat_member].forEach(function(m){if(m&&m.chat&&m.chat.type!=='private')ds[m.chat.id]=m.chat})});
+      var nh=Object.keys(ds).map(function(k){return ds[k]});
+      if(!nh.length){kq.innerHTML='<p class="mute">Bot: @'+esc(me.result.username)+' ✓</p><p class="err">Chưa thấy nhóm nào. Thêm bot vào nhóm, gõ /start trong nhóm, rồi bấm Tìm nhóm lại.</p>';return}
+      kq.innerHTML='<p class="mute">Bot: <b>@'+esc(me.result.username)+'</b> ✓ — tìm thấy '+nh.length+' nhóm.</p>';
+      var opt='<option value="">— Không gửi —</option>'+nh.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.title||c.id)+'</option>'}).join('');
+      Object.keys(BP).forEach(function(k){var s=$('#n-'+k);s.innerHTML=opt;
+        nh.forEach(function(c){var t=(c.title||'').toLowerCase();if((k==='tp'&&/trưởng|truong|tp/.test(t))||(k==='kho'&&/kho/.test(t))||(k==='xe'&&/xe/.test(t))||(k==='sale'&&/sale/.test(t)))s.value=String(c.id)})});
+      $('#chon').hidden=false;
+    });
+  }).catch(function(e){kq.innerHTML='<p class="err">'+esc(e.message||e)+'</p>'});
+};
+$('#thu').onclick=function(){var n=nhom(),st=$('#st-thu'),ks=Object.keys(n);if(!ks.length){st.textContent='Chưa chọn nhóm nào';return}st.textContent='Đang gửi…';
+  Promise.all(ks.map(function(k){return goi('sendMessage',{chat_id:n[k],text:'✅ Nhóm này sẽ nhận thông báo Triển khai đơn hàng cho bộ phận: '+BP[k]}).then(function(r){return BP[k]+(r.ok?' ✓':' ✗ '+(r.description||''))})}))
+  .then(function(a){st.textContent=a.join(' · ')}).catch(function(){st.textContent='Lỗi mạng'})};
+$('#tao').onclick=function(){var n=nhom();if(!Object.keys(n).length)return alert('Chọn ít nhất 1 nhóm.');
+  var u=location.href.replace(/[^\/]*$/,'')+'trien-khai.html#tg='+encodeURIComponent(JSON.stringify({token:$('#tk').value.trim(),nhom:n}));
+  $('#lk').value=u;$('#link').hidden=false;};
+$('#chep').onclick=function(){var t=$('#lk');t.select();t.setSelectionRange(0,99999);var ok=false;try{ok=document.execCommand('copy')}catch(e){}
+  if(navigator.clipboard)navigator.clipboard.writeText(t.value).then(function(){$('#st-chep').textContent='Đã sao chép ✓'},function(){$('#st-chep').textContent=ok?'Đã sao chép ✓':'Bấm giữ vào ô để sao chép'});else $('#st-chep').textContent=ok?'Đã sao chép ✓':'Bấm giữ vào ô để sao chép'};
+</script>
+</body>
+</html>
