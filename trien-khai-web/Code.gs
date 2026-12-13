@@ -1,5 +1,6 @@
 // CẦU NỐI: trang web Triển khai đơn hàng <-> Google Sheet (chỉ để lưu trữ)
-var SHEET_ID = 'DIEN_ID_GOOGLE_SHEET';
+// Mỗi tháng tự tạo 1 file Google Sheet mới (copy từ file MẪU), link các tháng ghi ở trang "Các tháng" của file MẪU.
+var MAU_ID = 'DIEN_ID_GOOGLE_SHEET';
 var ST = {duyet:'Chờ duyệt', soan:'Chờ soạn hàng', xe:'Chờ điều xe', xong:'Đã xong'};
 
 function doGet(e) { return out_(run_(e.parameter)); }
@@ -7,19 +8,47 @@ function doPost(e) { return out_(run_(JSON.parse(e.postData.contents))); }
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 function run_(p) {
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
-    var sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName('Đơn hàng');
-    if (p.a === 'save') ghi_(sh, p.don);
-    if (p.a === 'patch') {
-      var r = dong_(sh, p.id); if (r < 0) return {loi: 'Không tìm thấy đơn ' + p.id};
-      var o = JSON.parse(sh.getRange(r, 25).getValue());
-      for (var k in p.sua) o[k] = p.sua[k];
-      ghi_(sh, o);
+    if (p.a === 'save') ghi_(file_(thang_(p.don.id), true), p.don);
+    if (p.a === 'patch' || p.a === 'del') {
+      var ss = file_(thang_(p.id), false), sh = ss && ss.getSheetByName('Đơn hàng');
+      var r = sh ? dong_(sh, p.id) : -1;
+      if (r < 0) return {loi: 'Không tìm thấy đơn ' + p.id};
+      if (p.a === 'del') sh.deleteRow(r);
+      else {
+        var o = JSON.parse(sh.getRange(r, 25).getValue());
+        for (var k in p.sua) o[k] = p.sua[k];
+        ghi_(ss, o);
+      }
     }
-    if (p.a === 'del') { var d = dong_(sh, p.id); if (d > 0) sh.deleteRow(d); }
-    return {ds: ds_(sh)};
+    // Trang web hiện đơn của tháng này và tháng trước
+    var now = homNay_(), ds = [];
+    [truoc_(now), now].forEach(function (k) { var f = file_(k, false); if (f) ds = ds.concat(ds_(f.getSheetByName('Đơn hàng'))); });
+    return {ds: ds};
   } finally { lock.releaseLock(); }
+}
+
+function homNay_() { return Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyy-MM'); }
+function thang_(id) { var m = String(id).match(/^DH(\d\d)(\d\d)/); return m ? '20' + m[1] + '-' + m[2] : homNay_(); }
+function truoc_(k) { var y = +k.slice(0, 4), m = +k.slice(5) - 1; if (m < 1) { m = 12; y--; } return y + '-' + (m < 10 ? '0' : '') + m; }
+
+function file_(k, tao) {
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty('f_' + k);
+  if (id) return SpreadsheetApp.openById(id);
+  if (!tao) return null;
+  var ten = 'Triển khai đơn hàng - Tháng ' + k.slice(5) + '/' + k.slice(0, 4);
+  var mau = DriveApp.getFileById(MAU_ID), cha = mau.getParents();
+  var f = cha.hasNext() ? mau.makeCopy(ten, cha.next()) : mau.makeCopy(ten);
+  var ss = SpreadsheetApp.openById(f.getId());
+  var t = ss.getSheetByName('Các tháng'); if (t) ss.deleteSheet(t);
+  var sh = ss.getSheetByName('Đơn hàng');
+  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 25).clearContent();
+  props.setProperty('f_' + k, f.getId());
+  var m = SpreadsheetApp.openById(MAU_ID), ds = m.getSheetByName('Các tháng') || m.insertSheet('Các tháng', 0);
+  if (ds.getLastRow() === 0) ds.appendRow(['Tháng', 'Link file lưu trữ']);
+  ds.appendRow([k.slice(5) + '/' + k.slice(0, 4), ss.getUrl()]);
+  return ss;
 }
 
 function ds_(sh) {
@@ -33,7 +62,8 @@ function dong_(sh, id) {
   var i = ids.indexOf(String(id)); return i < 0 ? -1 : i + 2;
 }
 function gio_(t) { return t ? Utilities.formatDate(new Date(t), 'Asia/Ho_Chi_Minh', 'HH:mm dd/MM') : ''; }
-function ghi_(sh, o) {
+function ghi_(ss, o) {
+  var sh = ss.getSheetByName('Đơn hàng');
   var it = o.items || [], d = o.duyet || {}, s = o.soan || {}, x = o.xe || {};
   var col = function (f) { return it.map(f).join('\n'); };
   var han = d.han ? d.han.split('-') : null;
