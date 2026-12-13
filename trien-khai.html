@@ -169,8 +169,8 @@ const num=s=>{const n=parseFloat(String(s==null?'':s).replace(/\s/g,'').replace(
 const fmt=(n,d=2)=>Number(n||0).toLocaleString('vi-VN',{maximumFractionDigits:d});
 const money=n=>n?Number(n).toLocaleString('vi-VN')+' đ':'—';
 const coTT=o=>!!(o.xe&&o.xe.cuocTT!=null&&o.xe.cuocTT!=='');
-const chenh=o=>coTT(o)?(+o.xe.cuocTT||0)-(+o.cuoc||0):null; // thực tế - sale báo
-const chenhHtml=d=>d==null?'—':d===0?'0 đ (khớp)':`<span class="${d>0?'cl-am':'cl-duong'}">${d>0?'+':'−'}${Math.abs(d).toLocaleString('vi-VN')} đ</span> ${d>0?'(thực tế cao hơn sale báo)':'(thực tế thấp hơn sale báo)'}`;
+const chenh=o=>coTT(o)?(+o.cuoc||0)-(+o.xe.cuocTT||0):null; // sale báo - thực tế
+const chenhHtml=d=>d==null?'—':d===0?'0 đ (khớp)':`<span class="${d<0?'cl-am':'cl-duong'}">${d>0?'+':'−'}${Math.abs(d).toLocaleString('vi-VN')} đ</span> ${d<0?'(thực tế cao hơn sale báo)':'(thực tế thấp hơn sale báo)'}`;
 const soTien=v=>Number(String(v||'').replace(/\D/g,''))||0;
 const anhUrl=id=>'https://drive.google.com/file/d/'+encodeURIComponent(id)+'/view';
 const anhNho=id=>'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w400';
@@ -196,7 +196,7 @@ const ask=m=>new Promise(r=>{const d=$('#dlg');$('#dlgMsg').textContent=m;d.hidd
 
 /* ---------- Gọi máy chủ Google Apps Script ---------- */
 const API='https://script.google.com/macros/s/AKfycbxMUbo_0jam5dfvtwgx-TsWn9JFHagdqAAPGA-Am9gF0wW3GGvN1YbutfOkYdgm0YbQ/exec';
-function call(body){return fetch(API,{method:'POST',body:JSON.stringify(body)}).then(r=>r.json()).then(j=>{if(j.loi)throw new Error(j.loi);orders=j.ds||[];pending=false;renderList();return j})}
+function call(body){return fetch(API,{method:'POST',body:JSON.stringify(body)}).then(r=>r.json()).then(j=>{if(j.loi)throw new Error(j.loi);orders=j.ds||[];cuBan=!(j.v>=3);pending=false;renderList();return j})}
 function api(fn,a,b){
   if(fn==='save')a=Object.assign({},a,{_cot:cot(a)});
   if(fn==='patch'){const m=Object.assign({},find(a)||{},b);b=Object.assign({},b,{_cot:cot(m)})}
@@ -215,8 +215,8 @@ function cot(o){const it=o.items||[],j=f=>it.map(f).join('\n'),D=o.duyet,S=o.soa
     !D?'':noi.length===1?noi[0]:j(i=>noiItem(o,i)),D?[...new Set(it.filter(i=>itNoi(o,i)==='xuong').map(i=>xw(itXuong(o,i))))].filter(Boolean).join(', '):'',
     D&&D.han?D.han:'',D?[nd.kho&&'Kho',nd.xuong&&'Trưởng phòng'].filter(Boolean).join(' + ')+' xác nhận':'',
     !!S.at,X.bs||'',[X.tx,X.sdt].filter(Boolean).join(' - '),coTT(o)?+X.cuocTT||0:'',coTT(o)?chenh(o):'',(o.anh||[]).map(anhUrl).join('\n'),logLines(o).join('\n')]}
-let loading=false;
-function load(){if(/DAN_LINK_CAU_NOI/.test(API)){$('#st').hidden=false;$('#st').textContent='Trang đang chờ kết nối Google Sheet. Quản lý sẽ báo khi dùng được.';return}if(loading)return;loading=true;api('list').then(()=>{ready=true;$('#st').hidden=true},err=>{$('#st').hidden=false;$('#st').textContent='Lỗi tải dữ liệu: '+(err&&err.message||err)+'. Kiểm tra mạng rồi thử lại.'}).then(()=>{loading=false})}
+let loading=false,cuBan=false;
+function load(){if(/DAN_LINK_CAU_NOI/.test(API)){$('#st').hidden=false;$('#st').textContent='Trang đang chờ kết nối Google Sheet. Quản lý sẽ báo khi dùng được.';return}if(loading)return;loading=true;api('list').then(()=>{ready=true;$('#st').hidden=!cuBan;if(cuBan)$('#st').textContent='⚠️ Cầu nối Google Apps Script đang chạy bản CŨ: cước thực tế và ảnh sẽ lưu sai cột. Báo quản lý cập nhật cầu nối (Triển khai → Quản lý các lần triển khai → ✏️ → Phiên bản mới).'},err=>{$('#st').hidden=false;$('#st').textContent='Lỗi tải dữ liệu: '+(err&&err.message||err)+'. Kiểm tra mạng rồi thử lại.'}).then(()=>{loading=false})}
 function myName(){return $('#me').value.trim()}
 try{$('#me').value=localStorage.getItem('tk-me')||''}catch(e){}
 $('#me').addEventListener('input',()=>{try{localStorage.setItem('tk-me',myName())}catch(e){}});
@@ -422,7 +422,7 @@ function renderList(){
   pending=false;
   let sum='';
   if(v.st==='xong'){const L=list.filter(coTT);if(L.length){const b=L.reduce((a,o)=>a+(+o.cuoc||0),0),t=L.reduce((a,o)=>a+(+o.xe.cuocTT||0),0);
-    sum=`<div class="sum"><b>Tổng ${L.length} đơn đã có cước thực tế</b><span>Sale báo: ${esc(money(b))} · Thực tế: ${esc(money(t))}</span><span>Chênh lệch: ${chenhHtml(t-b)}</span></div>`}}
+    sum=`<div class="sum"><b>Tổng ${L.length} đơn đã có cước thực tế</b><span>Sale báo: ${esc(money(b))} · Thực tế: ${esc(money(t))}</span><span>Chênh lệch (sale báo − thực tế): ${chenhHtml(b-t)}</span></div>`}}
   el.innerHTML=list.length?sum+list.map(card).join(''):`<div class="empty">${q?'Không có đơn khớp tìm kiếm.':'Chưa có đơn nào ở bước này.'}</div>`;
   const xs=[...new Set(orders.flatMap(o=>(o.items||[]).map(it=>it.noi==='xuong'?xw(it.xuong):'')).concat(orders.map(o=>o.duyet&&o.duyet.noi==='xuong'?xw(o.duyet.xuong):'')).filter(Boolean))];
   $('#xuongs').innerHTML=xs.map(x=>`<option value="${esc(x)}">`).join('');
