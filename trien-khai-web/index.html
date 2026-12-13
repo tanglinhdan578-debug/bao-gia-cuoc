@@ -216,7 +216,7 @@ function cot(o){const it=o.items||[],j=f=>it.map(f).join('\n'),D=o.duyet,S=o.soa
     D&&D.han?D.han:'',D?[nd.kho&&'Kho',nd.xuong&&'Trưởng phòng'].filter(Boolean).join(' + ')+' xác nhận':'',
     !!S.at,X.bs||'',[X.tx,X.sdt].filter(Boolean).join(' - '),coTT(o)?+X.cuocTT||0:'',coTT(o)?chenh(o):'',(o.anh||[]).map(anhUrl).join('\n'),logLines(o).join('\n')]}
 let loading=false,cuBan=false;
-function load(){if(/DAN_LINK_CAU_NOI/.test(API)){$('#st').hidden=false;$('#st').textContent='Trang đang chờ kết nối Google Sheet. Quản lý sẽ báo khi dùng được.';return}if(loading)return;loading=true;api('list').then(()=>{ready=true;$('#st').hidden=!cuBan;if(cuBan)$('#st').textContent='⚠️ Cầu nối Google Apps Script đang chạy bản CŨ: cước thực tế và ảnh sẽ lưu sai cột. Báo quản lý cập nhật cầu nối (Triển khai → Quản lý các lần triển khai → ✏️ → Phiên bản mới).'},err=>{$('#st').hidden=false;$('#st').textContent='Lỗi tải dữ liệu: '+(err&&err.message||err)+'. Kiểm tra mạng rồi thử lại.'}).then(()=>{loading=false})}
+function load(){if(/DAN_LINK_CAU_NOI/.test(API)){$('#st').hidden=false;$('#st').textContent='Trang đang chờ kết nối Google Sheet. Quản lý sẽ báo khi dùng được.';return}if(loading)return;loading=true;api('list').then(()=>{ready=true;$('#st').hidden=true},err=>{$('#st').hidden=false;$('#st').textContent='Lỗi tải dữ liệu: '+(err&&err.message||err)+'. Kiểm tra mạng rồi thử lại.'}).then(()=>{loading=false})}
 function myName(){return $('#me').value.trim()}
 try{$('#me').value=localStorage.getItem('tk-me')||''}catch(e){}
 $('#me').addEventListener('input',()=>{try{localStorage.setItem('tk-me',myName())}catch(e){}});
@@ -402,7 +402,7 @@ function actionBox(o){
   return `<form class="act" data-act="tt">
       <div><label>Cước thực tế (đ)</label><div class="grid"><input name="cuocTT" inputmode="numeric" data-tien value="${coTT(o)?esc(Number(o.xe.cuocTT).toLocaleString('vi-VN')):''}" placeholder="Sale báo: ${esc(money(o.cuoc))}"><button class="pri">Lưu cước thực tế</button></div></div>
       <div><label>Ảnh hàng đã giao${o.anh&&o.anh.length?` (${o.anh.length})`:''}</label>${anh?`<div class="anh">${anh}</div>`:''}
-        <label class="up" style="margin-top:6px"><input type="file" accept="image/*" multiple data-up-anh>📷 Thêm ảnh hàng đã giao</label></div>
+        ${cuBan?`<div class="hint" style="margin:6px 0 0">Chức năng thêm ảnh sẽ mở khi cầu nối Google được cập nhật.</div>`:`<label class="up" style="margin-top:6px"><input type="file" accept="image/*" multiple data-up-anh>📷 Thêm ảnh hàng đã giao</label>`}</div>
       <div class="actions">${back}</div></form>`;
 }
 function counts(){
