@@ -154,6 +154,7 @@ a{color:var(--gd)}
   </section>
 </main>
 
+<div id="maBox" class="ov" hidden><form class="dlg" id="maForm"><h3 style="margin:0 0 8px">Nhập mã truy cập</h3><p style="margin:0 0 12px;color:var(--mute)">Mã do quản lý cung cấp, chỉ cần nhập 1 lần trên máy này.</p><p id="maMsg" style="color:var(--red);margin:0 0 8px"></p><input id="maIn" inputmode="numeric" autocomplete="off" placeholder="Mã truy cập"><div class="actions" style="margin-top:12px;justify-content:flex-end"><button class="pri">Vào</button></div></form></div>
 <div id="dlg" class="ov" hidden><div class="dlg"><p id="dlgMsg" style="margin-top:0"></p><div class="actions" style="justify-content:flex-end"><button id="dlgNo">Thôi</button><button id="dlgYes" class="pri">Đồng ý</button></div></div></div>
 <datalist id="xuongs"></datalist>
 
@@ -185,9 +186,13 @@ const toast=m=>{[].forEach.call(document.querySelectorAll('.toast'),x=>x.remove(
 const ask=m=>new Promise(r=>{const d=$('#dlg');$('#dlgMsg').textContent=m;d.hidden=false;const done=v=>{d.hidden=true;$('#dlgYes').onclick=$('#dlgNo').onclick=null;r(v)};$('#dlgYes').onclick=()=>done(true);$('#dlgNo').onclick=()=>done(false)});
 
 /* ---------- Gọi máy chủ Google Apps Script ---------- */
-function api(fn){const args=[].slice.call(arguments,1);return new Promise((res,rej)=>{const run=google.script.run.withSuccessHandler(res).withFailureHandler(rej);run[fn].apply(run,args)}).then(list=>{if(Array.isArray(list)){orders=list;pending=false;renderList()}return list})}
+const API='https://script.google.com/macros/s/DAN_LINK_CAU_NOI/exec';
+function ma(){try{return localStorage.getItem('tk-ma')||''}catch(e){return ''}}
+function askMa(msg){const o=$('#maBox');$('#maMsg').textContent=msg||'';o.hidden=false;$('#maIn').value=ma();setTimeout(()=>$('#maIn').focus(),50)}
+function call(body){body.ma=ma();return fetch(API,{method:'POST',body:JSON.stringify(body)}).then(r=>r.json()).then(j=>{if(j.loi){if(/mã truy cập/.test(j.loi))askMa('Mã truy cập chưa đúng, nhập lại.');throw new Error(j.loi)}orders=j.ds||[];pending=false;renderList();return j})}
+function api(fn,a,b){return fn==='list'?call({a:'list'}):fn==='save'?call({a:'save',don:a}):fn==='patch'?call({a:'patch',id:a,sua:b}):call({a:'del',id:a})}
 let loading=false;
-function load(){if(loading)return;loading=true;api('list').then(()=>{ready=true;$('#st').hidden=true},err=>{$('#st').hidden=false;$('#st').textContent='Lỗi tải dữ liệu: '+(err&&err.message||err)+'. Kiểm tra mạng rồi tải lại trang.'}).then(()=>{loading=false})}
+function load(){if(loading||!ma())return;loading=true;api('list').then(()=>{ready=true;$('#st').hidden=true},err=>{$('#st').hidden=false;$('#st').textContent='Lỗi tải dữ liệu: '+(err&&err.message||err)+'. Kiểm tra mạng rồi thử lại.'}).then(()=>{loading=false})}
 function myName(){return $('#me').value.trim()}
 try{$('#me').value=localStorage.getItem('tk-me')||''}catch(e){}
 $('#me').addEventListener('input',()=>{try{localStorage.setItem('tk-me',myName())}catch(e){}});
@@ -280,7 +285,7 @@ const newId=()=>{const d=new Date();return `DH${String(d.getFullYear()).slice(2)
 $('#f').addEventListener('submit',async e=>{
   e.preventDefault();
   if(!ready)return toast('Chưa tải xong dữ liệu, thử lại sau giây lát.');
-  const its=items.filter(it=>it.ten.trim()||it.qc.trim()||num(it.m2)).map(it=>({ten:it.ten.trim(),qc:it.qc.trim(),unit:it.unit,m2:num(it.m2),vien:Math.round(num(it.vien)),manual:!!it.manual}));
+  const its=items.filter(it=>it.ten.trim()||it.qc.trim()||num(it.m2)).map(it=>({ten:it.ten.trim(),qc:it.qc.trim(),unit:it.unit,m2:num(it.m2),vien:Math.round(num(it.vien)),manual:!!it.manual,pm:(()=>{const p=calcItem(it).p;return p?fmt(p.perM2,2):''})()}));
   if(!its.length)return toast('Thêm ít nhất 1 sản phẩm.');
   if(its.some(it=>!it.ten))return toast('Mỗi dòng hàng cần có tên sản phẩm.');
   if(!saleVal())return toast('Chọn sale phụ trách đơn.');
@@ -397,7 +402,7 @@ $('#list').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b||b.type==='submit'&&!b.dataset.soan)return;
   try{
     if(b.dataset.soan){if(!myName()){$('#me').focus();return toast('Nhập tên của bạn ở ô "Bạn là" trước khi xác nhận.')}b.disabled=true;await api('patch',id,{status:'xe',soan:{role:b.dataset.soan,by:myName(),at:Date.now()}});toast(`${id} đã soạn xong → Điều phối xe`)}
-    else if('back' in b.dataset){const i=STEP_ORDER.indexOf(o.status);if(i>0&&await ask(`Trả đơn ${id} về bước trước?`))await api('patch',id,{status:STEP_ORDER[i-1]})}
+    else if('back' in b.dataset){const i=STEP_ORDER.indexOf(o.status);if(i>0&&await ask(`Trả đơn ${id} về bước trước?`)){const to=STEP_ORDER[i-1],p={status:to};if(to==='soan')p.soan=null;if(to==='xe')p.xe=null;await api('patch',id,p)}}
     else if('rm' in b.dataset){if(await ask(`Xoá hẳn đơn ${id} của ${o.kh}?`)){await api('del',id);toast('Đã xoá '+id)}}
     else if('edit' in b.dataset){editing=id;fillForm({...o,cuoc:o.cuoc?Number(o.cuoc).toLocaleString('vi-VN'):'',tan:o.tan?String(o.tan).replace('.',','):''});$('#f-title').textContent='Sửa đơn '+id;$('#sub').textContent='Lưu thay đổi';$('#cancelEdit').hidden=false;go('tao-don')}
   }catch(err){toast('Lưu không được: '+(err&&err.message||err));b.disabled=false}
@@ -418,6 +423,8 @@ $('#nav').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)retur
 
 /* ---------- Khởi động ---------- */
 try{const d=JSON.parse(localStorage.getItem('tk-draft')||'null');d?fillForm(d):renderItems()}catch(e){renderItems()}
+$('#maForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#maIn').value.trim();if(!v)return;try{localStorage.setItem('tk-ma',v)}catch(er){}$('#maBox').hidden=true;$('#st').hidden=false;$('#st').textContent='Đang tải dữ liệu…';load()});
+if(!ma())askMa();
 let v0='tao-don';try{v0=localStorage.getItem('tk-view')||v0}catch(e){}
 go(v0);counts();
 load();setInterval(()=>{if(!document.hidden)load()},15000);
