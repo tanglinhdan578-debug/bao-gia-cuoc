@@ -28,7 +28,7 @@ function run_(p) {
     // Trang web hiện đơn của tháng này và tháng trước
     var now = homNay_(), ds = [];
     [truoc_(now), now].forEach(function (k) { var f = file_(k, false); if (f) ds = ds.concat(ds_(bang_(f))); });
-    return {ds: ds};
+    return {ds: ds, v: 3};
   } finally { lock.releaseLock(); }
 }
 
