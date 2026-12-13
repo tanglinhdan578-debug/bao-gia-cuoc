@@ -30,7 +30,7 @@ button.sub{background:#e7f4ec;color:#06703f}
 </div>
 <div class="box">
   <label for="tk">Token của bot</label>
-  <input id="tk" placeholder="123456789:AA…" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <input id="tk" placeholder="Dán token (hoặc dán nguyên tin nhắn của BotFather)" autocomplete="off" autocapitalize="off" spellcheck="false">
   <button id="tim">Tìm nhóm</button>
   <div id="kq"></div>
 </div>
@@ -52,7 +52,8 @@ button.sub{background:#e7f4ec;color:#06703f}
 var $=function(s){return document.querySelector(s)};
 var BP={tp:'Trưởng phòng',kho:'Kho',xe:'Điều xe',sale:'Sale'};
 function esc(v){return String(v==null?'':v).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function goi(m,p){return fetch('https://api.telegram.org/bot'+$('#tk').value.trim()+'/'+m,{method:'POST',body:new URLSearchParams(p||{})}).then(function(r){return r.json()})}
+function token(){var v=$('#tk').value.replace(/\s+/g,''),m=v.match(/\d{6,}:[A-Za-z0-9_-]{30,}/);return m?m[0]:v}
+function goi(m,p){return fetch('https://api.telegram.org/bot'+token()+'/'+m,{method:'POST',body:new URLSearchParams(p||{})}).then(function(r){return r.json()})}
 function nhom(){var o={};Object.keys(BP).forEach(function(k){var v=$('#n-'+k).value;if(v)o[k]=v});return o}
 $('#tim').onclick=function(){
   var kq=$('#kq');kq.innerHTML='<p class="mute">Đang tìm…</p>';$('#chon').hidden=true;
@@ -76,7 +77,7 @@ $('#thu').onclick=function(){var n=nhom(),st=$('#st-thu'),ks=Object.keys(n);if(!
   Promise.all(ks.map(function(k){return goi('sendMessage',{chat_id:n[k],text:'✅ Nhóm này sẽ nhận thông báo Triển khai đơn hàng cho bộ phận: '+BP[k]}).then(function(r){return BP[k]+(r.ok?' ✓':' ✗ '+(r.description||''))})}))
   .then(function(a){st.textContent=a.join(' · ')}).catch(function(){st.textContent='Lỗi mạng'})};
 $('#tao').onclick=function(){var n=nhom();if(!Object.keys(n).length)return alert('Chọn ít nhất 1 nhóm.');
-  var u=location.href.replace(/[^\/]*$/,'')+'trien-khai.html#tg='+encodeURIComponent(JSON.stringify({token:$('#tk').value.trim(),nhom:n}));
+  var u=location.href.replace(/[^\/]*$/,'')+'trien-khai.html#tg='+encodeURIComponent(JSON.stringify({token:token(),nhom:n}));
   $('#lk').value=u;$('#link').hidden=false;};
 $('#chep').onclick=function(){var t=$('#lk');t.select();t.setSelectionRange(0,99999);var ok=false;try{ok=document.execCommand('copy')}catch(e){}
   if(navigator.clipboard)navigator.clipboard.writeText(t.value).then(function(){$('#st-chep').textContent='Đã sao chép ✓'},function(){$('#st-chep').textContent=ok?'Đã sao chép ✓':'Bấm giữ vào ô để sao chép'});else $('#st-chep').textContent=ok?'Đã sao chép ✓':'Bấm giữ vào ô để sao chép'};
