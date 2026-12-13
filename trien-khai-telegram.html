@@ -67,6 +67,7 @@ $('#tim').onclick=function(){
       var opt='<option value="">— Không gửi —</option>'+nh.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.title||c.id)+'</option>'}).join('');
       Object.keys(BP).forEach(function(k){var s=$('#n-'+k);s.innerHTML=opt;
         nh.forEach(function(c){var t=(c.title||'').toLowerCase();if((k==='tp'&&/trưởng|truong|tp/.test(t))||(k==='kho'&&/kho/.test(t))||(k==='xe'&&/xe/.test(t))||(k==='sale'&&/sale/.test(t)))s.value=String(c.id)})});
+      if(nh.length===1)Object.keys(BP).forEach(function(k){$('#n-'+k).value=String(nh[0].id)}); // chỉ 1 nhóm chung: mọi thông báo vào nhóm đó
       $('#chon').hidden=false;
     });
   }).catch(function(e){kq.innerHTML='<p class="err">'+esc(e.message||e)+'</p>'});
