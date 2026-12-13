@@ -1,6 +1,5 @@
 // CẦU NỐI: trang web Triển khai đơn hàng <-> Google Sheet (chỉ để lưu trữ)
 var SHEET_ID = 'DIEN_ID_GOOGLE_SHEET';
-var MA = 'DIEN_MA_TRUY_CAP';
 var ST = {duyet:'Chờ duyệt', soan:'Chờ soạn hàng', xe:'Chờ điều xe', xong:'Đã xong'};
 
 function doGet(e) { return out_(run_(e.parameter)); }
@@ -8,7 +7,6 @@ function doPost(e) { return out_(run_(JSON.parse(e.postData.contents))); }
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 function run_(p) {
-  if (String(p.ma) !== MA) return {loi: 'Sai mã truy cập'};
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName('Đơn hàng');

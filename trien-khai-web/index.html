@@ -154,7 +154,6 @@ a{color:var(--gd)}
   </section>
 </main>
 
-<div id="maBox" class="ov" hidden><form class="dlg" id="maForm"><h3 style="margin:0 0 8px">Nhập mã truy cập</h3><p style="margin:0 0 12px;color:var(--mute)">Mã do quản lý cung cấp, chỉ cần nhập 1 lần trên máy này.</p><p id="maMsg" style="color:var(--red);margin:0 0 8px"></p><input id="maIn" inputmode="numeric" autocomplete="off" placeholder="Mã truy cập"><div class="actions" style="margin-top:12px;justify-content:flex-end"><button class="pri">Vào</button></div></form></div>
 <div id="dlg" class="ov" hidden><div class="dlg"><p id="dlgMsg" style="margin-top:0"></p><div class="actions" style="justify-content:flex-end"><button id="dlgNo">Thôi</button><button id="dlgYes" class="pri">Đồng ý</button></div></div></div>
 <datalist id="xuongs"></datalist>
 
@@ -187,12 +186,10 @@ const ask=m=>new Promise(r=>{const d=$('#dlg');$('#dlgMsg').textContent=m;d.hidd
 
 /* ---------- Gọi máy chủ Google Apps Script ---------- */
 const API='https://script.google.com/macros/s/DAN_LINK_CAU_NOI/exec';
-function ma(){try{return localStorage.getItem('tk-ma')||''}catch(e){return ''}}
-function askMa(msg){const o=$('#maBox');$('#maMsg').textContent=msg||'';o.hidden=false;$('#maIn').value=ma();setTimeout(()=>$('#maIn').focus(),50)}
-function call(body){body.ma=ma();return fetch(API,{method:'POST',body:JSON.stringify(body)}).then(r=>r.json()).then(j=>{if(j.loi){if(/mã truy cập/.test(j.loi))askMa('Mã truy cập chưa đúng, nhập lại.');throw new Error(j.loi)}orders=j.ds||[];pending=false;renderList();return j})}
+function call(body){return fetch(API,{method:'POST',body:JSON.stringify(body)}).then(r=>r.json()).then(j=>{if(j.loi)throw new Error(j.loi);orders=j.ds||[];pending=false;renderList();return j})}
 function api(fn,a,b){return fn==='list'?call({a:'list'}):fn==='save'?call({a:'save',don:a}):fn==='patch'?call({a:'patch',id:a,sua:b}):call({a:'del',id:a})}
 let loading=false;
-function load(){if(/DAN_LINK_CAU_NOI/.test(API)){$('#st').hidden=false;$('#st').textContent='Trang đang chờ kết nối Google Sheet. Quản lý sẽ báo khi dùng được.';return}if(loading||!ma())return;loading=true;api('list').then(()=>{ready=true;$('#st').hidden=true},err=>{$('#st').hidden=false;$('#st').textContent='Lỗi tải dữ liệu: '+(err&&err.message||err)+'. Kiểm tra mạng rồi thử lại.'}).then(()=>{loading=false})}
+function load(){if(/DAN_LINK_CAU_NOI/.test(API)){$('#st').hidden=false;$('#st').textContent='Trang đang chờ kết nối Google Sheet. Quản lý sẽ báo khi dùng được.';return}if(loading)return;loading=true;api('list').then(()=>{ready=true;$('#st').hidden=true},err=>{$('#st').hidden=false;$('#st').textContent='Lỗi tải dữ liệu: '+(err&&err.message||err)+'. Kiểm tra mạng rồi thử lại.'}).then(()=>{loading=false})}
 function myName(){return $('#me').value.trim()}
 try{$('#me').value=localStorage.getItem('tk-me')||''}catch(e){}
 $('#me').addEventListener('input',()=>{try{localStorage.setItem('tk-me',myName())}catch(e){}});
@@ -423,8 +420,6 @@ $('#nav').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)retur
 
 /* ---------- Khởi động ---------- */
 try{const d=JSON.parse(localStorage.getItem('tk-draft')||'null');d?fillForm(d):renderItems()}catch(e){renderItems()}
-$('#maForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#maIn').value.trim();if(!v)return;try{localStorage.setItem('tk-ma',v)}catch(er){}$('#maBox').hidden=true;$('#st').hidden=false;$('#st').textContent='Đang tải dữ liệu…';load()});
-if(!ma())askMa();
 let v0='tao-don';try{v0=localStorage.getItem('tk-view')||v0}catch(e){}
 go(v0);counts();
 load();setInterval(()=>{if(!document.hidden)load()},15000);
