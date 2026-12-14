@@ -37,6 +37,9 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid v
 .btn.ghost{background:transparent;color:var(--ink)}
 .btn.sm{min-height:38px;padding:6px 12px;font-size:14px}
 .btn:disabled{opacity:.5;cursor:wait}
+.pcts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 10px}
+.pcts .btn{min-height:44px;padding:6px 4px}
+.pcts .btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .tot{display:flex;justify-content:space-between;font-weight:800;font-size:18px;padding:8px 0;border-top:1px dashed var(--line);margin-top:4px;font-variant-numeric:tabular-nums}
 .choice{display:flex;gap:8px;margin-bottom:12px}
 .choice label{flex:1;display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;background:var(--bg);font-size:16px;margin:0}
@@ -160,7 +163,13 @@ details[open] summary{margin-bottom:12px}
         <div class="tot" style="margin-top:12px"><span>Thành tiền</span><span id="tTong">0</span></div>
         <div class="two">
           <div class="f"><label for="tamung">Tạm ứng (đ)</label><input id="tamung" inputmode="numeric" placeholder="0"></div>
-          <div class="f"><label>&nbsp;</label><button type="button" class="btn ghost sm" id="tu30" style="width:100%;min-height:44px">Điền tạm ứng</button></div>
+          <div class="f"><label for="tuPct">Tỉ lệ tạm ứng</label><input id="tuPct" readonly tabindex="-1" placeholder="Chọn mốc bên dưới hoặc gõ số tiền"></div>
+        </div>
+        <div class="pcts" id="pcts" role="group" aria-label="Chọn mốc tạm ứng">
+          <button type="button" class="btn ghost sm" data-p="20" aria-pressed="false">20%</button>
+          <button type="button" class="btn ghost sm" data-p="30" aria-pressed="false">30%</button>
+          <button type="button" class="btn ghost sm" data-p="40" aria-pressed="false">40%</button>
+          <button type="button" class="btn ghost sm" data-p="50" aria-pressed="false">50%</button>
         </div>
         <div class="tot"><span>Còn lại</span><span id="tCon">0</span></div>
       </div>
@@ -252,6 +261,7 @@ const HO = {
   }
 };
 const TK = ['g1', 'gd', 'g2', 'g3', 'g4', 'g5'];
+let pct = 0; // mốc tạm ứng đang chọn (20/30/40/50), 0 = gõ tay
 let ho = localStorage.getItem('don_ho') === 'mk' ? 'mk' : 'ts';
 const C = () => HO[ho];
 const lsTerms = h => 'don_terms_' + h;
@@ -295,13 +305,24 @@ function readForm() {
   return {
     kh: $('kh').value.trim(), sdt: $('sdt').value.trim(), diadiem: $('diadiem').value.trim(),
     tg: $('tg').value.trim(), ngay: $('ngay').value || today(), so: $('so').value.trim(), ma: $('ma').value.trim(),
-    items: items.map(x => ({ ...x })), tamung: num($('tamung').value), terms,
+    items: items.map(x => ({ ...x })), tamung: num($('tamung').value), pct, terms,
     ho, ha: document.querySelector('[name=ha]:checked').value === '1'
   };
 }
 
 function haText(t, ha) { return esc(t).replace(/\{HA\}/g, `<span class="ha">${ha ? 'ĐÃ' : 'CHƯA'}</span>`); }
+function syncPct() {
+  if (pct) $('tamung').value = vnd(Math.round(total() * pct / 100 / 1000) * 1000) || '';
+  for (const b of $('pcts').children) b.setAttribute('aria-pressed', +b.dataset.p === pct);
+  $('tuPct').value = pct ? pct + '% tổng đơn' : '';
+}
+function setPct(p) { // chọn mốc: tính tiền và sửa câu "Tạm ứng X%" trong điều khoản thanh toán của đơn này
+  pct = p;
+  if (p) $('g3').value = $('g3').value.replace(/(tạm ứng\s*)\d+\s*%/i, `$1${p}%`);
+  renderSheet();
+}
 function renderSheet() {
+  syncPct();
   const o = readForm(), CTY = C(), A = IMG();
   $('sheet').className = ho;
   const tong = total(), con = tong - o.tamung;
@@ -333,7 +354,7 @@ function renderSheet() {
       </thead>
       <tbody>${body}
         <tr class="s red"><td colspan="7" class="k">Thành Tiền</td><td>${vnd(tong) || '0'}</td></tr>
-        <tr class="s"><td colspan="7" class="k">Tạm Ứng</td><td>${vnd(o.tamung) || '0'}</td></tr>
+        <tr class="s"><td colspan="7" class="k">Tạm Ứng${o.pct ? ` (${o.pct}%)` : ''}</td><td>${vnd(o.tamung) || '0'}</td></tr>
         <tr class="s"><td colspan="7" class="k">Tổng Thanh Toán Còn Lại</td><td>${con < 0 ? '-' + vnd(-con) : (vnd(con) || '0')}</td></tr>
       </tbody>
     </table>
@@ -377,7 +398,7 @@ function renderMaika(o, c, A, H, rows, tong, con, d, m, y) {
         <tr><th>(W x L x H)</th></tr></thead>
       <tbody>${body}
         <tr class="s red"><td colspan="6" class="k">Tổng đơn hàng</td><td class="r">${vnd(tong) || '0'}</td></tr>
-        <tr class="s red"><td colspan="6" class="k">Tạm ứng</td><td class="r">${vnd(o.tamung) || '0'}</td></tr>
+        <tr class="s red"><td colspan="6" class="k">Tạm ứng${o.pct ? ` (${o.pct}%)` : ''}</td><td class="r">${vnd(o.tamung) || '0'}</td></tr>
         <tr class="s"><td colspan="6" class="k">Còn lại</td><td class="r">${con < 0 ? '-' + vnd(-con) : (vnd(con) || '0')}</td></tr>
       </tbody>
     </table>
@@ -423,7 +444,8 @@ $('items').addEventListener('click', e => {
   items.splice(+r, 1); renderItems(); renderSheet();
 });
 $('add').onclick = () => { items.push(blankItem()); renderItems(); renderSheet(); $('items').lastElementChild.previousElementSibling.querySelector('input').focus(); };
-$('tu30').onclick = () => { $('tamung').value = vnd(Math.round(total() * C().tamUng / 1000) * 1000); renderSheet(); };
+$('pcts').onclick = e => { const p = +e.target.dataset.p; if (p) setPct(p === pct ? 0 : p); };
+$('tamung').addEventListener('input', () => { pct = 0; });
 $('tamung').addEventListener('focusout', e => { if (e.target.value) e.target.value = vnd(num(e.target.value)); });
 $('frm').addEventListener('input', e => { if (!e.target.dataset.k) renderSheet(); });
 $('frm').addEventListener('change', e => {
@@ -434,14 +456,14 @@ $('frm').addEventListener('change', e => {
 $('resetTerms').onclick = () => { for (const k of TK) $(k).value = C().terms[k]; localStorage.removeItem(lsTerms(ho)); renderSheet(); };
 function hoUI() {
   document.querySelector(`[name=ho][value=${ho}]`).checked = true;
-  $('tu30').textContent = `Điền ${Math.round(C().tamUng * 100)}% tổng`;
+  for (const b of $('pcts').children) b.title = +b.dataset.p === Math.round(C().tamUng * 100) ? 'Mốc mặc định của hộ này' : '';
   $('soF').hidden = ho === 'mk';
 }
 function switchHo() { // giữ khách và hàng, đổi mẫu, điều khoản và số đơn theo hộ
   const o = readForm(), ma = nextMa(), t = savedTerms(ho);
   for (const k of TK) $(k).value = t[k];
   $('so').value = $('ma').value = String(ma);
-  hoUI(); renderSheet(); renderHist();
+  hoUI(); setPct(pct); renderHist();
 }
 addEventListener('resize', fitPreview);
 
@@ -536,7 +558,7 @@ $('hist').addEventListener('click', e => {
 
 function load(o) {
   for (const k of ['kh', 'sdt', 'diadiem', 'tg', 'ngay', 'so', 'ma']) $(k).value = o[k] || '';
-  $('tamung').value = vnd(o.tamung);
+  $('tamung').value = vnd(o.tamung); pct = o.pct || 0;
   if (o.ho) { ho = o.ho; localStorage.setItem('don_ho', ho); }
   const dt = savedTerms(ho);
   for (const k of TK) $(k).value = o.terms?.[k] ?? dt[k];
