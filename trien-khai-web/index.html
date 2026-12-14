@@ -140,6 +140,8 @@ a{color:var(--gd)}
           <div style="grid-column:1/-1"><label for="map">Link Google Map địa chỉ khách</label><input id="map" inputmode="url" placeholder="https://maps.app.goo.gl/…">
             <div class="hint">Chưa có link? <a id="mapq" href="https://www.google.com/maps" target="_blank" rel="noopener">Tìm địa chỉ trên Google Maps</a> rồi dán link vào đây.</div></div>
           <div><label for="cuoc">Cước vận chuyển (đ)</label><input id="cuoc" inputmode="numeric"></div>
+          <div style="grid-column:1/-1"><label>Cước đã gồm phí hạ hàng chưa? *</label>
+            <div class="seg" id="haSeg"><label><input type="radio" name="haHang" value="co" required><span>Đã gồm</span></label><label><input type="radio" name="haHang" value="chua"><span>Chưa gồm</span></label></div></div>
           <div><label for="tan">Số tấn của đơn</label><input id="tan" inputmode="decimal">
             <div class="hint" id="tanhint" hidden></div></div>
           <div style="grid-column:1/-1"><label for="gc">Ghi chú</label><textarea id="gc" rows="2"></textarea></div>
@@ -223,14 +225,14 @@ const dinhVi=o=>safeUrl(o.map)||(o.dc?'https://www.google.com/maps/search/?api=1
 const dongDinhVi=o=>{const u=dinhVi(o);return u?`\n📍 Định vị${safeUrl(o.map)?'':' (tìm theo địa chỉ)'}: ${h(u)}`:''};
 const ngay=s=>s?dLocal(s).toLocaleDateString('vi-VN'):'';
 function bao(loai,id){const o=find(id);if(!o)return;const ms=[],tg=(n,t)=>ms.push({n:n,t:t,at:Date.now()});const its=o.items||[],D=o.duyet||{},dau=`Mã: <b>${h(o.id)}</b>${o.goc?' (gốc '+h(o.goc)+')':''}\nSale: ${h(o.sale)} · Khách: ${h(o.kh)} ${h(o.sdt)}`;
-  if(loai==='moi')tg('tp',`🆕 <b>ĐƠN MỚI CẦN DUYỆT</b>\n${dau}\n${dongHang(o,its)}\nGiao: ${h(o.dc)}${dongDinhVi(o)}\nCước sale báo: ${h(money(o.cuoc))}`);
+  if(loai==='moi')tg('tp',`🆕 <b>ĐƠN MỚI CẦN DUYỆT</b>\n${dau}\n${dongHang(o,its)}\nGiao: ${h(o.dc)}${dongDinhVi(o)}\nCước sale báo: ${h(cuocTxt(o))}`);
   if(loai==='duyet'){const k=its.filter(i=>itNoi(o,i)==='kho'),x=its.filter(i=>itNoi(o,i)==='xuong');
     if(k.length)tg('kho',`📦 <b>KHO CẦN SOẠN HÀNG</b>\n${dau}\n${dongHang(o,k)}\nHạn hoàn thành: <b>${h(ngay(D.han))}</b>`);
     if(x.length)tg('tp',`🏭 <b>HÀNG XƯỞNG CẦN LÀM</b>\n${dau}\n${x.map(i=>`• ${h(xw(itXuong(o,i)))}: ${h(i.ten)} ${h(i.qc)} — ${h(fmt(i.m2))} m² (${h(fmt(i.vien,0))} viên)`).join('\n')}\nHạn hoàn thành: <b>${h(ngay(D.han))}</b>`)}
-  if(loai==='xe')tg('xe',`🚚 <b>ĐƠN CẦN ĐIỀU XE</b>\n${dau}\nBốc ở: ${h(noiText(o))}\nGiao: ${h(o.dc)}${dongDinhVi(o)}\nSố tấn: ${h(o.tan?fmt(o.tan)+' tấn':'—')}\nCước sale báo: ${h(money(o.cuoc))}\nHạn: ${h(ngay(D.han))}`);
+  if(loai==='xe')tg('xe',`🚚 <b>ĐƠN CẦN ĐIỀU XE</b>\n${dau}\nBốc ở: ${h(noiText(o))}\nGiao: ${h(o.dc)}${dongDinhVi(o)}\nSố tấn: ${h(o.tan?fmt(o.tan)+' tấn':'—')}\nCước sale báo: ${h(cuocTxt(o))}\nHạn: ${h(ngay(D.han))}`);
   if(loai==='xuat'){const X=o.xe||{};tg('kho',`🚛 <b>XE ĐÃ BOOK – KHO CHUẨN BỊ XUẤT HÀNG</b>\n${dau}\nXe: <b>${h(X.bs)}</b>${X.tx?' · '+h(X.tx):''}${X.sdt?' · '+h(X.sdt):''}\nBốc ở: ${h(noiText(o))}\n${dongHang(o,its)}\n📷 Bốc xong: chụp ảnh hàng trên xe và bấm xác nhận xuất hàng trên web`)}
   if(loai==='giao'||loai==='xong'||loai==='cuoc'){const X=o.xe||{};
-    tg('sale',`${loai==='giao'?'🚛 <b>HÀNG ĐANG GIAO</b>'+((o.anhXe||[]).length?` (kho đã gửi ${o.anhXe.length} ảnh hàng trên xe)`:''):loai==='xong'?'✅ <b>ĐÃ GIAO XONG TỚI KHÁCH</b>'+((o.anh||[]).length?` (${o.anh.length} ảnh trong nhóm)`:''):'💰 <b>CẬP NHẬT CƯỚC THỰC TẾ</b>'}\n${dau}${loai==='giao'?`\nGiao: ${h(o.dc)}${dongDinhVi(o)}`:''}\nXe: ${h(X.bs)}${X.tx?' · '+h(X.tx):''}${X.sdt?' · '+h(X.sdt):''}\nCước sale báo: ${h(money(o.cuoc))}${coTT(o)?`\nCước thực tế: ${h(money(X.cuocTT))}\nChênh lệch (sale báo − thực tế): <b>${h((chenh(o)>0?'+':'')+chenh(o).toLocaleString('vi-VN'))} đ</b>`:''}`)}
+    tg('sale',`${loai==='giao'?'🚛 <b>HÀNG ĐANG GIAO</b>'+((o.anhXe||[]).length?` (kho đã gửi ${o.anhXe.length} ảnh hàng trên xe)`:''):loai==='xong'?'✅ <b>ĐÃ GIAO XONG TỚI KHÁCH</b>'+((o.anh||[]).length?` (${o.anh.length} ảnh trong nhóm)`:''):'💰 <b>CẬP NHẬT CƯỚC THỰC TẾ</b>'}\n${dau}${loai==='giao'?`\nGiao: ${h(o.dc)}${dongDinhVi(o)}`:''}\nXe: ${h(X.bs)}${X.tx?' · '+h(X.tx):''}${X.sdt?' · '+h(X.sdt):''}\nCước sale báo: ${h(cuocTxt(o))}${coTT(o)?`\nCước thực tế: ${h(money(X.cuocTT))}\nChênh lệch (sale báo − thực tế): <b>${h((chenh(o)>0?'+':'')+chenh(o).toLocaleString('vi-VN'))} đ</b>`:''}`)}
   guiBao(id,ms)}
 /* Máy chưa bật Telegram (hoặc thiếu nhóm): lưu tin chờ vào đơn, máy khác đã bật Telegram sẽ tự gửi giúp */
 const coNhom=n=>!!(TG.token&&TG.nhom[n]);
@@ -342,11 +344,16 @@ const setSale=v=>document.querySelectorAll('[name=sale]').forEach(i=>i.checked=i
 $('#saleSeg').innerHTML=SALES.map(n=>`<label><input type="radio" name="sale" value="${esc(n)}" required><span>${esc(n)}</span></label>`).join('');
 $('#saleSeg').addEventListener('change',()=>{try{localStorage.setItem('tk-sale',saleVal())}catch(e){}});
 const FIELDS=['kh','sdt','dc','map','cuoc','tan','gc'];
-function saveDraft(){if(editing)return;try{const o={items};FIELDS.forEach(f=>o[f]=$('#'+f).value);localStorage.setItem('tk-draft',JSON.stringify(o))}catch(e){}}
+const haVal=()=>{const x=document.querySelector('input[name=haHang]:checked');return x?x.value:''};
+const setHa=v=>document.querySelectorAll('input[name=haHang]').forEach(x=>x.checked=x.value===v);
+const haTxt=o=>o.haHang==='co'?'đã gồm phí hạ hàng':o.haHang==='chua'?'CHƯA gồm phí hạ hàng':'';
+const cuocTxt=o=>money(o.cuoc)+(haTxt(o)?' ('+haTxt(o)+')':'');
+function saveDraft(){if(editing)return;try{const o={items,haHang:haVal()};FIELDS.forEach(f=>o[f]=$('#'+f).value);localStorage.setItem('tk-draft',JSON.stringify(o))}catch(e){}}
 $('#f').addEventListener('input',e=>{if(FIELDS.includes(e.target.id))saveDraft()});
+$('#haSeg').addEventListener('change',saveDraft);
 function fillForm(o){
   let sv=o.sale;if(sv==null){try{sv=localStorage.getItem('tk-sale')||''}catch(e){sv=''}}setSale(sv);
-  FIELDS.forEach(f=>$('#'+f).value=o[f]==null?'':o[f]);
+  FIELDS.forEach(f=>$('#'+f).value=o[f]==null?'':o[f]);setHa(o.haHang||'');
   items=(o.items&&o.items.length?o.items:[blank()]).map(x=>({...blank(),...x,m2:String(x.m2==null?'':x.m2),vien:String(x.vien==null?'':x.vien)}));
   $('#dc').dispatchEvent(new Event('input'));renderItems();
 }
@@ -363,8 +370,9 @@ $('#f').addEventListener('submit',async e=>{
   if(!its.length)return toast('Thêm ít nhất 1 sản phẩm.');
   if(its.some(it=>!it.ten))return toast('Mỗi dòng hàng cần có tên sản phẩm.');
   if(!saleVal())return toast('Chọn sale phụ trách đơn.');
+  if(!haVal()){toast('Chọn cước đã gồm phí hạ hàng hay chưa.');$('#haSeg').scrollIntoView({block:'center'});return}
   const data={sale:saleVal(),kh:$('#kh').value.trim(),sdt:$('#sdt').value.trim(),items:its,dc:$('#dc').value.trim(),map:$('#map').value.trim(),
-    cuoc:Number($('#cuoc').value.replace(/\D/g,''))||0,tan:num($('#tan').value),gc:$('#gc').value.trim()};
+    cuoc:Number($('#cuoc').value.replace(/\D/g,''))||0,tan:num($('#tan').value),gc:$('#gc').value.trim(),haHang:haVal()};
   $('#sub').disabled=true;
   try{
     if(editing){await api('patch',editing,data);toast('Đã lưu đơn '+editing);resetForm();go('duyet')}
@@ -408,7 +416,7 @@ function card(o){
     o.sale?['Sale',esc(o.sale)]:null,
     ['Khách',`${esc(o.kh)} · ${esc(o.sdt)}`],
     ['Địa chỉ',esc(o.dc)+(map?` · <a href="${esc(map)}" target="_blank" rel="noopener">Mở Google Map</a>`:'')],
-    [coTT(o)?'Cước sale báo':'Cước',esc(money(o.cuoc))],
+    [coTT(o)?'Cước sale báo':'Cước',esc(money(o.cuoc))+(o.haHang==='co'?' <span style="color:#5d6d64">· đã gồm phí hạ hàng</span>':o.haHang==='chua'?' <b style="color:#c62828">· chưa gồm phí hạ hàng</b>':'')],
     coTT(o)?['Cước thực tế',esc(money(o.xe.cuocTT))]:null,
     coTT(o)?['Chênh lệch',chenhHtml(chenh(o))]:null,
     ['Số tấn',o.tan?esc(fmt(o.tan))+' tấn':'—'],
