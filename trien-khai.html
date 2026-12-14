@@ -234,7 +234,7 @@ function cot(o){const it=o.items||[],j=f=>it.map(f).join('\n'),D=o.duyet,S=o.soa
     it.length===1?it[0].m2:j(i=>fmt(i.m2)),j(i=>i.pm||''),it.reduce((a,i)=>a+(+i.vien||0),0),o.dc||'',o.map||'',o.cuoc||'',o.tan||'',o.gc||'',
     !D?'':noi.length===1?noi[0]:j(i=>noiItem(o,i)),D?[...new Set(it.filter(i=>itNoi(o,i)==='xuong').map(i=>xw(itXuong(o,i))))].filter(Boolean).join(', '):'',
     D&&D.han?D.han:'',D?[nd.kho&&'Kho',nd.xuong&&'Trưởng phòng'].filter(Boolean).join(' + ')+' xác nhận':'',
-    !!S.at,X.bs||'',[X.tx,X.sdt].filter(Boolean).join(' - '),coTT(o)?+X.cuocTT||0:'',coTT(o)?chenh(o):'',(o.anh||[]).map(anhUrl).join('\n'),logLines(o).join('\n')]}
+    !!S.at,X.bs||'',[X.tx,X.sdt].filter(Boolean).join(' - '),coTT(o)?+X.cuocTT||0:'',coTT(o)?chenh(o):'',(o.anh||[]).map(a=>/^tg:/.test(a)?'Ảnh trong nhóm Telegram':anhUrl(a)).join('\n'),logLines(o).join('\n')]}
 let loading=false,cuBan=false,dangChuyen=false;
 /* Sang tháng mới: đơn chưa xong của tháng trước tự chuyển sang file tháng này (giữ mã gốc), để không bị mất khỏi web */
 function maThang(){const d=new Date();return String(d.getFullYear()).slice(2)+pad(d.getMonth()+1)}
@@ -428,11 +428,12 @@ function actionBox(o){
       <div><label>Cước thực tế (đ)</label><input name="cuocTT" inputmode="numeric" data-tien placeholder="Sale báo: ${esc(money(o.cuoc))}"></div>
       <div class="actions"><button class="pri">Xác nhận xe → hoàn tất</button>${back}</div></form>`;
   }
-  const anh=(o.anh||[]).map(a=>`<div><a href="${esc(anhUrl(a))}" target="_blank" rel="noopener"><img src="${esc(anhNho(a))}" alt="Ảnh hàng đã giao" loading="lazy"></a><button type="button" data-xa-anh="${esc(a)}" aria-label="Bỏ ảnh">×</button></div>`).join('');
+  const coUp=!cuBan||tgAnh();
+  const anh=(o.anh||[]).map(a=>`<div>${/^tg:/.test(a)?`<a data-tg="${esc(a.slice(3))}" target="_blank" rel="noopener"><img alt="Ảnh hàng đã giao (Telegram)"></a>`:`<a href="${esc(anhUrl(a))}" target="_blank" rel="noopener"><img src="${esc(anhNho(a))}" alt="Ảnh hàng đã giao" loading="lazy"></a>`}<button type="button" data-xa-anh="${esc(a)}" aria-label="Bỏ ảnh">×</button></div>`).join('');
   return `<form class="act" data-act="tt">
       ${coTT(o)?'':`<div><label>Cước thực tế (đ)</label><div class="grid"><input name="cuocTT" inputmode="numeric" data-tien placeholder="Sale báo: ${esc(money(o.cuoc))}"><button class="pri">Lưu cước thực tế</button></div></div>`}
-      ${anh||!cuBan?`<div><label>Ảnh hàng đã giao${o.anh&&o.anh.length?` (${o.anh.length})`:''}</label>${anh?`<div class="anh">${anh}</div>`:''}
-        ${cuBan?'':`<label class="up" style="margin-top:6px"><input type="file" accept="image/*" multiple data-up-anh>📷 Thêm ảnh hàng đã giao</label>`}</div>`:''}
+      <div><label>Ảnh hàng đã giao${o.anh&&o.anh.length?` (${o.anh.length})`:''}</label>${anh?`<div class="anh">${anh}</div>`:''}
+        ${coUp?`<label class="up" style="margin-top:6px"><input type="file" accept="image/*" multiple data-up-anh>📷 Thêm ảnh hàng đã giao</label>`:`<div class="hint" style="margin:6px 0 0">Để thêm ảnh: mở link cài đặt Telegram (quản lý gửi trong nhóm) trên máy này một lần.</div>`}</div>
       <div class="actions">${back}</div></form>`;
 }
 function counts(){
@@ -454,6 +455,7 @@ function renderList(){
   if(v.st==='xong'){const L=list.filter(coTT);if(L.length){const b=L.reduce((a,o)=>a+(+o.cuoc||0),0),t=L.reduce((a,o)=>a+(+o.xe.cuocTT||0),0);
     sum=`<div class="sum"><b>Tổng ${L.length} đơn đã có cước thực tế</b><span>Sale báo: ${esc(money(b))} · Thực tế: ${esc(money(t))}</span><span>Chênh lệch (sale báo − thực tế): ${chenhHtml(b-t)}</span></div>`}}
   el.innerHTML=list.length?sum+list.map(card).join(''):`<div class="empty">${q?'Không có đơn khớp tìm kiếm.':'Chưa có đơn nào ở bước này.'}</div>`;
+  hienAnhTg(el);
   const xs=[...new Set(orders.flatMap(o=>(o.items||[]).map(it=>it.noi==='xuong'?xw(it.xuong):'')).concat(orders.map(o=>o.duyet&&o.duyet.noi==='xuong'?xw(o.duyet.xuong):'')).filter(Boolean))];
   $('#xuongs').innerHTML=xs.map(x=>`<option value="${esc(x)}">`).join('');
 }
@@ -461,7 +463,17 @@ const find=id=>orders.find(o=>o.id===id);
 function setNoi(row,v){const x=row.querySelector('[data-xw]'),inp=x.querySelector('input');x.hidden=v!=='xuong';inp.required=v==='xuong'}
 $('#list').addEventListener('change',e=>{if(/^noi\d+$/.test(e.target.name))setNoi(e.target.closest('.pick'),e.target.value);if('upAnh' in e.target.dataset)upAnh(e.target)});
 $('#list').addEventListener('input',e=>{if('tien' in e.target.dataset){const d=e.target.value.replace(/\D/g,'');e.target.value=d?Number(d).toLocaleString('vi-VN'):''}});
-/* ---------- Ảnh hàng đã giao: thu nhỏ rồi gửi lên Google Drive qua cầu nối ---------- */
+/* ---------- Ảnh hàng đã giao: gửi vào nhóm Telegram (nếu máy đã cài) hoặc lên Google Drive qua cầu nối ---------- */
+const nhomAnh=()=>TG.nhom.sale||TG.nhom.xe||TG.nhom.tp||TG.nhom.kho||'';
+const tgAnh=()=>!!(TG.token&&nhomAnh());
+const tgFile={};
+function hienAnhTg(el){if(!TG.token)return;[].forEach.call(el.querySelectorAll('a[data-tg]'),a=>{const f=a.dataset.tg,dat=u=>{a.href=u;a.firstChild.src=u};
+  if(tgFile[f])return dat(tgFile[f]);
+  fetch('https://api.telegram.org/bot'+TG.token+'/getFile',{method:'POST',body:new URLSearchParams({file_id:f})}).then(r=>r.json()).then(j=>{if(j.ok){tgFile[f]='https://api.telegram.org/file/bot'+TG.token+'/'+j.result.file_path;dat(tgFile[f])}}).catch(()=>{})})}
+function b64Blob(b){const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:'image/jpeg'})}
+async function guiTg(o,data,i,n){const fd=new FormData();fd.append('chat_id',nhomAnh());fd.append('caption',`📷 Ảnh hàng đã giao – ${o.id} – ${o.kh||''}${n>1?` (${i+1}/${n})`:''}`);fd.append('photo',b64Blob(data),o.id+'.jpg');
+  const j=await fetch('https://api.telegram.org/bot'+TG.token+'/sendPhoto',{method:'POST',body:fd}).then(r=>r.json());
+  if(!j.ok)throw new Error('Telegram: '+(j.description||'không gửi được'));const ph=j.result.photo;return 'tg:'+ph[ph.length-1].file_id}
 function nen(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();
   im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
     c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',0.8).split(',')[1])};
@@ -474,6 +486,7 @@ async function upAnh(inp){
     for(let i=0;i<files.length;i++){
       lb.lastChild.textContent=` Đang gửi ảnh ${i+1}/${files.length}…`;
       const data=await nen(files[i]);
+      if(tgAnh()){ids.push(await guiTg(find(id)||{id},data,i,files.length));continue}
       const j=await fetch(API,{method:'POST',body:JSON.stringify({a:'anh',id,data,mime:'image/jpeg',ten:`${id}-${Date.now()}-${i+1}.jpg`})}).then(r=>r.json());
       if(j.loi)throw new Error(j.loi);
       if(!j.anh)throw new Error('cầu nối Google chưa được cập nhật để nhận ảnh');
