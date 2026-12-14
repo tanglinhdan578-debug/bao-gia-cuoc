@@ -199,10 +199,11 @@ const ask=m=>new Promise(r=>{const d=$('#dlg');$('#dlgMsg').textContent=m;d.hidd
 
 /* ---------- Gọi máy chủ Google Apps Script ---------- */
 const API='https://script.google.com/macros/s/AKfycbxMUbo_0jam5dfvtwgx-TsWn9JFHagdqAAPGA-Am9gF0wW3GGvN1YbutfOkYdgm0YbQ/exec';
-function call(body){return fetch(API,{method:'POST',body:JSON.stringify(body)}).then(r=>r.json()).then(j=>{if(j.loi)throw new Error(j.loi);orders=j.ds||[];cuBan=!(j.v>=3);pending=false;renderList();return j})}
+let lastRaw='',soXong=30;
+function call(body){return fetch(API,{method:'POST',body:JSON.stringify(body)}).then(r=>r.json()).then(j=>{if(j.loi)throw new Error(j.loi);const raw=JSON.stringify(j.ds||[]);cuBan=!(j.v>=3);if(raw===lastRaw&&!body.a.match(/save|patch|del/))return j;lastRaw=raw;orders=j.ds||[];try{localStorage.setItem('tk-cache',raw)}catch(e){}pending=false;renderList();return j})}
 function api(fn,a,b){
-  if(fn==='save')a=Object.assign({},a,{_cot:cot(a)});
-  if(fn==='patch'){const m=Object.assign({},find(a)||{},b);b=Object.assign({},b,{_cot:cot(m)})}
+  if(fn==='save'&&!cuBan)a=Object.assign({},a,{_cot:cot(a)});
+  if(fn==='patch'){const m=Object.assign({},find(a)||{},b);b=Object.assign({},b,cuBan?{_cot:null}:{_cot:cot(m)})}
   return fn==='list'?call({a:'list'}):fn==='save'?call({a:'save',don:a}):fn==='patch'?call({a:'patch',id:a,sua:b}):call({a:'del',id:a})}
 /* ---------- Thông báo Telegram cho từng bộ phận ---------- */
 // Token bot và mã nhóm KHÔNG để trong mã nguồn: mỗi máy mở 1 lần link cài đặt riêng (…trien-khai.html#tg=…) để lưu vào máy.
@@ -452,14 +453,14 @@ function renderList(){
   let list=orders.filter(o=>o.status===v.st);
   if(q)list=list.filter(o=>[o.id,o.goc,o.sale,o.kh,o.sdt,o.dc,...(o.items||[]).map(i=>i.ten+' '+i.qc),o.xe&&o.xe.bs].join(' ').toLowerCase().includes(q));
   list.sort((a,b)=>v.st==='xong'?((b.xe&&(b.xe.giaoAt||b.xe.at))||0)-((a.xe&&(a.xe.giaoAt||a.xe.at))||0):v.st===GIAO?((a.xe&&a.xe.at)||0)-((b.xe&&b.xe.at)||0):((a.duyet&&a.duyet.han)||'9').localeCompare((b.duyet&&b.duyet.han)||'9')||a.createdAt-b.createdAt);
-  if(v.st==='xong')list=list.slice(0,200);
+  const full=list,tong=list.length;if(v.st==='xong'&&!q)list=list.slice(0,soXong);
   const el=$('#list');
   if(el.contains(document.activeElement)&&document.activeElement.matches('input,select,textarea')){pending=true;return} // không làm mất ô đang gõ
   pending=false;
   let sum='';
-  if(v.st==='xong'){const L=list.filter(coTT);if(L.length){const b=L.reduce((a,o)=>a+(+o.cuoc||0),0),t=L.reduce((a,o)=>a+(+o.xe.cuocTT||0),0);
+  if(v.st==='xong'){const L=full.filter(coTT);if(L.length){const b=L.reduce((a,o)=>a+(+o.cuoc||0),0),t=L.reduce((a,o)=>a+(+o.xe.cuocTT||0),0);
     sum=`<div class="sum"><b>Tổng ${L.length} đơn đã có cước thực tế</b><span>Sale báo: ${esc(money(b))} · Thực tế: ${esc(money(t))}</span><span>Chênh lệch (sale báo − thực tế): ${chenhHtml(b-t)}</span></div>`}}
-  el.innerHTML=list.length?sum+list.map(card).join(''):`<div class="empty">${q?'Không có đơn khớp tìm kiếm.':'Chưa có đơn nào ở bước này.'}</div>`;
+  el.innerHTML=list.length?sum+list.map(card).join('')+(list.length<tong?`<button type="button" class="link" id="xemThem" style="grid-column:1/-1;justify-self:center">Xem thêm đơn cũ hơn (còn ${tong-list.length} đơn)</button>`:''):`<div class="empty">${q?'Không có đơn khớp tìm kiếm.':'Chưa có đơn nào ở bước này.'}</div>`;
   hienAnhTg(el);
   const xs=[...new Set(orders.flatMap(o=>(o.items||[]).map(it=>it.noi==='xuong'?xw(it.xuong):'')).concat(orders.map(o=>o.duyet&&o.duyet.noi==='xuong'?xw(o.duyet.xuong):'')).filter(Boolean))];
   $('#xuongs').innerHTML=xs.map(x=>`<option value="${esc(x)}">`).join('');
@@ -543,11 +544,13 @@ $('#list').addEventListener('click',async e=>{
   }catch(err){toast('Lưu không được: '+(err&&err.message||err));b.disabled=false}
 });
 $('#q').addEventListener('input',renderListForce);
+$('#list').addEventListener('click',e=>{if(e.target.id==='xemThem'){soXong+=30;renderList()}});
 $('#list').addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!$('#list').contains(document.activeElement))renderList()},0));
 function renderListForce(){const el=$('#list');const keep=document.activeElement;el.innerHTML='';renderList();if(keep&&keep.id==='q')keep.focus()}
 
 /* ---------- Điều hướng ---------- */
 function go(h){
+  soXong=30;
   view=VIEWS[h]?h:'tao-don';try{localStorage.setItem('tk-view',view)}catch(e){}
   [].forEach.call(document.querySelectorAll('nav a'),a=>{if(a.dataset.v===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   const ac=document.querySelector('nav a[aria-current]');if(ac&&ac.scrollIntoView)try{ac.scrollIntoView({block:'nearest',inline:'center'})}catch(e){}
@@ -560,7 +563,8 @@ $('#nav').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)retur
 try{const d=JSON.parse(localStorage.getItem('tk-draft')||'null');d?fillForm(d):renderItems()}catch(e){renderItems()}
 let v0='tao-don';try{v0=localStorage.getItem('tk-view')||v0}catch(e){}
 go(v0);counts();
-load();setInterval(()=>{if(!document.hidden)load()},15000);
+try{const c=JSON.parse(localStorage.getItem('tk-cache')||'null');if(c){orders=c;renderList()}}catch(e){}
+load();setInterval(()=>{if(!document.hidden)load()},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 }
 </script>
