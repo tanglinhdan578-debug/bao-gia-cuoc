@@ -86,6 +86,13 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .status{padding:10px 14px;border-radius:10px;background:var(--stbg);color:var(--warn);margin-bottom:16px;font-size:15px}
 .ov{position:fixed;inset:0;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
 .dlg{border-radius:14px;padding:22px;max-width:420px;width:100%;background:var(--card);color:var(--ink)}
+.xg td{background:#fff1e0}.xg td:first-child{border-left:4px solid #f57c00;font-weight:700}.xgt{display:inline-block;background:#f57c00;color:#fff;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:700;margin-left:4px;white-space:nowrap}
+.pick.xg{background:#fff1e0;border-color:#f57c00}
+nav a[hidden]{display:none!important}
+#login{position:fixed;inset:0;background:var(--g);z-index:99;display:flex;align-items:center;justify-content:center;padding:20px}#login[hidden]{display:none}
+#login .lbox{background:#fff;border-radius:14px;padding:22px;width:100%;max-width:340px;text-align:center}#login h2{margin:0 0 6px}
+#ma{font-size:32px;letter-spacing:12px;text-align:center;width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:10px;margin-top:12px}
+#maErr{color:#c62828;min-height:22px;margin-top:8px}
 .me{display:flex;gap:8px;align-items:center;margin:0 0 16px;font-size:15px}.me input{max-width:220px;min-height:38px;padding:6px 10px;border:0}
 a{color:var(--gd)}
 .sample{font-size:13px;color:var(--mute);margin-top:10px}
@@ -94,11 +101,12 @@ a{color:var(--gd)}
 </style>
 </head>
 <body>
+<div id="login"><form class="lbox" id="fLogin"><h2>Triển khai đơn hàng</h2><div style="color:#5d6d64">Nhập mã truy cập 4 số của bạn</div><input id="ma" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Mã truy cập"><div id="maErr"></div><button class="pri" style="width:100%">Vào</button></form></div>
 <header>
   <div class="wrap">
     <h1>Triển khai đơn hàng</h1>
     <p class="sub">Sale chốt đơn → Trưởng phòng duyệt → Kho / xưởng soạn hàng → Điều phối xe → Kho xuất hàng → Đang giao → Đã giao xong</p>
-    <label class="me" for="me" style="color:#fff">Bạn là: <input id="me" placeholder="Nhập tên của bạn"></label> <span id="tgst" style="color:#fff;font-size:14px;opacity:.9"></span>
+    <div class="me" style="color:#fff">Bạn là: <b id="meTen"></b><input id="me" type="hidden"> <button type="button" class="link" id="doiNguoi" style="color:#fff;text-decoration:underline;min-height:0">Đổi người</button></div> <span id="tgst" style="color:#fff;font-size:14px;opacity:.9"></span>
     <nav id="nav" aria-label="Các bước">
       <a href="#tao-don" data-v="tao-don">1. Tạo đơn triển khai</a>
       <a href="#duyet" data-v="duyet">2. Duyệt triển khai <b id="c-duyet">0</b></a>
@@ -219,7 +227,7 @@ const WEB='https://tanglinhdan578-debug.github.io/bao-gia-cuoc/trien-khai.html';
 function tg(nhom,text){const c=TG.nhom[nhom];if(!c||!TG.token)return;
   try{fetch('https://api.telegram.org/bot'+TG.token+'/sendMessage',{method:'POST',body:new URLSearchParams({chat_id:c,text:text+'\n👉 '+WEB,parse_mode:'HTML',disable_web_page_preview:'true'})}).catch(()=>{})}catch(e){}}
 const h=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-const dongHang=(o,its)=>its.map(i=>`• ${h(i.ten)} ${h(i.qc)} — ${h(fmt(i.m2))} m² (${h(fmt(i.vien,0))} viên)`).join('\n');
+const dongHang=(o,its)=>its.map(i=>`${itNoi(o,i)==='xuong'?'🟧 [XƯỞNG'+(itXuong(o,i)?' '+h(xw(itXuong(o,i))):'')+'] ':'• '}${h(i.ten)} ${h(i.qc)} — ${h(fmt(i.m2))} m² (${h(fmt(i.vien,0))} viên)`).join('\n');
 // Định vị: link Google Map của sale, nếu không có thì tự tạo link tìm theo địa chỉ
 const dinhVi=o=>safeUrl(o.map)||(o.dc?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(o.dc):'');
 const dongDinhVi=o=>{const u=dinhVi(o);return u?`\n📍 Định vị${safeUrl(o.map)?'':' (tìm theo địa chỉ)'}: ${h(u)}`:''};
@@ -270,8 +278,21 @@ async function chuyenThang(){
 }
 function load(){if(/DAN_LINK_CAU_NOI/.test(API)){$('#st').hidden=false;$('#st').textContent='Trang đang chờ kết nối Google Sheet. Quản lý sẽ báo khi dùng được.';return}if(loading)return;loading=true;api('list').then(()=>{ready=true;$('#st').hidden=true;chuyenThang()},err=>{$('#st').hidden=false;$('#st').textContent='Lỗi tải dữ liệu: '+(err&&err.message||err)+'. Kiểm tra mạng rồi thử lại.'}).then(()=>{loading=false})}
 function myName(){return $('#me').value.trim()}
-try{$('#me').value=localStorage.getItem('tk-me')||''}catch(e){}
-$('#me').addEventListener('input',()=>{try{localStorage.setItem('tk-me',myName())}catch(e){}});
+/* ---------- Mã truy cập 4 số: mỗi người 1 mã, mỗi bộ phận chỉ thấy tab của mình ---------- */
+const NGUOI={"81e5d2bf35fb9eeaad1a048c": ["Tú", "all"], "c9b605a77a776d9fcaa3d958": ["Văn", "all"], "5b80b3c6c0923a780d2ada6f": ["Thảo", "all"], "2723c7acc7993d34d5767971": ["Maika", "all"], "d7ddebfa0e57f14756b1456c": ["Phúc", "sale"], "631a0b749b8321d1dedb44b9": ["Hương", "sale"], "ed35b91e34c6a07739b620eb": ["Kho", "kho"]};
+const QUYEN={all:null,sale:['tao-don','dang-giao','hoan-tat'],kho:['soan-hang','xuat-hang']};
+let USER=null;
+const duocXem=v=>!USER||!QUYEN[USER.q]||QUYEN[USER.q].includes(v);
+const toanQuyen=()=>!!USER&&USER.q==='all';
+async function bam(ma){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('tk-thachphat:'+ma));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,24)}
+async function dangNhap(ma,luu){const u=NGUOI[await bam(ma)];if(!u)return false;USER={ten:u[0],q:u[1]};
+  $('#me').value=USER.ten;$('#meTen').textContent=USER.ten;try{if(luu)localStorage.setItem('tk-ma',ma)}catch(e){}
+  [].forEach.call(document.querySelectorAll('nav a'),a=>a.hidden=!duocXem(a.dataset.v));
+  if(USER.q==='sale'&&SALES.includes(USER.ten)&&!saleVal())setSale(USER.ten);
+  $('#login').hidden=true;go(duocXem(view)?view:QUYEN[USER.q][0]);return true}
+$('#fLogin').addEventListener('submit',async e=>{e.preventDefault();const m=$('#ma').value.trim();if(!(await dangNhap(m,true))){$('#maErr').textContent='Mã không đúng, nhập lại.';$('#ma').value='';$('#ma').focus()}});
+$('#ma').addEventListener('input',()=>{$('#maErr').textContent='';if($('#ma').value.length===4)$('#fLogin').requestSubmit?$('#fLogin').requestSubmit():$('#fLogin').dispatchEvent(new Event('submit',{cancelable:true}))});
+$('#doiNguoi').onclick=()=>{try{localStorage.removeItem('tk-ma')}catch(e){}location.reload()};
 
 /* ---------- Tính số viên ---------- */
 function parseQC(qc,unit){
@@ -394,7 +415,7 @@ function noiItem(o,it){const n=itNoi(o,it);return n==='kho'?'Kho':n==='xuong'?('
 function needs(o){const ns=(o.items||[]).map(it=>itNoi(o,it));return{kho:ns.includes('kho'),xuong:ns.includes('xuong')}}
 function itemsTable(o){
   const sh=!!o.duyet&&o.status!=='duyet';
-  const rows=(o.items||[]).map(it=>`<tr><td>${esc(it.ten)}</td><td>${esc(it.qc)}</td><td class="n">${fmt(it.m2)}</td><td class="n">${fmt(it.vien,0)}</td>${sh?`<td>${esc(noiItem(o,it))}</td>`:''}</tr>`).join('');
+  const rows=(o.items||[]).map(it=>`<tr${itNoi(o,it)==='xuong'?' class="xg"':''}><td>${esc(it.ten)}${itNoi(o,it)==='xuong'?' <span class="xgt">🏭 XƯỞNG</span>':''}</td><td>${esc(it.qc)}</td><td class="n">${fmt(it.m2)}</td><td class="n">${fmt(it.vien,0)}</td>${sh?`<td>${esc(noiItem(o,it))}</td>`:''}</tr>`).join('');
   const tm2=(o.items||[]).reduce((s,it)=>s+(+it.m2||0),0),tv=(o.items||[]).reduce((s,it)=>s+(+it.vien||0),0);
   return `<div class="scroll"><table><thead><tr><th>Sản phẩm</th><th>Quy cách</th><th class="n">m²</th><th class="n">Viên</th>${sh?'<th>Bốc ở</th>':''}</tr></thead><tbody>${rows}${(o.items||[]).length>1?`<tr><th colspan="2">Tổng</th><th class="n">${fmt(tm2)}</th><th class="n">${fmt(tv,0)}</th>${sh?'<th></th>':''}</tr>`:''}</tbody></table></div>`;
 }
@@ -432,10 +453,10 @@ function card(o){
     ${actionBox(o)}</article>`;
 }
 function actionBox(o){
-  const back=o.status!=='duyet'?`<button type="button" class="link" data-back>↩ Trả về bước trước</button>`:'';
+  const back=o.status!=='duyet'&&toanQuyen()?`<button type="button" class="link" data-back>↩ Trả về bước trước</button>`:'';
   if(o.status==='duyet'){
     const d=o.duyet||{};
-    const rows=(o.items||[]).map((it,i)=>{const n=itNoi(o,it);return `<div class="pick" data-i="${i}">
+    const rows=(o.items||[]).map((it,i)=>{const n=itNoi(o,it);return `<div class="pick${n==='xuong'?' xg':''}" data-i="${i}">
         <div class="pn"><b>${esc(it.ten)}</b> <span>${esc(it.qc)} · ${esc(fmt(it.m2))} m² · ${esc(fmt(it.vien,0))} viên</span></div>
         <div class="seg"><label><input type="radio" name="noi${i}" value="kho"${n==='kho'?' checked':''} required><span>Kho</span></label>
         <label><input type="radio" name="noi${i}" value="xuong"${n==='xuong'?' checked':''}><span>Xưởng</span></label></div>
@@ -448,8 +469,9 @@ function actionBox(o){
   }
   if(o.status==='soan'){
     const nd=needs(o),S=o.soan||{},bt=[];
-    if(nd.kho)bt.push(S.kho?`<span class="done">✓ Hàng kho đã soạn xong</span>`:`<button class="pri" data-soan="kho">Kho xác nhận đã soạn xong hàng kho</button>`);
-    if(nd.xuong)bt.push(S.xuong?`<span class="done">✓ Hàng xưởng đã xong</span>`:`<button class="pri" data-soan="xuong">Trưởng phòng xác nhận hàng xưởng đã xong</button>`);
+    if(nd.kho&&(toanQuyen()||USER.q==='kho'))bt.push(S.kho?`<span class="done">✓ Hàng kho đã soạn xong</span>`:`<button class="pri" data-soan="kho">Kho xác nhận đã soạn xong hàng kho</button>`);
+    if(nd.xuong&&toanQuyen())bt.push(S.xuong?`<span class="done">✓ Hàng xưởng đã xong</span>`:`<button class="pri" data-soan="xuong">Trưởng phòng xác nhận hàng xưởng đã xong</button>`);
+    else if(nd.xuong)bt.push(S.xuong?`<span class="done">✓ Hàng xưởng đã xong</span>`:`<span style="color:#f57c00;font-weight:600;align-self:center">⏳ Hàng xưởng chờ trưởng phòng xác nhận</span>`);
     return `<div class="act"><div class="actions">${bt.join('')}${back}</div></div>`;
   }
   if(o.status==='xe'){
@@ -462,7 +484,7 @@ function actionBox(o){
   if(o.status===XUAT)return `<div class="act">${khoiAnh(o,'anhXe','Ảnh hàng hoá trên xe','📷 Chụp ảnh hàng trên xe')}
       <div class="actions"><button type="button" class="pri" data-xuat>✅ Kho xác nhận đã xuất hàng → Đang giao</button>${back}</div></div>`;
   return `<form class="act" data-act="tt">
-      ${coTT(o)?'':`<div><label>Cước thực tế (đ)</label><div class="grid"><input name="cuocTT" inputmode="numeric" data-tien placeholder="Sale báo: ${esc(money(o.cuoc))}"><button class="pri">Lưu cước thực tế</button></div></div>`}
+      ${coTT(o)||!toanQuyen()?'':`<div><label>Cước thực tế (đ)</label><div class="grid"><input name="cuocTT" inputmode="numeric" data-tien placeholder="Sale báo: ${esc(money(o.cuoc))}"><button class="pri">Lưu cước thực tế</button></div></div>`}
       ${(o.anhXe||[]).length?khoiAnh(o,'anhXe','Ảnh hàng trên xe (kho)',''):''}
       ${khoiAnh(o,'anh','Ảnh hàng đã giao','📷 Thêm ảnh hàng đã giao')}
       ${o.status===GIAO?`<div class="actions"><button type="button" class="pri" data-giao-xong>✅ Đã giao tới khách → Hoàn tất</button>${back}</div>`:`<div class="actions">${back}</div>`}</form>`;
@@ -495,7 +517,7 @@ function renderList(){
   $('#xuongs').innerHTML=xs.map(x=>`<option value="${esc(x)}">`).join('');
 }
 const find=id=>orders.find(o=>o.id===id);
-function setNoi(row,v){const x=row.querySelector('[data-xw]'),inp=x.querySelector('input');x.hidden=v!=='xuong';inp.required=v==='xuong'}
+function setNoi(row,v){row.classList.toggle('xg',v==='xuong');const x=row.querySelector('[data-xw]'),inp=x.querySelector('input');x.hidden=v!=='xuong';inp.required=v==='xuong'}
 $('#list').addEventListener('change',e=>{if(/^noi\d+$/.test(e.target.name))setNoi(e.target.closest('.pick'),e.target.value);if('upAnh' in e.target.dataset)upAnh(e.target)});
 $('#list').addEventListener('input',e=>{if('tien' in e.target.dataset){const d=e.target.value.replace(/\D/g,'');e.target.value=d?Number(d).toLocaleString('vi-VN'):''}});
 /* ---------- Ảnh hàng đã giao: gửi vào nhóm Telegram (nếu máy đã cài) hoặc lên Google Drive qua cầu nối ---------- */
@@ -583,7 +605,7 @@ function renderListForce(){const el=$('#list');const keep=document.activeElement
 /* ---------- Điều hướng ---------- */
 function go(h){
   soXong=30;
-  view=VIEWS[h]?h:'tao-don';try{localStorage.setItem('tk-view',view)}catch(e){}
+  view=VIEWS[h]?h:'tao-don';if(USER&&!duocXem(view))view=QUYEN[USER.q][0];try{localStorage.setItem('tk-view',view)}catch(e){}
   [].forEach.call(document.querySelectorAll('nav a'),a=>{if(a.dataset.v===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   const ac=document.querySelector('nav a[aria-current]');if(ac&&ac.scrollIntoView)try{ac.scrollIntoView({block:'nearest',inline:'center'})}catch(e){}
   $('#v-tao-don').hidden=view!=='tao-don';$('#v-list').hidden=view==='tao-don';
@@ -596,6 +618,7 @@ try{const d=JSON.parse(localStorage.getItem('tk-draft')||'null');d?fillForm(d):r
 let v0='tao-don';try{v0=localStorage.getItem('tk-view')||v0}catch(e){}
 go(v0);counts();
 try{const c=JSON.parse(localStorage.getItem('tk-cache')||'null');if(c){orders=c;renderList()}}catch(e){}
+(async()=>{let m='';try{m=localStorage.getItem('tk-ma')||''}catch(e){}if(!m||!(await dangNhap(m,false))){$('#login').hidden=false;setTimeout(()=>$('#ma').focus(),100)}})();
 load();setInterval(()=>{if(!document.hidden)load()},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 }
