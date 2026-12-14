@@ -202,7 +202,7 @@ const ask=m=>new Promise(r=>{const d=$('#dlg');$('#dlgMsg').textContent=m;d.hidd
 /* ---------- Gọi máy chủ Google Apps Script ---------- */
 const API='https://script.google.com/macros/s/AKfycbxMUbo_0jam5dfvtwgx-TsWn9JFHagdqAAPGA-Am9gF0wW3GGvN1YbutfOkYdgm0YbQ/exec';
 let lastRaw='',soXong=30;
-function call(body){return fetch(API,{method:'POST',body:JSON.stringify(body)}).then(r=>r.json()).then(j=>{if(j.loi)throw new Error(j.loi);const raw=JSON.stringify(j.ds||[]);cuBan=!(j.v>=3);if(raw===lastRaw&&!body.a.match(/save|patch|del/))return j;lastRaw=raw;orders=j.ds||[];try{localStorage.setItem('tk-cache',raw)}catch(e){}pending=false;renderList();return j})}
+function call(body){return fetch(API,{method:'POST',body:JSON.stringify(body)}).then(r=>r.json()).then(j=>{if(j.loi)throw new Error(j.loi);const raw=JSON.stringify(j.ds||[]);cuBan=!(j.v>=3);if(raw===lastRaw&&!body.a.match(/save|patch|del/))return j;lastRaw=raw;orders=j.ds||[];try{localStorage.setItem('tk-cache',raw)}catch(e){}pending=false;renderList();if(!body.a.match(/patch/))setTimeout(guiCho,0);return j})}
 function api(fn,a,b){
   if(fn==='save'&&!cuBan)a=Object.assign({},a,{_cot:cot(a)});
   if(fn==='patch'){const m=Object.assign({},find(a)||{},b);b=Object.assign({},b,cuBan?{_cot:null}:{_cot:cot(m)})}
@@ -212,7 +212,7 @@ function api(fn,a,b){
 let TG={token:'',nhom:{}};
 try{if(/^#tg=/.test(location.hash)){const c=JSON.parse(decodeURIComponent(location.hash.slice(4)));if(c&&c.token){localStorage.setItem('tk-tg',JSON.stringify(c));history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>toast('Đã bật thông báo Telegram trên máy này'),500)}}}catch(e){}
 try{TG=JSON.parse(localStorage.getItem('tk-tg')||'null')||TG;TG.nhom=TG.nhom||{}}catch(e){}
-try{document.getElementById('tgst').textContent=TG.token?'🔔 Telegram: đã bật trên máy này':'🔕 Telegram: chưa bật trên máy này'}catch(e){}
+try{document.getElementById('tgst').textContent=TG.token?'🔔 Telegram: đã bật trên máy này':'🔕 Telegram: chưa bật trên máy này (tin báo sẽ nhờ máy đã bật gửi giúp)'}catch(e){}
 const WEB='https://tanglinhdan578-debug.github.io/bao-gia-cuoc/trien-khai.html';
 function tg(nhom,text){const c=TG.nhom[nhom];if(!c||!TG.token)return;
   try{fetch('https://api.telegram.org/bot'+TG.token+'/sendMessage',{method:'POST',body:new URLSearchParams({chat_id:c,text:text+'\n👉 '+WEB,parse_mode:'HTML',disable_web_page_preview:'true'})}).catch(()=>{})}catch(e){}}
@@ -222,7 +222,7 @@ const dongHang=(o,its)=>its.map(i=>`• ${h(i.ten)} ${h(i.qc)} — ${h(fmt(i.m2)
 const dinhVi=o=>safeUrl(o.map)||(o.dc?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(o.dc):'');
 const dongDinhVi=o=>{const u=dinhVi(o);return u?`\n📍 Định vị${safeUrl(o.map)?'':' (tìm theo địa chỉ)'}: ${h(u)}`:''};
 const ngay=s=>s?dLocal(s).toLocaleDateString('vi-VN'):'';
-function bao(loai,id){const o=find(id);if(!o)return;const its=o.items||[],D=o.duyet||{},dau=`Mã: <b>${h(o.id)}</b>${o.goc?' (gốc '+h(o.goc)+')':''}\nSale: ${h(o.sale)} · Khách: ${h(o.kh)} ${h(o.sdt)}`;
+function bao(loai,id){const o=find(id);if(!o)return;const ms=[],tg=(n,t)=>ms.push({n:n,t:t,at:Date.now()});const its=o.items||[],D=o.duyet||{},dau=`Mã: <b>${h(o.id)}</b>${o.goc?' (gốc '+h(o.goc)+')':''}\nSale: ${h(o.sale)} · Khách: ${h(o.kh)} ${h(o.sdt)}`;
   if(loai==='moi')tg('tp',`🆕 <b>ĐƠN MỚI CẦN DUYỆT</b>\n${dau}\n${dongHang(o,its)}\nGiao: ${h(o.dc)}${dongDinhVi(o)}\nCước sale báo: ${h(money(o.cuoc))}`);
   if(loai==='duyet'){const k=its.filter(i=>itNoi(o,i)==='kho'),x=its.filter(i=>itNoi(o,i)==='xuong');
     if(k.length)tg('kho',`📦 <b>KHO CẦN SOẠN HÀNG</b>\n${dau}\n${dongHang(o,k)}\nHạn hoàn thành: <b>${h(ngay(D.han))}</b>`);
@@ -231,7 +231,17 @@ function bao(loai,id){const o=find(id);if(!o)return;const its=o.items||[],D=o.du
   if(loai==='xuat'){const X=o.xe||{};tg('kho',`🚛 <b>XE ĐÃ BOOK – KHO CHUẨN BỊ XUẤT HÀNG</b>\n${dau}\nXe: <b>${h(X.bs)}</b>${X.tx?' · '+h(X.tx):''}${X.sdt?' · '+h(X.sdt):''}\nBốc ở: ${h(noiText(o))}\n${dongHang(o,its)}\n📷 Bốc xong: chụp ảnh hàng trên xe và bấm xác nhận xuất hàng trên web`)}
   if(loai==='giao'||loai==='xong'||loai==='cuoc'){const X=o.xe||{};
     tg('sale',`${loai==='giao'?'🚛 <b>HÀNG ĐANG GIAO</b>'+((o.anhXe||[]).length?` (kho đã gửi ${o.anhXe.length} ảnh hàng trên xe)`:''):loai==='xong'?'✅ <b>ĐÃ GIAO XONG TỚI KHÁCH</b>'+((o.anh||[]).length?` (${o.anh.length} ảnh trong nhóm)`:''):'💰 <b>CẬP NHẬT CƯỚC THỰC TẾ</b>'}\n${dau}${loai==='giao'?`\nGiao: ${h(o.dc)}${dongDinhVi(o)}`:''}\nXe: ${h(X.bs)}${X.tx?' · '+h(X.tx):''}${X.sdt?' · '+h(X.sdt):''}\nCước sale báo: ${h(money(o.cuoc))}${coTT(o)?`\nCước thực tế: ${h(money(X.cuocTT))}\nChênh lệch (sale báo − thực tế): <b>${h((chenh(o)>0?'+':'')+chenh(o).toLocaleString('vi-VN'))} đ</b>`:''}`)}
-}
+  guiBao(id,ms)}
+/* Máy chưa bật Telegram (hoặc thiếu nhóm): lưu tin chờ vào đơn, máy khác đã bật Telegram sẽ tự gửi giúp */
+const coNhom=n=>!!(TG.token&&TG.nhom[n]);
+function guiBao(id,ms){const gui=ms.filter(m=>coNhom(m.n)),cho=ms.filter(m=>!coNhom(m.n));gui.forEach(m=>tg(m.n,m.t));
+  if(cho.length){const o=find(id)||{};api('patch',id,{tgCho:(o.tgCho||[]).concat(cho)}).catch(()=>{})}}
+let dangGuiCho=false;
+async function guiCho(){if(dangGuiCho||!TG.token)return;dangGuiCho=true;
+  try{for(const o of orders.slice()){const L=o.tgCho||[];if(!L.length)continue;const gui=L.filter(m=>coNhom(m.n));if(!gui.length)continue;
+    await api('patch',o.id,{tgCho:L.filter(m=>!coNhom(m.n))});
+    gui.forEach(m=>tg(m.n,m.t+(Date.now()-m.at>120000?`\n⏰ Báo trễ – việc làm lúc ${h(dt(m.at))} trên máy chưa bật Telegram`:'')))}}
+  catch(e){}finally{dangGuiCho=false}}
 /* Nội dung 27 cột của dòng đơn trong Google Sheet */
 const STT={duyet:'Chờ duyệt',soan:'Chờ soạn hàng',xe:'Chờ điều xe','Chờ xuất hàng':'Chờ xuất hàng','Đang giao':'Đang giao',xong:'Đã xong'};
 function ymd(t){const d=new Date(t);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
