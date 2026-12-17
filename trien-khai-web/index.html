@@ -176,7 +176,7 @@ a{color:var(--gd)}
 
 <script>window.onerror=function(m,u,l){try{var e=document.getElementById('maErr');var t='Lỗi trang (chụp màn hình gửi người làm web): '+m+' @'+l;if(e)e.textContent=t;var s=document.getElementById('st');if(s){s.hidden=false;s.textContent=t}}catch(x){}};</script>
 <script>
-{
+(function(){
 const $=s=>document.querySelector(s);
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=s=>{const n=parseFloat(String(s==null?'':s).replace(/\s/g,'').replace(',','.'));return isFinite(n)?n:0};
@@ -646,7 +646,7 @@ try{const c=JSON.parse(localStorage.getItem('tk-cache')||'null');if(c){orders=c;
 (function(){let m='';try{m=localStorage.getItem('tk-ma')||''}catch(e){}if(!m||!dangNhap(m,false)){$('#login').hidden=false;setTimeout(()=>$('#ma').focus(),100)}})();
 load();setInterval(()=>{if(!document.hidden)load()},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
-}
+})();
 </script>
 </body>
 </html>
