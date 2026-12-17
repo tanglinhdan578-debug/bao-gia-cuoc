@@ -85,12 +85,12 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .search{max-width:320px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;z-index:9;max-width:calc(100% - 32px)}
 .status{padding:10px 14px;border-radius:10px;background:var(--stbg);color:var(--warn);margin-bottom:16px;font-size:15px}
-.ov{position:fixed;inset:0;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.ov{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
 .dlg{border-radius:14px;padding:22px;max-width:420px;width:100%;background:var(--card);color:var(--ink)}
 .xg td{background:#fff1e0}.xg td:first-child{border-left:4px solid #f57c00;font-weight:700}.xgt{display:inline-block;background:#f57c00;color:#fff;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:700;margin-left:4px;white-space:nowrap}
 .pick.xg{background:#fff1e0;border-color:#f57c00}
 nav a[hidden]{display:none!important}
-#login{position:fixed;inset:0;background:var(--g);z-index:99;display:flex;align-items:center;justify-content:center;padding:20px}#login[hidden]{display:none}
+#login{position:fixed;top:0;left:0;right:0;bottom:0;background:var(--g);z-index:99;display:flex;align-items:center;justify-content:center;padding:20px}#login[hidden]{display:none}
 #login .lbox{background:#fff;border-radius:14px;padding:22px;width:100%;max-width:340px;text-align:center}#login h2{margin:0 0 6px}
 #ma{font-size:32px;letter-spacing:12px;text-align:center;width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:10px;margin-top:12px}
 #maErr{color:#c62828;min-height:22px;margin-top:8px}
@@ -174,6 +174,7 @@ a{color:var(--gd)}
 <div id="dlg" class="ov" hidden><div class="dlg"><p id="dlgMsg" style="margin-top:0"></p><div class="actions" style="justify-content:flex-end"><button id="dlgNo">Thôi</button><button id="dlgYes" class="pri">Đồng ý</button></div></div></div>
 <datalist id="xuongs"></datalist>
 
+<script>window.onerror=function(m,u,l){try{var e=document.getElementById('maErr');var t='Lỗi trang (chụp màn hình gửi người làm web): '+m+' @'+l;if(e)e.textContent=t;var s=document.getElementById('st');if(s){s.hidden=false;s.textContent=t}}catch(x){}};</script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -285,14 +286,26 @@ const QUYEN={all:null,sale:['tao-don','dang-giao','hoan-tat'],kho:['soan-hang','
 let USER=null;
 const duocXem=v=>!USER||!QUYEN[USER.q]||QUYEN[USER.q].includes(v);
 const toanQuyen=()=>!!USER&&USER.q==='all';
-async function bam(ma){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('tk-thachphat:'+ma));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,24)}
-async function dangNhap(ma,luu){const u=NGUOI[await bam(ma)];if(!u)return false;USER={ten:u[0],q:u[1]};
+// SHA-256 viết tay (không cần crypto.subtle) để chạy được cả trên iPhone/Safari đời cũ; chuỗi vào chỉ gồm chữ không dấu và số
+function sha256(t){var K=[],H=[],i,j,p=2;function f(x){return(x-Math.floor(x))*4294967296|0}
+  for(i=0;i<64;p++){for(j=2;j*j<=p;j++)if(p%j===0)break;if(j*j>p){if(i<8)H[i]=f(Math.pow(p,1/2));K[i++]=f(Math.pow(p,1/3))}}
+  var b=[];for(i=0;i<t.length;i++)b.push(t.charCodeAt(i)&255);var l=b.length*8;b.push(128);while(b.length%64!==56)b.push(0);
+  for(i=7;i>=0;i--)b.push(i>3?0:(l>>>(i*8))&255);
+  var r=function(x,n){return x>>>n|x<<(32-n)},w=[];
+  for(var o=0;o<b.length;o+=64){for(i=0;i<16;i++)w[i]=b[o+4*i]<<24|b[o+4*i+1]<<16|b[o+4*i+2]<<8|b[o+4*i+3];
+    for(i=16;i<64;i++){var s0=r(w[i-15],7)^r(w[i-15],18)^w[i-15]>>>3,s1=r(w[i-2],17)^r(w[i-2],19)^w[i-2]>>>10;w[i]=w[i-16]+s0+w[i-7]+s1|0}
+    var a=H.slice();for(i=0;i<64;i++){var t1=a[7]+(r(a[4],6)^r(a[4],11)^r(a[4],25))+(a[4]&a[5]^~a[4]&a[6])+K[i]+w[i]|0,t2=(r(a[0],2)^r(a[0],13)^r(a[0],22))+(a[0]&a[1]^a[0]&a[2]^a[1]&a[2])|0;
+      a=[t1+t2|0,a[0],a[1],a[2],a[3]+t1|0,a[4],a[5],a[6]]}
+    for(i=0;i<8;i++)H[i]=H[i]+a[i]|0}
+  return H.map(function(x){return('00000000'+(x>>>0).toString(16)).slice(-8)}).join('')}
+function bam(ma){return sha256('tk-thachphat:'+ma).slice(0,24)}
+function dangNhap(ma,luu){const u=NGUOI[bam(String(ma).replace(/\D/g,''))];if(!u)return false;USER={ten:u[0],q:u[1]};
   $('#me').value=USER.ten;$('#meTen').textContent=USER.ten;try{if(luu)localStorage.setItem('tk-ma',ma)}catch(e){}
   [].forEach.call(document.querySelectorAll('nav a'),a=>a.hidden=!duocXem(a.dataset.v));
   if(USER.q==='sale'&&SALES.includes(USER.ten)&&!saleVal())setSale(USER.ten);
   $('#login').hidden=true;go(duocXem(view)?view:QUYEN[USER.q][0]);return true}
-$('#fLogin').addEventListener('submit',async e=>{e.preventDefault();const m=$('#ma').value.trim();if(!(await dangNhap(m,true))){$('#maErr').textContent='Mã không đúng, nhập lại.';$('#ma').value='';$('#ma').focus()}});
-$('#ma').addEventListener('input',()=>{$('#maErr').textContent='';if($('#ma').value.length===4)$('#fLogin').requestSubmit?$('#fLogin').requestSubmit():$('#fLogin').dispatchEvent(new Event('submit',{cancelable:true}))});
+$('#fLogin').addEventListener('submit',e=>{e.preventDefault();const m=$('#ma').value.trim();if(!dangNhap(m,true)){$('#maErr').textContent='Mã không đúng, nhập lại.';$('#ma').value='';$('#ma').focus()}});
+$('#ma').addEventListener('input',()=>{$('#maErr').textContent='';if($('#ma').value.length===4){const m=$('#ma').value;if(!dangNhap(m,true)){$('#maErr').textContent='Mã không đúng, nhập lại.';$('#ma').value=''}}});
 $('#doiNguoi').onclick=()=>{try{localStorage.removeItem('tk-ma')}catch(e){}location.reload()};
 
 /* ---------- Tính số viên ---------- */
@@ -525,7 +538,7 @@ function renderList(){
     sum=`<div class="sum"><b>Tổng ${L.length} đơn đã có cước thực tế</b><span>Sale báo: ${esc(money(b))} · Thực tế: ${esc(money(t))}</span><span>Chênh lệch (sale báo − thực tế): ${chenhHtml(b-t)}</span></div>`}}
   el.innerHTML=list.length?sum+list.map(card).join('')+(list.length<tong?`<button type="button" class="link" id="xemThem" style="grid-column:1/-1;justify-self:center">Xem thêm đơn cũ hơn (còn ${tong-list.length} đơn)</button>`:''):`<div class="empty">${q?'Không có đơn khớp tìm kiếm.':'Chưa có đơn nào ở bước này.'}</div>`;
   hienAnhTg(el);
-  const xs=[...new Set(orders.flatMap(o=>(o.items||[]).map(it=>it.noi==='xuong'?xw(it.xuong):'')).concat(orders.map(o=>o.duyet&&o.duyet.noi==='xuong'?xw(o.duyet.xuong):'')).filter(Boolean))];
+  const xs=[...new Set(orders.reduce((a,o)=>a.concat((o.items||[]).map(it=>it.noi==='xuong'?xw(it.xuong):'')),[]).concat(orders.map(o=>o.duyet&&o.duyet.noi==='xuong'?xw(o.duyet.xuong):'')).filter(Boolean))];
   $('#xuongs').innerHTML=xs.map(x=>`<option value="${esc(x)}">`).join('');
 }
 const find=id=>orders.find(o=>o.id===id);
@@ -630,7 +643,7 @@ try{const d=JSON.parse(localStorage.getItem('tk-draft')||'null');d?fillForm(d):r
 let v0='tao-don';try{v0=localStorage.getItem('tk-view')||v0}catch(e){}
 go(v0);counts();
 try{const c=JSON.parse(localStorage.getItem('tk-cache')||'null');if(c){orders=c;renderList()}}catch(e){}
-(async()=>{let m='';try{m=localStorage.getItem('tk-ma')||''}catch(e){}if(!m||!(await dangNhap(m,false))){$('#login').hidden=false;setTimeout(()=>$('#ma').focus(),100)}})();
+(function(){let m='';try{m=localStorage.getItem('tk-ma')||''}catch(e){}if(!m||!dangNhap(m,false)){$('#login').hidden=false;setTimeout(()=>$('#ma').focus(),100)}})();
 load();setInterval(()=>{if(!document.hidden)load()},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 }
