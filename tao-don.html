@@ -351,7 +351,7 @@ function renderSheet() {
     </div>
     <div class="meta">
       <div>Số: ${esc(o.so)}/${m}/${y}</div><div class="hot">HOTLINE: ${CTY.hotline}</div>
-      <div>Mã ĐH: ${esc(o.ma)}</div><div class="hot">Sale: ${esc(o.sale)}</div>
+      <div style="white-space:nowrap">Mã ĐH: ${esc(o.ma)}<span style="margin-left:36px">Sale: <b>${esc(o.sale)}</b></span></div><div></div>
     </div>
     <div class="ttl">ĐƠN ĐẶT HÀNG</div>
     <div class="kg">Kính gửi: KH ${esc(o.kh.toUpperCase())} ${esc(o.sdt)}</div>
@@ -398,7 +398,7 @@ function renderMaika(o, c, A, H, rows, tong, con, d, m, y) {
   $('sheet').innerHTML = `
     <div class="mhd"><div><img src="${A.logo}" alt=""></div>
       <div class="co"><div class="n">${c.ten}</div><div>${c.diachi}</div><div>Mã số HKD: ${c.mst}</div><div>${c.hotline}</div></div></div>
-    <div class="mma">Mã: ${esc(String(o.ma).padStart(2, '0'))}<span style="margin-left:40px">Sale: ${esc(o.sale)}</span></div>
+    <div class="mma">Mã: ${esc(String(o.ma).padStart(2, '0'))}<span style="margin-left:36px">Sale: ${esc(o.sale)}</span></div>
     <div class="ttl">ĐƠN ĐẶT HÀNG</div>
     <p class="kg">Kính gửi: KH- ${esc(o.kh.toUpperCase())}${o.sdt ? '-' + esc(o.sdt) : ''}</p>
     <p class="intro">${c.tenNgan} kính gửi Quý khách hàng bảng báo giá như sau:</p>
