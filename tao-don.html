@@ -56,6 +56,8 @@ details[open] summary{margin-bottom:12px}
 .hist li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
 .hist li b{display:block}
 .hist .m{color:var(--mute)}
+.ds{margin:0 0 10px;font-size:14px;line-height:1.6}
+.ds b{font-weight:700}
 .emb .wrap{padding:0 0 20px}.emb h1{display:none}.emb .side{position:static}
 
 /* ===== Mẫu đơn đặt hàng (khổ cố định 1000px, xuất ảnh/PDF) ===== */
@@ -134,6 +136,8 @@ details[open] summary{margin-bottom:12px}
           <label><input type="radio" name="ho" value="ts" checked> Thảo Stone</label>
           <label><input type="radio" name="ho" value="mk"> Maika</label>
         </div>
+        <h2 style="margin-top:14px">Sale bán hàng</h2>
+        <div class="choice" role="radiogroup" aria-label="Sale bán hàng" id="sales" style="margin:0"></div>
       </div>
       <div class="card">
         <h2>Khách hàng</h2>
@@ -211,6 +215,7 @@ details[open] summary{margin-bottom:12px}
       </div>
       <div class="card">
         <h2>Đơn đã lưu trên máy này</h2>
+        <div id="dsales"></div>
         <ul class="hist" id="hist"></ul>
       </div>
     </div>
@@ -231,7 +236,7 @@ const HO = {
     hotline: '0974,721,731',
     noiKy: 'TP Đồng Nai',
     stk: 'STK: 1401 9999 997 - NH Techcombank - Chủ Tài Khoản: HKD Đá Ốp Lát Thảo Stone  (Đào Thị Thu Thảo)',
-    tamUng: 0.3, file: 'ThaoStone',
+    tamUng: 0.3, file: 'ThaoStone', sales: ['Tú', 'Thảo'],
     terms: {
       g1: 'Giá trên đã bao gồm chi phí vận chuyển và {HA} gồm phí hạ hàng tại chỗ - đường không cấm tải xe lớn vào được',
       gd: '',
@@ -249,7 +254,7 @@ const HO = {
     hotline: 'Call/zalo: 0948.245.246 (Ms Mai Ka)',
     noiKy: 'Tp Đồng Nai',
     stk: 'Số tài khoản: 49191777- NH ACB- Chủ tài khoản: HKD THẾ GIỚI ĐÁ TỰ NHIÊN',
-    tamUng: 0.5, file: 'Maika',
+    tamUng: 0.5, file: 'Maika', sales: ['Phúc', 'Hương'],
     terms: {
       g1: 'Giá trên chưa bao gồm thuế VAT',
       gd: '( {HA} bao gồm xuống hàng, đường xe vào được).',
@@ -266,6 +271,11 @@ let ho = localStorage.getItem('don_ho') === 'mk' ? 'mk' : 'ts';
 const C = () => HO[ho];
 const lsTerms = h => 'don_terms_' + h;
 const savedTerms = h => { try { return { ...HO[h].terms, ...JSON.parse(localStorage.getItem(lsTerms(h)) || '{}') }; } catch (_) { return { ...HO[h].terms }; } };
+let sale = '';
+const saleOf = h => { const v = localStorage.getItem('don_sale_' + h); return HO[h].sales.includes(v) ? v : ''; };
+function renderSales() {
+  $('sales').innerHTML = C().sales.map(n => `<label><input type="radio" name="sale" value="${n}"${n === sale ? ' checked' : ''}> ${n}</label>`).join('');
+}
 const IMG = () => ho === 'mk' ? ANH_MK : ANH;
 const LS_ORDERS = 'ts_orders';
 const $ = id => document.getElementById(id);
@@ -306,7 +316,7 @@ function readForm() {
     kh: $('kh').value.trim(), sdt: $('sdt').value.trim(), diadiem: $('diadiem').value.trim(),
     tg: $('tg').value.trim(), ngay: $('ngay').value || today(), so: $('so').value.trim(), ma: $('ma').value.trim(),
     items: items.map(x => ({ ...x })), tamung: num($('tamung').value), pct, terms,
-    ho, ha: document.querySelector('[name=ha]:checked').value === '1'
+    ho, sale, ha: document.querySelector('[name=ha]:checked').value === '1'
   };
 }
 
@@ -341,7 +351,7 @@ function renderSheet() {
     </div>
     <div class="meta">
       <div>Số: ${esc(o.so)}/${m}/${y}</div><div class="hot">HOTLINE: ${CTY.hotline}</div>
-      <div>Mã ĐH: ${esc(o.ma)}</div><div></div>
+      <div>Mã ĐH: ${esc(o.ma)}</div><div class="hot">Sale: ${esc(o.sale)}</div>
     </div>
     <div class="ttl">ĐƠN ĐẶT HÀNG</div>
     <div class="kg">Kính gửi: KH ${esc(o.kh.toUpperCase())} ${esc(o.sdt)}</div>
@@ -388,7 +398,7 @@ function renderMaika(o, c, A, H, rows, tong, con, d, m, y) {
   $('sheet').innerHTML = `
     <div class="mhd"><div><img src="${A.logo}" alt=""></div>
       <div class="co"><div class="n">${c.ten}</div><div>${c.diachi}</div><div>Mã số HKD: ${c.mst}</div><div>${c.hotline}</div></div></div>
-    <div class="mma">Mã: ${esc(String(o.ma).padStart(2, '0'))}</div>
+    <div class="mma">Mã: ${esc(String(o.ma).padStart(2, '0'))}<span style="margin-left:40px">Sale: ${esc(o.sale)}</span></div>
     <div class="ttl">ĐƠN ĐẶT HÀNG</div>
     <p class="kg">Kính gửi: KH- ${esc(o.kh.toUpperCase())}${o.sdt ? '-' + esc(o.sdt) : ''}</p>
     <p class="intro">${c.tenNgan} kính gửi Quý khách hàng bảng báo giá như sau:</p>
@@ -451,6 +461,7 @@ $('frm').addEventListener('input', e => { if (!e.target.dataset.k) renderSheet()
 $('frm').addEventListener('change', e => {
   if (TK.includes(e.target.id)) { const t = {}; for (const k of TK) t[k] = $(k).value; localStorage.setItem(lsTerms(ho), JSON.stringify(t)); }
   if (e.target.name === 'ha') renderSheet();
+  if (e.target.name === 'sale') { sale = e.target.value; localStorage.setItem('don_sale_' + ho, sale); renderSheet(); }
   if (e.target.name === 'ho') { ho = e.target.value; localStorage.setItem('don_ho', ho); switchHo(); }
 });
 $('resetTerms').onclick = () => { for (const k of TK) $(k).value = C().terms[k]; localStorage.removeItem(lsTerms(ho)); renderSheet(); };
@@ -458,6 +469,8 @@ function hoUI() {
   document.querySelector(`[name=ho][value=${ho}]`).checked = true;
   for (const b of $('pcts').children) b.title = +b.dataset.p === Math.round(C().tamUng * 100) ? 'Mốc mặc định của hộ này' : '';
   $('soF').hidden = ho === 'mk';
+  if (!C().sales.includes(sale)) sale = saleOf(ho);
+  renderSales();
 }
 function switchHo() { // giữ khách và hàng, đổi mẫu, điều khoản và số đơn theo hộ
   const o = readForm(), ma = nextMa(), t = savedTerms(ho);
@@ -503,6 +516,7 @@ const dlP = window.claude ? claude.use('downloads').catch(() => null) : Promise.
 function say(t) { $('msg').textContent = t; $('msg').hidden = false; }
 
 function validate(o) {
+  if (!o.sale) return 'Chưa chọn sale bán hàng.';
   if (!o.kh) return 'Chưa nhập tên khách.';
   if (!o.items.some(it => it.ten && decimal(it.sl) > 0 && num(it.gia) > 0)) return 'Cần ít nhất 1 dòng hàng có tên, số lượng và đơn giá.';
   return '';
@@ -545,8 +559,12 @@ function saveOrder(o) {
 }
 function renderHist() {
   const list = orders();
+  const ds = {};
+  for (const o of list) if (o.sale) { const k = ((o.ho || 'ts') === 'mk' ? 'Maika' : 'Thảo Stone') + ' · ' + o.sale; ds[k] = (ds[k] || 0) + (o.tong || 0); }
+  const dsH = Object.keys(ds).length ? '<p class="ds">Doanh số theo sale (đơn đã lưu trên máy này):<br>' + Object.entries(ds).map(([k, v]) => `<b>${esc(k)}</b>: ${vnd(v) || '0'} đ`).join('<br>') + '</p>' : '';
+  $('dsales').innerHTML = dsH;
   $('hist').innerHTML = list.length ? list.map(o => `
-    <li><span><b>${(o.ho || 'ts') === 'mk' ? 'Maika' : 'Thảo Stone'} #${esc(o.ma)} · ${esc(o.kh)}</b><span class="m">${esc(o.ngay.split('-').reverse().join('/'))} · ${vnd(o.tong)} đ · ${esc(o.trangthai)}</span></span>
+    <li><span><b>${(o.ho || 'ts') === 'mk' ? 'Maika' : 'Thảo Stone'} #${esc(o.ma)} · ${esc(o.kh)}</b><span class="m">${esc(o.ngay.split('-').reverse().join('/'))}${o.sale ? ' · Sale ' + esc(o.sale) : ''} · ${vnd(o.tong)} đ · ${esc(o.trangthai)}</span></span>
     <button type="button" class="btn ghost sm" data-open="${esc(o.ma)}" data-ho="${o.ho || 'ts'}">Mở</button></li>`).join('')
     : '<li class="m">Chưa có đơn nào.</li>';
 }
@@ -560,6 +578,7 @@ function load(o) {
   for (const k of ['kh', 'sdt', 'diadiem', 'tg', 'ngay', 'so', 'ma']) $(k).value = o[k] || '';
   $('tamung').value = vnd(o.tamung); pct = o.pct || 0;
   if (o.ho) { ho = o.ho; localStorage.setItem('don_ho', ho); }
+  sale = o.sale || saleOf(ho);
   const dt = savedTerms(ho);
   for (const k of TK) $(k).value = o.terms?.[k] ?? dt[k];
   document.querySelector(`[name=ha][value="${o.ha ? 1 : 0}"]`).checked = true;
