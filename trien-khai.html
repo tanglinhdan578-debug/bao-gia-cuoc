@@ -44,11 +44,12 @@ fieldset{border:0;padding:0;margin:0 0 22px}
 legend{font-family:"Space Grotesk",Inter,sans-serif;font-size:19px;font-weight:500;margin-bottom:10px;padding:0}
 .form{background:var(--mist);padding:22px;border-radius:14px}
 .items{display:grid;gap:10px}
-.item{display:grid;gap:10px;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr) 44px;align-items:end;background:var(--card);padding:12px;border-radius:10px;border:1px solid var(--line)}
+.item{display:grid;gap:10px;grid-template-columns:minmax(0,2fr) minmax(0,.9fr) minmax(0,1.2fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr) 44px;align-items:end;background:var(--card);padding:12px;border-radius:10px;border:1px solid var(--line)}
+.item .sl{grid-column:span 3}
 .item .calc{grid-column:1/-1;font-size:14px;color:var(--mute);margin-top:-4px}
 .item .calc strong{color:var(--gd);font-weight:600}
 .x{padding:0;width:44px;font-size:20px;color:var(--red)}
-@media(max-width:760px){.item{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.item .ten{grid-column:1/-1}.x{width:100%}}
+@media(max-width:760px){.item{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.item .ten{grid-column:1/-1}.item .sl{grid-column:auto}.x{width:100%}}
 .hint{font-size:14px;color:var(--mute);margin-top:4px}
 .hint button{min-height:32px;padding:0 10px;font-size:14px;margin-left:4px}
 .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -227,7 +228,7 @@ const WEB='https://tanglinhdan578-debug.github.io/bao-gia-cuoc/trien-khai.html';
 function tg(nhom,text){const c=TG.nhom[nhom];if(!c||!TG.token)return;
   try{fetch('https://api.telegram.org/bot'+TG.token+'/sendMessage',{method:'POST',body:new URLSearchParams({chat_id:c,text:text+'\n👉 '+WEB,parse_mode:'HTML',disable_web_page_preview:'true'})}).catch(()=>{})}catch(e){}}
 const h=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-const dongHang=(o,its)=>its.map(i=>`${itNoi(o,i)==='xuong'?'🟧 [XƯỞNG'+(itXuong(o,i)?' '+h(xw(itXuong(o,i))):'')+'] ':'• '}${h(i.ten)} ${h(i.qc)} — ${h(fmt(i.m2))} m² (${h(fmt(i.vien,0))} viên)`).join('\n');
+const dongHang=(o,its)=>its.map(i=>`${itNoi(o,i)==='xuong'?'🟧 [XƯỞNG'+(itXuong(o,i)?' '+h(xw(itXuong(o,i))):'')+'] ':'• '}${h(i.ten)} ${h(i.qc)} — ${h(slTxt(i))}`).join('\n');
 // Định vị: link Google Map của sale, nếu không có thì tự tạo link tìm theo địa chỉ
 const dinhVi=o=>safeUrl(o.map)||(o.dc?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(o.dc):'');
 const dongDinhVi=o=>{const u=dinhVi(o);return u?`\n📍 Định vị${safeUrl(o.map)?'':' (tìm theo địa chỉ)'}: ${h(u)}`:''};
@@ -236,7 +237,7 @@ function bao(loai,id){const o=find(id);if(!o)return;const ms=[],tg=(n,t)=>ms.pus
   if(loai==='moi')tg('tp',`🆕 <b>ĐƠN MỚI CẦN DUYỆT</b>\n${dau}\n${dongHang(o,its)}\nGiao: ${h(o.dc)}${dongDinhVi(o)}\nCước sale báo: ${h(cuocTxt(o))}`);
   if(loai==='duyet'){const k=its.filter(i=>itNoi(o,i)==='kho'),x=its.filter(i=>itNoi(o,i)==='xuong');
     if(k.length)tg('kho',`📦 <b>KHO CẦN SOẠN HÀNG</b>\n${dau}\n${dongHang(o,k)}\nHạn hoàn thành: <b>${h(ngay(D.han))}</b>`);
-    if(x.length)tg('tp',`🏭 <b>HÀNG XƯỞNG CẦN LÀM</b>\n${dau}\n${x.map(i=>`• ${h(xw(itXuong(o,i)))}: ${h(i.ten)} ${h(i.qc)} — ${h(fmt(i.m2))} m² (${h(fmt(i.vien,0))} viên)`).join('\n')}\nHạn hoàn thành: <b>${h(ngay(D.han))}</b>`)}
+    if(x.length)tg('tp',`🏭 <b>HÀNG XƯỞNG CẦN LÀM</b>\n${dau}\n${x.map(i=>`• ${h(xw(itXuong(o,i)))}: ${h(i.ten)} ${h(i.qc)} — ${h(slTxt(i))}`).join('\n')}\nHạn hoàn thành: <b>${h(ngay(D.han))}</b>`)}
   if(loai==='xe')tg('xe',`🚚 <b>ĐƠN CẦN ĐIỀU XE</b>\n${dau}\nBốc ở: ${h(noiText(o))}\nGiao: ${h(o.dc)}${dongDinhVi(o)}\nSố tấn: ${h(o.tan?fmt(o.tan)+' tấn':'—')}\nCước sale báo: ${h(cuocTxt(o))}\nHạn: ${h(ngay(D.han))}`);
   if(loai==='xuat'){const X=o.xe||{};tg('kho',`🚛 <b>XE ĐÃ BOOK – KHO CHUẨN BỊ XUẤT HÀNG</b>\n${dau}\nXe: <b>${h(X.bs)}</b>${X.tx?' · '+h(X.tx):''}${X.sdt?' · '+h(X.sdt):''}\nBốc ở: ${h(noiText(o))}\n${dongHang(o,its)}\n📷 Bốc xong: chụp ảnh hàng trên xe và bấm xác nhận xuất hàng trên web`)}
   if(loai==='giao'||loai==='xong'||loai==='cuoc'){const X=o.xe||{};
@@ -262,7 +263,7 @@ function logLines(o){const L=[`Sale ${o.sale||''} tạo ${dt(o.createdAt)}`],D=o
 function cot(o){const it=o.items||[],j=f=>it.map(f).join('\n'),D=o.duyet,S=o.soan||{},X=o.xe||{},nd=needs(o);
   const noi=D?[...new Set(it.map(i=>noiItem(o,i)))]:[];
   return [o.id,STT[o.status]||o.status,ymd(o.createdAt),o.sale||'',o.kh||'',String(o.sdt||''),j(i=>i.ten),j(i=>i.qc),
-    it.length===1?it[0].m2:j(i=>fmt(i.m2)),j(i=>i.pm||''),it.reduce((a,i)=>a+(+i.vien||0),0),o.dc||'',o.map||'',o.cuoc||'',o.tan||'',o.gc||'',
+    it.length===1&&laM2(it[0])?it[0].m2:j(i=>laM2(i)?fmt(i.m2):slTxt(i)),j(i=>i.pm||''),it.reduce((a,i)=>a+(laM2(i)?+i.vien||0:0),0),o.dc||'',o.map||'',o.cuoc||'',o.tan||'',o.gc||'',
     !D?'':noi.length===1?noi[0]:j(i=>noiItem(o,i)),D?[...new Set(it.filter(i=>itNoi(o,i)==='xuong').map(i=>xw(itXuong(o,i))))].filter(Boolean).join(', '):'',
     D&&D.han?D.han:'',D?[nd.kho&&'Kho',nd.xuong&&'Trưởng phòng'].filter(Boolean).join(' + ')+' xác nhận':'',
     !!S.at,X.bs||'',[X.tx,X.sdt].filter(Boolean).join(' - '),coTT(o)?+X.cuocTT||0:'',coTT(o)?chenh(o):'',(o.anh||[]).map(a=>/^tg:/.test(a)?'Ảnh trong nhóm Telegram':anhUrl(a)).join('\n'),logLines(o).join('\n')]}
@@ -314,21 +315,28 @@ function calcItem(it){
 }
 
 /* ---------- Form tạo đơn ---------- */
-const blank=()=>({ten:'',qc:'',unit:'auto',m2:'',vien:'',manual:false});
+const DVT={m2:'m² (đá)',tan:'tấn',kg:'kg',lit:'lít',bao:'bao'};
+const laM2=it=>!it.dvt||it.dvt==='m2';
+// Số lượng của 1 hàng để hiển thị: đá tính m² + viên, hàng khác tính theo tấn/kg/lít/bao
+const slTxt=it=>laM2(it)?`${fmt(it.m2)} m² (${fmt(it.vien,0)} viên)`:`${fmt(it.sl)} ${DVT[it.dvt]||it.dvt}`;
+const blank=()=>({ten:'',dvt:'m2',qc:'',unit:'auto',m2:'',vien:'',sl:'',manual:false});
 let items=[blank()];
 function itemRow(it,i){
   return `<div class="item" data-i="${i}">
    <div class="ten"><label>Tên sản phẩm</label><input data-k="ten" value="${esc(it.ten)}" placeholder="Đá xanh rêu băm"></div>
-   <div><label>Quy cách</label><input data-k="qc" value="${esc(it.qc)}" placeholder="30x60x2"></div>
-   <div><label>Đơn vị</label><select data-k="unit">${[['auto','Tự nhận'],['cm','cm'],['mm','mm']].map(([v,l])=>`<option value="${v}"${it.unit===v?' selected':''}>${l}</option>`).join('')}</select></div>
+   <div><label>Tính theo</label><select data-k="dvt">${Object.keys(DVT).map(v=>`<option value="${v}"${(it.dvt||'m2')===v?' selected':''}>${DVT[v]}</option>`).join('')}</select></div>
+   <div><label>Quy cách</label><input data-k="qc" value="${esc(it.qc)}" placeholder="${laM2(it)?'30x60x2':'VD: bao 50kg'}"></div>
+   ${laM2(it)?`<div><label>Đơn vị</label><select data-k="unit">${[['auto','Tự nhận'],['cm','cm'],['mm','mm']].map(([v,l])=>`<option value="${v}"${it.unit===v?' selected':''}>${l}</option>`).join('')}</select></div>
    <div><label>Số m²</label><input data-k="m2" inputmode="decimal" value="${esc(it.m2)}"></div>
-   <div><label>Số viên</label><input data-k="vien" inputmode="numeric" value="${esc(it.vien)}"></div>
+   <div><label>Số viên</label><input data-k="vien" inputmode="numeric" value="${esc(it.vien)}"></div>`
+   :`<div class="sl"><label>Số ${DVT[it.dvt]}</label><input data-k="sl" inputmode="decimal" value="${esc(it.sl)}"></div>`}
    <button type="button" class="x" data-del="${i}" aria-label="Xoá dòng"${items.length<2?' disabled':''}>×</button>
    <div class="calc"></div></div>`;
 }
 function renderItems(){$('#items').innerHTML=items.map(itemRow).join('');items.forEach((_,i)=>updCalc(i))}
 function updCalc(i){
   const it=items[i],row=$(`.item[data-i="${i}"]`);if(!row)return;
+  if(!laM2(it)){row.querySelector('.calc').innerHTML='';updTan();return}
   const {p,vien}=calcItem(it);
   if(!it.manual){it.vien=vien?String(vien):'';row.querySelector('[data-k=vien]').value=it.vien}
   row.querySelector('.calc').innerHTML=p?`1 viên = ${fmt(p.area,4)} m² (${p.u}) · <strong>${fmt(p.perM2,2)} viên/m²</strong>`+(vien?` → ${fmt(num(it.m2))} m² ≈ <strong>${fmt(vien,0)} viên</strong>`:'')+(it.manual?' · <button type="button" class="link" data-auto="'+i+'">dùng số tự tính</button>':''):(it.qc?'Chưa đọc được quy cách — ghi dạng 30x60 hoặc 30x60x2':'');
@@ -336,22 +344,24 @@ function updCalc(i){
 }
 function estTan(list){
   let t=0,ok=false;
-  for(const it of list){const {p,m2}=calcItem(it);if(p&&p.day&&m2){t+=m2*p.day*2.7;ok=true}}
+  for(const it of list){if(!laM2(it)){const q=num(it.sl);if(q&&(it.dvt==='tan'||it.dvt==='kg')){t+=it.dvt==='kg'?q/1000:q;ok=true}continue}
+    const {p,m2}=calcItem(it);if(p&&p.day&&m2){t+=m2*p.day*2.7;ok=true}}
   return ok?t:0;
 }
 function updTan(){
   const t=estTan(items),h=$('#tanhint');
   h.hidden=!t;
-  if(t)h.innerHTML=`Ước tính theo độ dày (2,7 tấn/m³): ≈ ${fmt(t,2)} tấn <button type="button" id="useTan">Dùng</button>`;
+  if(t)h.innerHTML=`Ước tính (đá theo độ dày 2,7 tấn/m³, cộng hàng tấn/kg): ≈ ${fmt(t,2)} tấn <button type="button" id="useTan">Dùng</button>`;
 }
 $('#items').addEventListener('input',e=>{
-  const k=e.target.dataset.k;if(!k)return;
+  const k=e.target.dataset.k;if(!k||k==='dvt')return;
   const i=+e.target.closest('.item').dataset.i;items[i][k]=e.target.value;
   if(k==='vien')items[i].manual=e.target.value!=='';
   if(k!=='vien'&&k!=='ten')updCalc(i); else if(k==='vien')updCalc(i);
   saveDraft();
 });
-$('#items').addEventListener('change',e=>{if(e.target.dataset.k==='unit'){const i=+e.target.closest('.item').dataset.i;items[i].unit=e.target.value;updCalc(i);saveDraft()}});
+$('#items').addEventListener('change',e=>{if(e.target.dataset.k==='dvt'){const i=+e.target.closest('.item').dataset.i;items[i].dvt=e.target.value;renderItems();saveDraft();return}
+  if(e.target.dataset.k==='unit'){const i=+e.target.closest('.item').dataset.i;items[i].unit=e.target.value;updCalc(i);saveDraft()}});
 $('#items').addEventListener('click',e=>{
   const d=e.target.closest('[data-del]');if(d){items.splice(+d.dataset.del,1);renderItems();saveDraft();return}
   const a=e.target.closest('[data-auto]');if(a){const i=+a.dataset.auto;items[i].manual=false;updCalc(i);saveDraft()}
@@ -375,7 +385,7 @@ $('#haSeg').addEventListener('change',saveDraft);
 function fillForm(o){
   let sv=o.sale;if(sv==null){try{sv=localStorage.getItem('tk-sale')||''}catch(e){sv=''}}setSale(sv);
   FIELDS.forEach(f=>$('#'+f).value=o[f]==null?'':o[f]);setHa(o.haHang||'');
-  items=(o.items&&o.items.length?o.items:[blank()]).map(x=>({...blank(),...x,m2:String(x.m2==null?'':x.m2),vien:String(x.vien==null?'':x.vien)}));
+  items=(o.items&&o.items.length?o.items:[blank()]).map(x=>({...blank(),...x,m2:laM2(x)?String(x.m2==null?'':x.m2):'',vien:laM2(x)?String(x.vien==null?'':x.vien):'',sl:String(x.sl==null?'':x.sl).replace('.',',')}));
   $('#dc').dispatchEvent(new Event('input'));renderItems();
 }
 function resetForm(){editing=null;fillForm({});$('#f-title').textContent='Sale tạo đơn triển khai';$('#sub').textContent='Chuyển sang Duyệt triển khai →';$('#cancelEdit').hidden=true;try{localStorage.removeItem('tk-draft')}catch(e){}}
@@ -387,9 +397,11 @@ const newId=()=>{const d=new Date();return `DH${String(d.getFullYear()).slice(2)
 $('#f').addEventListener('submit',async e=>{
   e.preventDefault();
   if(!ready)return toast('Chưa tải xong dữ liệu, thử lại sau giây lát.');
-  const its=items.filter(it=>it.ten.trim()||it.qc.trim()||num(it.m2)).map(it=>({ten:it.ten.trim(),qc:it.qc.trim(),unit:it.unit,m2:num(it.m2),vien:Math.round(num(it.vien)),manual:!!it.manual,pm:(()=>{const p=calcItem(it).p;return p?fmt(p.perM2,2):''})()}));
+  const its=items.filter(it=>it.ten.trim()||it.qc.trim()||num(it.m2)||num(it.sl)).map(it=>laM2(it)?({ten:it.ten.trim(),dvt:'m2',qc:it.qc.trim(),unit:it.unit,m2:num(it.m2),vien:Math.round(num(it.vien)),manual:!!it.manual,pm:(()=>{const p=calcItem(it).p;return p?fmt(p.perM2,2):''})()})
+    :({ten:it.ten.trim(),dvt:it.dvt,qc:it.qc.trim(),sl:num(it.sl),m2:fmt(num(it.sl))+' '+DVT[it.dvt],vien:0}));
   if(!its.length)return toast('Thêm ít nhất 1 sản phẩm.');
   if(its.some(it=>!it.ten))return toast('Mỗi dòng hàng cần có tên sản phẩm.');
+  if(its.some(it=>!laM2(it)&&!it.sl))return toast('Nhập số lượng cho hàng tính theo tấn/kg/lít/bao.');
   if(!saleVal())return toast('Chọn sale phụ trách đơn.');
   if(!haVal()){toast('Chọn cước đã gồm phí hạ hàng hay chưa.');$('#haSeg').scrollIntoView({block:'center'});return}
   const data={sale:saleVal(),kh:$('#kh').value.trim(),sdt:$('#sdt').value.trim(),items:its,dc:$('#dc').value.trim(),map:$('#map').value.trim(),
@@ -415,9 +427,9 @@ function noiItem(o,it){const n=itNoi(o,it);return n==='kho'?'Kho':n==='xuong'?('
 function needs(o){const ns=(o.items||[]).map(it=>itNoi(o,it));return{kho:ns.includes('kho'),xuong:ns.includes('xuong')}}
 function itemsTable(o){
   const sh=!!o.duyet&&o.status!=='duyet';
-  const rows=(o.items||[]).map(it=>`<tr${itNoi(o,it)==='xuong'?' class="xg"':''}><td>${esc(it.ten)}${itNoi(o,it)==='xuong'?' <span class="xgt">🏭 XƯỞNG</span>':''}</td><td>${esc(it.qc)}</td><td class="n">${fmt(it.m2)}</td><td class="n">${fmt(it.vien,0)}</td>${sh?`<td>${esc(noiItem(o,it))}</td>`:''}</tr>`).join('');
-  const tm2=(o.items||[]).reduce((s,it)=>s+(+it.m2||0),0),tv=(o.items||[]).reduce((s,it)=>s+(+it.vien||0),0);
-  return `<div class="scroll"><table><thead><tr><th>Sản phẩm</th><th>Quy cách</th><th class="n">m²</th><th class="n">Viên</th>${sh?'<th>Bốc ở</th>':''}</tr></thead><tbody>${rows}${(o.items||[]).length>1?`<tr><th colspan="2">Tổng</th><th class="n">${fmt(tm2)}</th><th class="n">${fmt(tv,0)}</th>${sh?'<th></th>':''}</tr>`:''}</tbody></table></div>`;
+  const rows=(o.items||[]).map(it=>`<tr${itNoi(o,it)==='xuong'?' class="xg"':''}><td>${esc(it.ten)}${itNoi(o,it)==='xuong'?' <span class="xgt">🏭 XƯỞNG</span>':''}</td><td>${esc(it.qc)}</td>${laM2(it)?`<td class="n">${fmt(it.m2)}</td><td class="n">${fmt(it.vien,0)}</td>`:`<td class="n" colspan="2">${esc(slTxt(it))}</td>`}${sh?`<td>${esc(noiItem(o,it))}</td>`:''}</tr>`).join('');
+  const tm2=(o.items||[]).reduce((s,it)=>s+(laM2(it)?+it.m2||0:0),0),tv=(o.items||[]).reduce((s,it)=>s+(laM2(it)?+it.vien||0:0),0);
+  return `<div class="scroll"><table><thead><tr><th>Sản phẩm</th><th>Quy cách</th><th class="n">${(o.items||[]).every(laM2)?'m²':'m² / SL'}</th><th class="n">Viên</th>${sh?'<th>Bốc ở</th>':''}</tr></thead><tbody>${rows}${(o.items||[]).filter(laM2).length>1?`<tr><th colspan="2">Tổng${(o.items||[]).every(laM2)?'':' (đá)'}</th><th class="n">${fmt(tm2)}</th><th class="n">${fmt(tv,0)}</th>${sh?'<th></th>':''}</tr>`:''}</tbody></table></div>`;
 }
 function noiText(o){return o.duyet?[...new Set((o.items||[]).map(it=>noiItem(o,it)).filter(Boolean))].join(' + '):''}
 function card(o){
@@ -457,7 +469,7 @@ function actionBox(o){
   if(o.status==='duyet'){
     const d=o.duyet||{};
     const rows=(o.items||[]).map((it,i)=>{const n=itNoi(o,it);return `<div class="pick${n==='xuong'?' xg':''}" data-i="${i}">
-        <div class="pn"><b>${esc(it.ten)}</b> <span>${esc(it.qc)} · ${esc(fmt(it.m2))} m² · ${esc(fmt(it.vien,0))} viên</span></div>
+        <div class="pn"><b>${esc(it.ten)}</b> <span>${esc(it.qc)} · ${esc(slTxt(it))}</span></div>
         <div class="seg"><label><input type="radio" name="noi${i}" value="kho"${n==='kho'?' checked':''} required><span>Kho</span></label>
         <label><input type="radio" name="noi${i}" value="xuong"${n==='xuong'?' checked':''}><span>Xưởng</span></label></div>
         <div data-xw${n==='xuong'?'':' hidden'}><input name="xuong${i}" list="xuongs" value="${esc(n==='xuong'?itXuong(o,it):'')}" placeholder="Xưởng nào?"${n==='xuong'?' required':''} aria-label="Tên xưởng"></div></div>`}).join('');
