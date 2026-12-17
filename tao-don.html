@@ -156,7 +156,7 @@ details[open] summary{margin-bottom:12px}
         </div>
         <div class="two">
           <div class="f" id="soF"><label for="so">Số đơn</label><input id="so" inputmode="numeric"></div>
-          <div class="f"><label for="ma">Mã ĐH</label><input id="ma" inputmode="numeric"></div>
+          <div class="f"><label for="ma">Mã ĐH</label><input id="ma" placeholder="Phân loại khách"></div>
         </div>
       </div>
 
@@ -286,8 +286,10 @@ const decimal = s => { const v = parseFloat(String(s ?? '').replace(',', '.')); 
 
 let items = [];
 const blankItem = () => ({ ten: '', qc: '', vien: '', dvt: 'M2', sl: '', gia: '' });
-const orders = () => JSON.parse(localStorage.getItem(LS_ORDERS) || '[]');
-const nextMa = () => orders().filter(o => (o.ho || 'ts') === ho).reduce((m, o) => Math.max(m, +o.ma || 0), 0) + 1;
+// Mỗi đơn có id riêng: lưu đơn mới không ghi đè đơn cũ dù trùng Mã ĐH (Mã ĐH dùng để phân loại khách)
+const orders = () => JSON.parse(localStorage.getItem(LS_ORDERS) || '[]').map((o, i) => ({ ...o, id: o.id || o.luc || 'cu' + i }));
+const nextSo = () => orders().filter(o => (o.ho || 'ts') === ho).reduce((m, o) => Math.max(m, +o.so || +o.ma || 0), 0) + 1;
+let curId = null; // đơn đang mở từ danh sách (lưu lại thì cập nhật đơn đó)
 
 function today() { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }
 function lineTotal(it) { return Math.round(decimal(it.sl) * num(it.gia)); }
@@ -473,9 +475,9 @@ function hoUI() {
   renderSales();
 }
 function switchHo() { // giữ khách và hàng, đổi mẫu, điều khoản và số đơn theo hộ
-  const o = readForm(), ma = nextMa(), t = savedTerms(ho);
+  const t = savedTerms(ho);
   for (const k of TK) $(k).value = t[k];
-  $('so').value = $('ma').value = String(ma);
+  if (!curId) $('so').value = String(nextSo());
   hoUI(); setPct(pct); renderHist();
 }
 addEventListener('resize', fitPreview);
@@ -483,7 +485,7 @@ addEventListener('resize', fitPreview);
 /* ---- Xuất file ---- */
 function fileBase(o) {
   const slug = o.kh.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^\w]+/g, '_').replace(/^_|_$/g, '');
-  return `DonDatHang_${HO[o.ho || 'ts'].file}_${o.ma || 'x'}${slug ? '_' + slug : ''}`;
+  return `DonDatHang_${HO[o.ho || 'ts'].file}_${o.so || 'x'}${slug ? '_' + slug : ''}`;
 }
 async function capture() {
   await document.fonts.ready;
@@ -541,7 +543,7 @@ $('xuat').onclick = async () => {
     }
     saveOrder(o);
     $('share').hidden = !(navigator.canShare && navigator.canShare({ files: [lastFile] }));
-    say(`Đã lưu đơn số ${o.ma} và tải ${name}.`);
+    say(`Đã lưu đơn ${o.kh}${o.sdt ? ' - ' + o.sdt : ''} và tải ${name}.`);
   } catch (e) { console.error(e); say('Lỗi khi tạo file: ' + e.message); }
   $('xuat').disabled = false;
 };
@@ -552,9 +554,12 @@ $('share').onclick = async () => {
 
 /* ---- Lưu đơn (tạm trên trình duyệt; bước sau sẽ lưu lên máy chủ) ---- */
 function saveOrder(o) {
-  const list = orders().filter(x => !(String(x.ma) === String(o.ma) && (x.ho || 'ts') === o.ho));
-  list.unshift({ ...o, tong: total(), trangthai: 'Đã báo khách', luc: new Date().toISOString() });
-  localStorage.setItem(LS_ORDERS, JSON.stringify(list));
+  const id = curId || Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const list = orders().filter(x => x.id !== id);
+  list.unshift({ ...o, id, tong: total(), trangthai: 'Đã báo khách', luc: new Date().toISOString() });
+  try { localStorage.setItem(LS_ORDERS, JSON.stringify(list)); }
+  catch (e) { throw new Error('Bộ nhớ trình duyệt đã đầy, không lưu thêm được đơn.'); }
+  curId = id;
   renderHist();
 }
 function renderHist() {
@@ -564,19 +569,18 @@ function renderHist() {
   const dsH = Object.keys(ds).length ? '<p class="ds">Doanh số theo sale (đơn đã lưu trên máy này):<br>' + Object.entries(ds).map(([k, v]) => `<b>${esc(k)}</b>: ${vnd(v) || '0'} đ`).join('<br>') + '</p>' : '';
   $('dsales').innerHTML = dsH;
   $('hist').innerHTML = list.length ? list.map(o => `
-    <li><span><b>${(o.ho || 'ts') === 'mk' ? 'Maika' : 'Thảo Stone'} #${esc(o.ma)} · ${esc(o.kh)}</b><span class="m">${esc(o.ngay.split('-').reverse().join('/'))}${o.sale ? ' · Sale ' + esc(o.sale) : ''} · ${vnd(o.tong)} đ · ${esc(o.trangthai)}</span></span>
-    <button type="button" class="btn ghost sm" data-open="${esc(o.ma)}" data-ho="${o.ho || 'ts'}">Mở</button></li>`).join('')
+    <li><span><b>${esc(o.kh)}${o.sdt ? ' - ' + esc(o.sdt) : ''}</b><span class="m">${(o.ho || 'ts') === 'mk' ? 'Maika' : 'Thảo Stone'}${o.ma ? ' · Mã ' + esc(o.ma) : ''} · ${esc(o.ngay.split('-').reverse().join('/'))}${o.sale ? ' · Sale ' + esc(o.sale) : ''} · ${vnd(o.tong)} đ · ${esc(o.trangthai)}</span></span>
+    <button type="button" class="btn ghost sm" data-open="${esc(o.id)}">Mở</button></li>`).join('')
     : '<li class="m">Chưa có đơn nào.</li>';
 }
 $('hist').addEventListener('click', e => {
-  const ma = e.target.dataset.open; if (!ma) return;
-  const h = e.target.dataset.ho || 'ts';
-  const o = orders().find(x => String(x.ma) === ma && (x.ho || 'ts') === h); if (o) { load(o); scrollTo({ top: 0, behavior: 'smooth' }); }
+  const id = e.target.dataset.open; if (!id) return;
+  const o = orders().find(x => x.id === id); if (o) { load(o); scrollTo({ top: 0, behavior: 'smooth' }); }
 });
 
 function load(o) {
   for (const k of ['kh', 'sdt', 'diadiem', 'tg', 'ngay', 'so', 'ma']) $(k).value = o[k] || '';
-  $('tamung').value = vnd(o.tamung); pct = o.pct || 0;
+  $('tamung').value = vnd(o.tamung); pct = o.pct || 0; curId = o.id || null;
   if (o.ho) { ho = o.ho; localStorage.setItem('don_ho', ho); }
   sale = o.sale || saleOf(ho);
   const dt = savedTerms(ho);
@@ -589,8 +593,7 @@ function load(o) {
 }
 function newOrder() {
   const saved = savedTerms(ho);
-  const ma = nextMa();
-  load({ ngay: today(), so: String(ma), ma: String(ma), items: [blankItem()], tamung: 0, terms: saved });
+  load({ ngay: today(), so: String(nextSo()), ma: '', items: [blankItem()], tamung: 0, terms: saved });
 }
 $('moi').onclick = newOrder;
 
