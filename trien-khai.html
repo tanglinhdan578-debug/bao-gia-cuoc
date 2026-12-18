@@ -227,19 +227,22 @@ const ask=m=>new Promise(r=>{const d=$('#dlg');$('#dlgMsg').textContent=m;d.hidd
 /* ---------- Gọi máy chủ Google Apps Script ---------- */
 const API='https://script.google.com/macros/s/AKfycbxMUbo_0jam5dfvtwgx-TsWn9JFHagdqAAPGA-Am9gF0wW3GGvN1YbutfOkYdgm0YbQ/exec';
 let lastRaw='',soXong=30;
-function call(body){return fetch(API,{method:'POST',body:JSON.stringify(body)}).then(r=>r.json()).then(j=>{if(j.loi)throw new Error(j.loi);const raw=JSON.stringify(j.ds||[]);cuBan=!(j.v>=3);if(raw===lastRaw&&!body.a.match(/save|patch|del/))return j;lastRaw=raw;orders=j.ds||[];try{localStorage.setItem('tk-cache',raw)}catch(e){}pending=false;renderList();if(!body.a.match(/patch/))setTimeout(guiCho,0);setTimeout(nhacThu,1500);return j})}
+function call(body){return fetch(API,{method:'POST',body:JSON.stringify(body)}).then(r=>r.json()).then(j=>{if(j.loi)throw new Error(j.loi);const raw=JSON.stringify(j.ds||[]);cuBan=!(j.v>=3);if(!!j.tg!==SV){SV=!!j.tg;try{document.getElementById('tgst').textContent=SV?'🔔 Telegram: Google gửi thông báo (không cần cài từng máy)':TGST}catch(e){}}if(raw===lastRaw&&!body.a.match(/save|patch|del/))return j;lastRaw=raw;orders=j.ds||[];try{localStorage.setItem('tk-cache',raw)}catch(e){}pending=false;renderList();if(!body.a.match(/patch/))setTimeout(guiCho,0);setTimeout(nhacThu,1500);return j})}
 function api(fn,a,b){
   if(fn==='save'&&!cuBan)a=Object.assign({},a,{_cot:cot(a)});
   if(fn==='patch'){const m=Object.assign({},find(a)||{},b);b=Object.assign({},b,cuBan?{_cot:null}:{_cot:cot(m)})}
   return fn==='list'?call({a:'list'}):fn==='save'?call({a:'save',don:a}):fn==='patch'?call({a:'patch',id:a,sua:b}):call({a:'del',id:a})}
 /* ---------- Thông báo Telegram cho từng bộ phận ---------- */
 // Token bot và mã nhóm KHÔNG để trong mã nguồn: mỗi máy mở 1 lần link cài đặt riêng (…trien-khai.html#tg=…) để lưu vào máy.
-let TG={token:'',nhom:{}};
+let TG={token:'',nhom:{}},SV=false,MA=''; // SV: cầu nối Google tự gửi Telegram (mọi máy dùng được)
+const cauNoi=b=>fetch(API,{method:'POST',body:JSON.stringify(Object.assign({ma:MA},b))}).then(r=>r.json()).then(j=>{if(j.loi)throw new Error(j.loi);return j});
 try{if(/^#tg=/.test(location.hash)){const c=JSON.parse(decodeURIComponent(location.hash.slice(4)));if(c&&c.token){localStorage.setItem('tk-tg',JSON.stringify(c));history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>toast('Đã bật thông báo Telegram trên máy này'),500)}}}catch(e){}
 try{TG=JSON.parse(localStorage.getItem('tk-tg')||'null')||TG;TG.nhom=TG.nhom||{}}catch(e){}
+const TGST=TG.token?'🔔 Telegram: đã bật trên máy này':'🔕 Telegram: chưa bật trên máy này (tin báo sẽ nhờ máy đã bật gửi giúp)';
 try{document.getElementById('tgst').textContent=TG.token?'🔔 Telegram: đã bật trên máy này':'🔕 Telegram: chưa bật trên máy này (tin báo sẽ nhờ máy đã bật gửi giúp)'}catch(e){}
 const WEB='https://tanglinhdan578-debug.github.io/bao-gia-cuoc/trien-khai.html';
-function tg(nhom,text){const c=TG.nhom[nhom];if(!c||!TG.token)return;
+function tg(nhom,text){if(SV){cauNoi({a:'tg',ms:[{n:nhom,t:text}]}).catch(()=>{});return}
+  const c=TG.nhom[nhom];if(!c||!TG.token)return;
   try{fetch('https://api.telegram.org/bot'+TG.token+'/sendMessage',{method:'POST',body:new URLSearchParams({chat_id:c,text:text+'\n👉 '+WEB,parse_mode:'HTML',disable_web_page_preview:'true'})}).catch(()=>{})}catch(e){}}
 const h=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const dongHang=(o,its)=>its.map(i=>`${itNoi(o,i)==='xuong'?'🟧 [XƯỞNG'+(itXuong(o,i)?' '+h(xw(itXuong(o,i))):'')+'] ':'• '}${h(i.ten)} ${h(i.qc)} — ${h(slTxt(i))}`).join('\n');
@@ -265,11 +268,11 @@ function bao(loai,id){const o=find(id);if(!o)return;const ms=[],tg=(n,t)=>ms.pus
     tg('sale',`${loai==='giao'?'🚛 <b>HÀNG ĐANG GIAO</b>'+(soAnhXe(o)?` (đã gửi ${soAnhXe(o)} ảnh hàng trên xe)`:''):loai==='xong'?'✅ <b>ĐÃ GIAO XONG TỚI KHÁCH – CHỜ THU TIỀN</b>'+((o.anh||[]).length?` (${o.anh.length} ảnh trong nhóm)`:''):loai==='thu'?'💰 <b>ĐÃ THU ĐỦ TIỀN – HOÀN TẤT ĐƠN</b>':'💰 <b>CẬP NHẬT CƯỚC THỰC TẾ</b>'}\n${dau}${loai==='giao'?`\nGiao: ${h(o.dc)}${dongDinhVi(o)}`:''}\n${dongXe(o)}\nCước sale báo: ${h(cuocTxt(o))}${coTT(o)?`\nCước thực tế: ${h(money(X.cuocTT))}\nChênh lệch (sale báo − thực tế): <b>${h((chenh(o)>0?'+':'')+chenh(o).toLocaleString('vi-VN'))} đ</b>`:''}${loai==='xong'?`\n👉 Sale ${h(o.sale||'')} thu đủ tiền thì vào web bấm "💰 Đã thu đủ tiền của khách"`:loai==='thu'?`\nNgười xác nhận: ${h((o.thu&&o.thu.by)||'')}`:''}`)}
   guiBao(id,ms)}
 /* Máy chưa bật Telegram (hoặc thiếu nhóm): lưu tin chờ vào đơn, máy khác đã bật Telegram sẽ tự gửi giúp */
-const coNhom=n=>!!(TG.token&&TG.nhom[n]);
+const coNhom=n=>SV||!!(TG.token&&TG.nhom[n]);
 function guiBao(id,ms){const gui=ms.filter(m=>coNhom(m.n)),cho=ms.filter(m=>!coNhom(m.n));gui.forEach(m=>tg(m.n,m.t));
   if(cho.length){const o=find(id)||{};api('patch',id,{tgCho:(o.tgCho||[]).concat(cho)}).catch(()=>{})}}
 let dangGuiCho=false;
-async function guiCho(){if(dangGuiCho||!TG.token)return;dangGuiCho=true;
+async function guiCho(){if(dangGuiCho||!TG.token&&!SV)return;dangGuiCho=true;
   try{for(const o of orders.slice()){const L=o.tgCho||[];if(!L.length)continue;const gui=L.filter(m=>coNhom(m.n));if(!gui.length)continue;
     await api('patch',o.id,{tgCho:L.filter(m=>!coNhom(m.n))});
     gui.forEach(m=>tg(m.n,m.t+(Date.now()-m.at>120000?`\n⏰ Báo trễ – việc làm lúc ${h(dt(m.at))} trên máy chưa bật Telegram`:'')))}}
@@ -321,7 +324,7 @@ function sha256(t){var K=[],H=[],i,j,p=2;function f(x){return(x-Math.floor(x))*4
     for(i=0;i<8;i++)H[i]=H[i]+a[i]|0}
   return H.map(function(x){return('00000000'+(x>>>0).toString(16)).slice(-8)}).join('')}
 function bam(ma){return sha256('tk-thachphat:'+ma).slice(0,24)}
-function dangNhap(ma,luu){const u=NGUOI[bam(String(ma).replace(/\D/g,''))];if(!u)return false;USER={ten:u[0],q:u[1]};
+function dangNhap(ma,luu){const u=NGUOI[bam(String(ma).replace(/\D/g,''))];if(!u)return false;MA=String(ma).replace(/\D/g,'');USER={ten:u[0],q:u[1]};
   $('#me').value=USER.ten;$('#meTen').textContent=USER.ten;try{if(luu)localStorage.setItem('tk-ma',ma)}catch(e){}
   [].forEach.call(document.querySelectorAll('nav a'),a=>a.hidden=!duocXem(a.dataset.v));
   if(USER.q==='sale'&&SALES.includes(USER.ten)&&!saleVal())setSale(USER.ten);
@@ -513,7 +516,8 @@ function noiText(o){return o.duyet?[...new Set((o.items||[]).map(it=>noiItem(o,i
 const duocThu=o=>toanQuyen()||(!!USER&&USER.q==='sale'&&o.sale===USER.ten);
 const ngayChoThu=o=>o.xe&&o.xe.giaoAt?Math.floor((Date.now()-o.xe.giaoAt)/864e5):0;
 let dangNhac=false;
-async function nhacThu(){if(dangNhac||!coNhom('sale'))return;const d0=new Date();d0.setHours(0,0,0,0);const homNay=d0.getTime(),qua=o=>o.status===THU&&o.xe&&o.xe.giaoAt&&o.xe.giaoAt<homNay&&(!o.nhacThu||o.nhacThu<homNay); // giao từ hôm trước, hôm nay chưa nhắc: lần mở web đầu tiên trong ngày sẽ nhắc
+async function nhacThu(){if(dangNhac||SV||!coNhom('sale'))return; // SV: Google tự nhắc đúng giờ mỗi sáng
+ const d0=new Date();d0.setHours(0,0,0,0);const homNay=d0.getTime(),qua=o=>o.status===THU&&o.xe&&o.xe.giaoAt&&o.xe.giaoAt<homNay&&(!o.nhacThu||o.nhacThu<homNay); // giao từ hôm trước, hôm nay chưa nhắc: lần mở web đầu tiên trong ngày sẽ nhắc
   if(!orders.some(qua))return;dangNhac=true;
   try{await api('list');const L=orders.filter(qua);if(!L.length)return;const now=Date.now();
     for(const o of L)await api('patch',o.id,{nhacThu:now});
@@ -674,14 +678,17 @@ $('#list').addEventListener('change',e=>{if(/^noi\d+$/.test(e.target.name)){setN
 $('#list').addEventListener('input',e=>{if(/^xuong\d+$/.test(e.target.name))veNgay(e.target.form);if('tien' in e.target.dataset){const d=e.target.value.replace(/\D/g,'');e.target.value=d?Number(d).toLocaleString('vi-VN'):''}});
 /* ---------- Ảnh hàng đã giao: gửi vào nhóm Telegram (nếu máy đã cài) hoặc lên Google Drive qua cầu nối ---------- */
 const nhomAnh=()=>TG.nhom.sale||TG.nhom.xe||TG.nhom.tp||TG.nhom.kho||'';
-const tgAnh=()=>!!(TG.token&&nhomAnh());
+const tgAnh=()=>SV||!!(TG.token&&nhomAnh());
 const tgFile={};
-function hienAnhTg(el){if(!TG.token)return;[].forEach.call(el.querySelectorAll('a[data-tg]'),a=>{const f=a.dataset.tg,dat=u=>{a.href=u;a.firstChild.src=u};
-  if(tgFile[f])return dat(tgFile[f]);
+function hienAnhTg(el){if(!TG.token&&!SV)return;[].forEach.call(el.querySelectorAll('a[data-tg]'),a=>{const f=a.dataset.tg,dat=u=>{a.href=u;a.firstChild.src=u};
+  if(tgFile[f])return SV&&a.removeAttribute('target'),dat(tgFile[f]);
+  if(SV){a.removeAttribute('target');const ch=tgFile[f+'?']||(tgFile[f+'?']=cauNoi({a:'xemAnh',f:f}).then(j=>tgFile[f]=URL.createObjectURL(b64Blob(j.data))));ch.then(dat).catch(()=>{delete tgFile[f+'?']});return}
   fetch('https://api.telegram.org/bot'+TG.token+'/getFile',{method:'POST',body:new URLSearchParams({file_id:f})}).then(r=>r.json()).then(j=>{if(j.ok){tgFile[f]='https://api.telegram.org/file/bot'+TG.token+'/'+j.result.file_path;dat(tgFile[f])}}).catch(()=>{})})}
 function b64Blob(b){const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:'image/jpeg'})}
 async function guiTg(o,data,i,n,tr){const fd=new FormData(),k=/^anhXe\d+$/.test(tr)?+tr.slice(5):-1,x=k>=0&&nhieuXe(o)?o.xes[k]:(dsXe(o)[0]||{diem:diemDs(o)});
-  fd.append('chat_id',/^anhXe/.test(tr)?(TG.nhom[nhomXe(x)]||nhomAnh()):nhomAnh());fd.append('caption',`📷 ${/^anhXe/.test(tr)?'Ảnh hàng trên xe '+(x.bs||'')+' (bốc '+(x.diem||[]).map(diemTen).join(' + ')+')':'Ảnh hàng đã giao'} – ${o.id} – ${o.kh||''}${n>1?` (${i+1}/${n})`:''}`);fd.append('photo',b64Blob(data),o.id+'.jpg');
+  const cap=`📷 ${/^anhXe/.test(tr)?'Ảnh hàng trên xe '+(x.bs||'')+' (bốc '+(x.diem||[]).map(diemTen).join(' + ')+')':'Ảnh hàng đã giao'} – ${o.id} – ${o.kh||''}${n>1?` (${i+1}/${n})`:''}`;
+  if(SV)return (await cauNoi({a:'anh',id:o.id,data,mime:'image/jpeg',ten:`${o.id}-${Date.now()}-${i+1}.jpg`,nhom:/^anhXe/.test(tr)?nhomXe(x):'sale',caption:cap})).anh;
+  fd.append('chat_id',/^anhXe/.test(tr)?(TG.nhom[nhomXe(x)]||nhomAnh()):nhomAnh());fd.append('caption',cap);fd.append('photo',b64Blob(data),o.id+'.jpg');
   const j=await fetch('https://api.telegram.org/bot'+TG.token+'/sendPhoto',{method:'POST',body:fd}).then(r=>r.json());
   if(!j.ok)throw new Error('Telegram: '+(j.description||'không gửi được'));const ph=j.result.photo;return 'tg:'+ph[ph.length-1].file_id}
 function nen(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();

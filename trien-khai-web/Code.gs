@@ -1,53 +1,56 @@
-// CẦU NỐI: trang web Triển khai đơn hàng <-> Google Sheet (chỉ để lưu trữ)
+// CẦU NỐI: trang web Triển khai đơn hàng <-> Google Sheet (lưu trữ) + Telegram (thông báo)
 // Mỗi tháng tự tạo 1 file Google Sheet mới (copy từ file MẪU), link các tháng ghi ở trang "Các tháng" của file MẪU.
-// Ảnh hàng đã giao lưu trong thư mục "Ảnh giao hàng" (cùng thư mục với file MẪU).
+// Thông báo Telegram và ảnh do cầu nối này gửi: nhân viên chỉ cần link web + mã 4 số, không phải cài từng máy.
+// Mỗi ngày khoảng NHAC_GIO giờ: tự nhắc nhóm Sale các đơn đã giao từ hôm trước mà chưa thu đủ tiền.
+// CÀI LẦN ĐẦU: chọn hàm caiDat ở thanh trên → bấm Chạy → cho phép quyền. Sau đó Triển khai → Tác vụ triển khai mới.
+
 var MAU_ID = 'DIEN_ID_GOOGLE_SHEET';
-var JSON_COT = 'Dữ liệu web (đừng sửa)';
-var COT_MOI = ['Cước thực tế (đ)', 'Chênh lệch cước (đ)', 'Ảnh hàng đã giao'];
+var TG_TOKEN = 'DIEN_TOKEN_BOT';
+var TG_NHOM = { tp: '', kho: '', xe: '', sale: '' };
+var NHAC_GIO = 8;
+
+var WEB = 'https://tanglinhdan578-debug.github.io/bao-gia-cuoc/trien-khai.html';
+var TZ = 'Asia/Ho_Chi_Minh';
+// Mã truy cập (đã băm, giống trang web) – chỉ người có mã mới gửi được tin/ảnh qua cầu nối
+var MA = ['81e5d2bf35fb9eeaad1a048c', 'c9b605a77a776d9fcaa3d958', '5b80b3c6c0923a780d2ada6f', '2723c7acc7993d34d5767971',
+  'd7ddebfa0e57f14756b1456c', '631a0b749b8321d1dedb44b9', 'ed35b91e34c6a07739b620eb'];
+var ST = { duyet: 'Chờ duyệt', soan: 'Chờ soạn hàng', xe: 'Chờ điều xe', xong: 'Đã xong' };
 
 function doGet(e) { return out_(run_(e.parameter)); }
 function doPost(e) { return out_(run_(JSON.parse(e.postData.contents))); }
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 function run_(p) {
-  if (p.a === 'anh') return {anh: luuAnh_(p)};
+  if (p.a === 'tg' || p.a === 'anh' || p.a === 'xemAnh') {
+    if (!dungMa_(p.ma)) return { loi: 'Sai mã truy cập – đăng nhập lại trên web' };
+    if (p.a === 'tg') return { ok: (p.ms || []).map(function (m) { return tgGui_(m.n, m.t + '\n👉 ' + WEB); }) };
+    if (p.a === 'anh') return { anh: anh_(p) };
+    return xemAnh_(p.f);
+  }
   var lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
     if (p.a === 'save') ghi_(file_(thang_(p.don.id), true), p.don);
     if (p.a === 'patch' || p.a === 'del') {
-      var ss = file_(thang_(p.id), false), sh = ss && bang_(ss);
+      var ss = file_(thang_(p.id), false), sh = ss && ss.getSheetByName('Đơn hàng');
       var r = sh ? dong_(sh, p.id) : -1;
-      if (r < 0) return {loi: 'Không tìm thấy đơn ' + p.id};
+      if (r < 0) return { loi: 'Không tìm thấy đơn ' + p.id };
       if (p.a === 'del') sh.deleteRow(r);
       else {
-        var o = JSON.parse(sh.getRange(r, cotJson_(sh)).getValue());
+        var o = JSON.parse(sh.getRange(r, 25).getValue());
         for (var k in p.sua) o[k] = p.sua[k];
         ghi_(ss, o);
       }
     }
     // Trang web hiện đơn của tháng này và tháng trước
     var now = homNay_(), ds = [];
-    [truoc_(now), now].forEach(function (k) { var f = file_(k, false); if (f) ds = ds.concat(ds_(bang_(f))); });
-    return {ds: ds, v: 3};
+    [truoc_(now), now].forEach(function (k) { var f = file_(k, false); if (f) ds = ds.concat(ds_(f.getSheetByName('Đơn hàng'))); });
+    return { ds: ds, v: 3, tg: coTG_() ? 1 : 0 };
   } finally { lock.releaseLock(); }
 }
 
-function homNay_() { return Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyy-MM'); }
+function homNay_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM'); }
 function thang_(id) { var m = String(id).match(/^DH(\d\d)(\d\d)/); return m ? '20' + m[1] + '-' + m[2] : homNay_(); }
 function truoc_(k) { var y = +k.slice(0, 4), m = +k.slice(5) - 1; if (m < 1) { m = 12; y--; } return y + '-' + (m < 10 ? '0' : '') + m; }
-
-// Trang "Đơn hàng"; tự thêm 3 cột mới (cước thực tế, chênh lệch, ảnh) nếu file còn mẫu cũ
-function bang_(ss) {
-  var sh = ss.getSheetByName('Đơn hàng');
-  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
-  if (head.indexOf(COT_MOI[0]) < 0) {
-    var nk = head.indexOf(JSON_COT); // cột Nhật ký đứng ngay trước cột JSON
-    sh.insertColumnsBefore(nk, 3);
-    sh.getRange(1, nk, 1, 3).setValues([COT_MOI]);
-  }
-  return sh;
-}
-function cotJson_(sh) { return sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].indexOf(JSON_COT) + 1; }
 
 function file_(k, tao) {
   var props = PropertiesService.getScriptProperties(), id = props.getProperty('f_' + k);
@@ -58,8 +61,8 @@ function file_(k, tao) {
   var f = cha.hasNext() ? mau.makeCopy(ten, cha.next()) : mau.makeCopy(ten);
   var ss = SpreadsheetApp.openById(f.getId());
   var t = ss.getSheetByName('Các tháng'); if (t) ss.deleteSheet(t);
-  var sh = bang_(ss);
-  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
+  var sh = ss.getSheetByName('Đơn hàng');
+  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 25).clearContent();
   props.setProperty('f_' + k, f.getId());
   var m = SpreadsheetApp.openById(MAU_ID), ds = m.getSheetByName('Các tháng') || m.insertSheet('Các tháng', 0);
   if (ds.getLastRow() === 0) ds.appendRow(['Tháng', 'Link file lưu trữ']);
@@ -69,7 +72,7 @@ function file_(k, tao) {
 
 function ds_(sh) {
   var n = sh.getLastRow() - 1; if (n < 1) return [];
-  return sh.getRange(2, cotJson_(sh), n, 1).getValues().map(function (r) { try { return JSON.parse(r[0]); } catch (e) { return null; } })
+  return sh.getRange(2, 25, n, 1).getValues().map(function (r) { try { return JSON.parse(r[0]); } catch (e) { return null; } })
     .filter(function (o) { return o; });
 }
 function dong_(sh, id) {
@@ -77,25 +80,63 @@ function dong_(sh, id) {
   var ids = sh.getRange(2, 1, n, 1).getValues().map(function (r) { return String(r[0]); });
   var i = ids.indexOf(String(id)); return i < 0 ? -1 : i + 2;
 }
+function gio_(t) { return t ? Utilities.formatDate(new Date(t), TZ, 'HH:mm dd/MM') : ''; }
+function ngay_(v) { var m = String(v || '').match(/^(\d{4})-(\d\d)-(\d\d)$/); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : v; }
 
-// Trang web soạn sẵn nội dung các cột trong o._cot; cột cuối là dữ liệu JSON
+// 24 cột A–X để đọc + cột Y là dữ liệu JSON của web (các cột sau Y là công thức, không ghi đè)
 function ghi_(ss, o) {
-  var sh = bang_(ss), jc = cotJson_(sh), r = dong_(sh, o.id);
-  var cc = (o._cot || []).slice(); delete o._cot;
-  if (cc.length === 24) cc.splice(23, 0, '', '', ''); // trang web bản cũ
-  [2, 18].forEach(function (i) { var m = String(cc[i]).match(/^(\d{4})-(\d\d)-(\d\d)$/); if (m) cc[i] = new Date(+m[1], +m[2] - 1, +m[3]); });
-  if (r < 0) r = Math.max(sh.getLastRow(), 1) + 1;
-  if (cc.length) {
-    while (cc.length < jc - 1) cc.push('');
-    sh.getRange(r, 1, 1, jc).setValues([cc.slice(0, jc - 1).concat([JSON.stringify(o)])]);
+  var sh = ss.getSheetByName('Đơn hàng'), cc = o._cot, row;
+  delete o._cot;
+  if (cc && cc.length >= 27) { // trang web soạn sẵn nội dung các cột
+    row = cc.slice(0, 23).concat([cc[26]]);
+    row[2] = ngay_(row[2]); row[18] = ngay_(row[18]);
   } else {
-    sh.getRange(r, 1).setValue(o.id);
-    sh.getRange(r, jc).setValue(JSON.stringify(o));
+    var it = o.items || [], d = o.duyet || {}, s = o.soan || {}, x = o.xe || {};
+    var col = function (f) { return it.map(f).join('\n'); };
+    var log = ['Sale ' + (o.sale || '') + ' tạo ' + gio_(o.createdAt)];
+    if (d.at) log.push('Duyệt ' + gio_(d.at) + (d.by ? ' - ' + d.by : ''));
+    if (s.at) log.push('Soạn xong ' + gio_(s.at) + (s.by ? ' - ' + s.by : ''));
+    if (x.at) log.push('Điều xe ' + gio_(x.at) + (x.by ? ' - ' + x.by : ''));
+    row = [o.id, ST[o.status] || o.status, new Date(o.createdAt), o.sale || '', o.kh || '', String(o.sdt || ''),
+      col(function (i) { return i.ten; }), col(function (i) { return i.qc; }),
+      it.length === 1 ? it[0].m2 : col(function (i) { return i.m2; }),
+      col(function (i) { return i.pm || ''; }),
+      it.reduce(function (a, i) { return a + (+i.vien || 0); }, 0),
+      o.dc || '', o.map || '', o.cuoc || '', o.tan || '', o.gc || '',
+      d.noi ? (d.noi === 'kho' ? 'Kho' : 'Xưởng') : '', d.xuong || '', ngay_(d.han),
+      d.noi ? (d.noi === 'kho' ? 'Kho xác nhận' : 'Trưởng phòng xác nhận') : '', !!s.at, x.bs || '',
+      [x.tx, x.sdt].filter(function (v) { return v; }).join(' - '), log.join('\n')];
   }
+  row.push(JSON.stringify(o));
+  var r = dong_(sh, o.id);
+  if (r < 0) r = Math.max(sh.getLastRow(), 1) + 1;
+  sh.getRange(r, 1, 1, 25).setValues([row]);
 }
 
-// Lưu 1 ảnh (base64) vào thư mục "Ảnh giao hàng", ai có link đều xem được
-function luuAnh_(p) {
+/* ---------- Telegram ---------- */
+function coTG_() { return /^\d+:/.test(TG_TOKEN); }
+function dungMa_(ma) {
+  var b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'tk-thachphat:' + String(ma || '').replace(/\D/g, ''), Utilities.Charset.UTF_8);
+  var hex = b.map(function (x) { return ('0' + (x & 255).toString(16)).slice(-2); }).join('');
+  return MA.indexOf(hex.slice(0, 24)) >= 0;
+}
+function tgApi_(m, payload) {
+  var r = UrlFetchApp.fetch('https://api.telegram.org/bot' + TG_TOKEN + '/' + m, { method: 'post', payload: payload, muteHttpExceptions: true });
+  return JSON.parse(r.getContentText());
+}
+function tgGui_(nhom, txt) {
+  var c = TG_NHOM[nhom]; if (!c || !coTG_()) return false;
+  return tgApi_('sendMessage', { chat_id: c, text: txt, parse_mode: 'HTML', disable_web_page_preview: 'true' }).ok;
+}
+// Ảnh: gửi vào nhóm Telegram (trả về 'tg:<file_id>'), nếu chưa cài Telegram thì lưu Google Drive
+function anh_(p) {
+  var blob = Utilities.newBlob(Utilities.base64Decode(p.data), p.mime || 'image/jpeg', p.ten || (p.id + '.jpg'));
+  var c = TG_NHOM[p.nhom] || TG_NHOM.sale || TG_NHOM.xe || TG_NHOM.tp || TG_NHOM.kho;
+  if (coTG_() && c) {
+    var j = tgApi_('sendPhoto', { chat_id: c, caption: p.caption || '', photo: blob });
+    if (!j.ok) throw new Error('Telegram: ' + (j.description || 'không gửi được ảnh'));
+    var ph = j.result.photo; return 'tg:' + ph[ph.length - 1].file_id;
+  }
   var props = PropertiesService.getScriptProperties(), fid = props.getProperty('thu_muc_anh'), folder;
   if (fid) folder = DriveApp.getFolderById(fid);
   else {
@@ -103,7 +144,60 @@ function luuAnh_(p) {
     folder = (cha.hasNext() ? cha.next() : DriveApp.getRootFolder()).createFolder('Ảnh giao hàng');
     props.setProperty('thu_muc_anh', folder.getId());
   }
-  var f = folder.createFile(Utilities.newBlob(Utilities.base64Decode(p.data), p.mime || 'image/jpeg', p.ten || (p.id + '.jpg')));
+  var f = folder.createFile(blob);
   f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return f.getId();
+}
+// Xem ảnh đã gửi trong nhóm (web không giữ token nên nhờ cầu nối lấy ảnh)
+function xemAnh_(f) {
+  var j = tgApi_('getFile', { file_id: f });
+  if (!j.ok) return { loi: j.description || 'Không lấy được ảnh' };
+  var r = UrlFetchApp.fetch('https://api.telegram.org/file/bot' + TG_TOKEN + '/' + j.result.file_path);
+  return { data: Utilities.base64Encode(r.getContent()), mime: 'image/jpeg' };
+}
+
+/* ---------- Nhắc thu tiền mỗi ngày ---------- */
+function caiDat() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'nhacThuTien') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('nhacThuTien').timeBased().everyDays(1).atHour(NHAC_GIO).nearMinute(0).inTimezone(TZ).create();
+  DriveApp.getFileById(MAU_ID); // để Google hỏi luôn quyền Drive
+  var kq = Object.keys(TG_NHOM).map(function (k) {
+    return k + ': ' + (tgGui_(k, '✅ Cầu nối Google đã sẵn sàng gửi thông báo cho nhóm này.' + (k === 'sale' ? '\n⏰ Nhắc thu tiền tự động khoảng ' + NHAC_GIO + ' giờ mỗi ngày.' : '')) ? 'OK' : 'LỖI');
+  });
+  Logger.log('Gửi thử: ' + kq.join(', '));
+}
+
+function nhacThuTien() {
+  var now = new Date(), homNay = Utilities.formatDate(now, TZ, 'yyyy-MM-dd'), L = [];
+  var lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    var k = homNay_();
+    [truoc_(k), k].forEach(function (t) {
+      var ss = file_(t, false), sh = ss && ss.getSheetByName('Đơn hàng'), n = sh ? sh.getLastRow() - 1 : 0;
+      if (n < 1) return;
+      var rg = sh.getRange(2, 25, n, 1), v = rg.getValues(), doi = false;
+      v.forEach(function (r) {
+        var o; try { o = JSON.parse(r[0]); } catch (e) { return; }
+        if (!o || o.status !== 'Chờ thu tiền' || !o.xe || !o.xe.giaoAt) return;
+        if (Utilities.formatDate(new Date(o.xe.giaoAt), TZ, 'yyyy-MM-dd') >= homNay) return; // giao hôm nay: mai mới nhắc
+        if (o.nhacThu && now.getTime() - o.nhacThu < 20 * 3600000) return; // vừa nhắc rồi
+        o.nhacThu = now.getTime(); r[0] = JSON.stringify(o); doi = true; L.push(o);
+      });
+      if (doi) rg.setValues(v);
+    });
+  } finally { lock.releaseLock(); }
+  if (!L.length) return;
+  var e = function (s) { return String(s == null ? '' : s).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); };
+  var g = {}, ten = [];
+  L.forEach(function (o) { var s = o.sale || '?'; if (!g[s]) { g[s] = []; ten.push(s); } g[s].push(o); });
+  tgGui_('sale', '⏰ <b>NHẮC THU TIỀN</b> – ' + L.length + ' đơn đã giao quá 1 ngày, chưa xác nhận thu đủ tiền\n' +
+    ten.map(function (s) {
+      return '👤 <b>' + e(s) + '</b>:\n' + g[s].map(function (o) {
+        return '• ' + e(o.id) + ' – ' + e(o.kh) + ' ' + e(o.sdt) + ' · giao ' + gio_(o.xe.giaoAt) +
+          ' (' + Math.floor((now.getTime() - o.xe.giaoAt) / 864e5) + ' ngày)';
+      }).join('\n');
+    }).join('\n') +
+    '\nThu xong thì vào web, tab "7. Thu tiền", bấm "💰 Đã thu đủ tiền của khách".\n👉 ' + WEB);
 }
