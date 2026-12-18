@@ -122,7 +122,7 @@ function nhacGui_(txt) {
 </script>
 <script>
 var $=function(s){return document.querySelector(s)};
-document.addEventListener('change',function(e){if(/^n-/.test(e.target.id))kiemTra()});
+document.addEventListener('change',function(e){if(/^n-/.test(e.target.id)){kiemTra();try{localStorage.setItem('tk-tg-chon',JSON.stringify(nhom()))}catch(x){}}});
 var BOT='bot';var BP={tp:'Trưởng phòng',kho:'Kho',xe:'Điều xe',sale:'Sale'};
 function esc(v){return String(v==null?'':v).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function token(){var v=$('#tk').value.replace(/\s+/g,''),m=v.match(/\d{6,}:[A-Za-z0-9_-]{30,}/);return m?m[0]:v}
@@ -143,8 +143,10 @@ $('#tim').onclick=function(){
       kq.innerHTML='<p class="mute">Bot: <b>@'+esc(me.result.username)+'</b> ✓ — tìm thấy '+nh.length+' nhóm.</p>';
       var opt='<option value="">— Không gửi —</option>'+nh.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.title||c.id)+'</option>'}).join('');
       Object.keys(BP).forEach(function(k){var s=$('#n-'+k);s.innerHTML=opt;
-        nh.forEach(function(c){var t=(c.title||'').toLowerCase();if((k==='tp'&&/trưởng|truong|tp/.test(t))||(k==='kho'&&/kho/.test(t))||(k==='xe'&&/xe/.test(t))||(k==='sale'&&/sale/.test(t)))s.value=String(c.id)})});
+        nh.forEach(function(c){var t=(c.title||'').toLowerCase();if((k==='tp'&&/trưởng|truong|tp|triển khai|trien khai/.test(t))||(k==='kho'&&/kho/.test(t))||(k==='xe'&&/xe/.test(t))||(k==='sale'&&/sale|đã giao|da giao/.test(t)))s.value=String(c.id)})});
       if(nh.length===1)Object.keys(BP).forEach(function(k){$('#n-'+k).value=String(nh[0].id)}); // chỉ 1 nhóm chung: mọi thông báo vào nhóm đó
+      var cu={};try{cu=JSON.parse(localStorage.getItem('tk-tg-chon')||'null')||(JSON.parse(localStorage.getItem('tk-tg')||'{}').nhom)||{}}catch(e){}
+      Object.keys(BP).forEach(function(k){if(cu[k]&&ds[cu[k]])$('#n-'+k).value=String(cu[k])}); // giữ nhóm đã chọn lần trước
       $('#chon').hidden=false;$('#nhac').hidden=false;kiemTra();
     });
   }).catch(function(e){kq.innerHTML='<p class="err">'+esc(e.message||e)+'</p>'});
