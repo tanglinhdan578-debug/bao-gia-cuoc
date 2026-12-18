@@ -48,7 +48,78 @@ button.sub{background:#e7f4ec;color:#06703f}
     <button id="chep">Sao chép link</button> <span id="st-chep"></span>
   </div>
 </div>
+<div class="box" id="nhac" hidden>
+  <b>Nhắc thu tiền đúng giờ (tùy chọn)</b>
+  <p class="mute">Tạo đoạn mã để Google tự gửi nhắc thu tiền vào nhóm Sale mỗi ngày, kể cả khi không ai mở web.</p>
+  <label for="gio">Giờ nhắc mỗi ngày</label><select id="gio"></select>
+  <button id="taoma">Tạo mã nhắc thu tiền</button> <span id="st-ma"></span>
+  <div id="ma" hidden>
+    <label for="gs">Mã cho Google (giữ kín – có token của bot)</label>
+    <textarea id="gs" rows="6" readonly></textarea>
+    <button id="chepma">Sao chép mã</button> <span id="st-chepma"></span>
+  </div>
+</div>
 </main>
+<script type="text/plain" id="mau-nhac">// NHẮC THU TIỀN ĐÚNG GIỜ (thêm vào dự án Apps Script "cầu nối", file riêng tên NhacThu)
+// Mỗi ngày vào giờ đã chọn: gửi vào nhóm Sale danh sách đơn đã giao từ hôm trước mà chưa xác nhận thu đủ tiền.
+// Cài: chọn hàm caiNhac ở thanh trên → bấm Chạy → cho phép quyền. Không cần Triển khai lại.
+var NHAC_TOKEN = '__TOKEN__';
+var NHAC_NHOM = '__NHOM__';
+var NHAC_GIO = __GIO__;
+
+function caiNhac() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'nhacThuTien') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('nhacThuTien').timeBased().everyDays(1).atHour(NHAC_GIO).nearMinute(0).inTimezone('Asia/Ho_Chi_Minh').create();
+  nhacGui_('✅ Đã cài nhắc thu tiền tự động: khoảng ' + NHAC_GIO + ' giờ mỗi ngày.');
+}
+
+function nhacThuTien() {
+  var TZ = 'Asia/Ho_Chi_Minh', now = new Date(), homNay = Utilities.formatDate(now, TZ, 'yyyy-MM-dd');
+  var k = Utilities.formatDate(now, TZ, 'yyyy-MM'), y = +k.slice(0, 4), m = +k.slice(5) - 1;
+  if (m < 1) { m = 12; y--; }
+  var thang = [y + '-' + (m < 10 ? '0' : '') + m, k], props = PropertiesService.getScriptProperties();
+  var lock = LockService.getScriptLock(); lock.waitLock(25000);
+  var L = [];
+  try {
+    thang.forEach(function (t) {
+      var id = props.getProperty('f_' + t); if (!id) return;
+      var sh = SpreadsheetApp.openById(id).getSheetByName('Đơn hàng'), n = sh ? sh.getLastRow() - 1 : 0;
+      if (n < 1) return;
+      var rg = sh.getRange(2, 25, n, 1), v = rg.getValues(), doi = false;
+      v.forEach(function (r) {
+        var o; try { o = JSON.parse(r[0]); } catch (e) { return; }
+        if (!o || o.status !== 'Chờ thu tiền' || !o.xe || !o.xe.giaoAt) return;
+        if (Utilities.formatDate(new Date(o.xe.giaoAt), TZ, 'yyyy-MM-dd') >= homNay) return; // giao hôm nay: mai mới nhắc
+        if (o.nhacThu && now.getTime() - o.nhacThu < 20 * 3600000) return; // vừa nhắc rồi
+        o.nhacThu = now.getTime(); r[0] = JSON.stringify(o); doi = true; L.push(o);
+      });
+      if (doi) rg.setValues(v);
+    });
+  } finally { lock.releaseLock(); }
+  if (!L.length) return;
+  var e = function (s) { return String(s == null ? '' : s).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); };
+  var g = {}, ten = [];
+  L.forEach(function (o) { var s = o.sale || '?'; if (!g[s]) { g[s] = []; ten.push(s); } g[s].push(o); });
+  var txt = '⏰ <b>NHẮC THU TIỀN</b> – ' + L.length + ' đơn đã giao quá 1 ngày, chưa xác nhận thu đủ tiền\n' +
+    ten.map(function (s) {
+      return '👤 <b>' + e(s) + '</b>:\n' + g[s].map(function (o) {
+        var ngay = Math.floor((now.getTime() - o.xe.giaoAt) / 864e5);
+        return '• ' + e(o.id) + ' – ' + e(o.kh) + ' ' + e(o.sdt) + ' · giao ' + Utilities.formatDate(new Date(o.xe.giaoAt), TZ, 'HH:mm dd/MM') + ' (' + ngay + ' ngày)';
+      }).join('\n');
+    }).join('\n') +
+    '\nThu xong thì vào web, tab "7. Thu tiền", bấm "💰 Đã thu đủ tiền của khách".';
+  nhacGui_(txt);
+}
+
+function nhacGui_(txt) {
+  var r = UrlFetchApp.fetch('https://api.telegram.org/bot' + NHAC_TOKEN + '/sendMessage', {
+    method: 'post', muteHttpExceptions: true,
+    payload: { chat_id: NHAC_NHOM, text: txt, parse_mode: 'HTML', disable_web_page_preview: 'true' }
+  });
+  var j = JSON.parse(r.getContentText());
+  if (!j.ok) throw new Error('Telegram báo lỗi: ' + (j.description || r.getResponseCode()));
+}
+</script>
 <script>
 var $=function(s){return document.querySelector(s)};
 document.addEventListener('change',function(e){if(/^n-/.test(e.target.id))kiemTra()});
@@ -74,7 +145,7 @@ $('#tim').onclick=function(){
       Object.keys(BP).forEach(function(k){var s=$('#n-'+k);s.innerHTML=opt;
         nh.forEach(function(c){var t=(c.title||'').toLowerCase();if((k==='tp'&&/trưởng|truong|tp/.test(t))||(k==='kho'&&/kho/.test(t))||(k==='xe'&&/xe/.test(t))||(k==='sale'&&/sale/.test(t)))s.value=String(c.id)})});
       if(nh.length===1)Object.keys(BP).forEach(function(k){$('#n-'+k).value=String(nh[0].id)}); // chỉ 1 nhóm chung: mọi thông báo vào nhóm đó
-      $('#chon').hidden=false;kiemTra();
+      $('#chon').hidden=false;$('#nhac').hidden=false;kiemTra();
     });
   }).catch(function(e){kq.innerHTML='<p class="err">'+esc(e.message||e)+'</p>'});
 };
@@ -86,6 +157,14 @@ $('#tao').onclick=function(){var n=nhom();if(!Object.keys(n).length)return alert
   $('#lk').value=u;$('#link').hidden=false;};
 $('#chep').onclick=function(){var t=$('#lk');t.select();t.setSelectionRange(0,99999);var ok=false;try{ok=document.execCommand('copy')}catch(e){}
   if(navigator.clipboard)navigator.clipboard.writeText(t.value).then(function(){$('#st-chep').textContent='Đã sao chép ✓'},function(){$('#st-chep').textContent=ok?'Đã sao chép ✓':'Bấm giữ vào ô để sao chép'});else $('#st-chep').textContent=ok?'Đã sao chép ✓':'Bấm giữ vào ô để sao chép'};
+function chep(t,st){t.select();t.setSelectionRange(0,999999);var ok=false;try{ok=document.execCommand('copy')}catch(e){}
+  if(navigator.clipboard)navigator.clipboard.writeText(t.value).then(function(){st.textContent='Đã sao chép ✓'},function(){st.textContent=ok?'Đã sao chép ✓':'Bấm giữ vào ô để sao chép'});else st.textContent=ok?'Đã sao chép ✓':'Bấm giữ vào ô để sao chép'}
+(function(){var h='';for(var i=5;i<=20;i++)h+='<option value="'+i+'"'+(i===8?' selected':'')+'>'+i+' giờ sáng'.replace(' sáng',i>=12?(i>=18?' tối':' chiều'):' sáng')+'</option>';$('#gio').innerHTML=h})();
+$('#taoma').onclick=function(){var n=nhom();if(!n.sale){$('#st-ma').innerHTML='<span class="err">Chọn nhóm Sale ở trên trước.</span>';return}
+  $('#st-ma').textContent='';
+  $('#gs').value=$('#mau-nhac').textContent.replace(/^\s+/,'').replace('__TOKEN__',token()).replace('__NHOM__',n.sale).replace('__GIO__',$('#gio').value);
+  $('#ma').hidden=false};
+$('#chepma').onclick=function(){chep($('#gs'),$('#st-chepma'))};
 // Link có sẵn token (…trien-khai-telegram.html#tk=…): tự điền rồi tự tìm nhóm
 try{var m=(location.hash+'&'+location.search).match(/[#?&]tk=([^&#]+)/);if(m){$('#tk').value=decodeURIComponent(m[1]);history.replaceState(null,'',location.pathname);$('#tim').click()}}catch(e){}
 </script>

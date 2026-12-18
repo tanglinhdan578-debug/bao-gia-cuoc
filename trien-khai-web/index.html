@@ -513,7 +513,7 @@ function noiText(o){return o.duyet?[...new Set((o.items||[]).map(it=>noiItem(o,i
 const duocThu=o=>toanQuyen()||(!!USER&&USER.q==='sale'&&o.sale===USER.ten);
 const ngayChoThu=o=>o.xe&&o.xe.giaoAt?Math.floor((Date.now()-o.xe.giaoAt)/864e5):0;
 let dangNhac=false;
-async function nhacThu(){if(dangNhac||!coNhom('sale'))return;const DAY=864e5,qua=o=>o.status===THU&&o.xe&&o.xe.giaoAt&&Date.now()-o.xe.giaoAt>=DAY&&(!o.nhacThu||Date.now()-o.nhacThu>=DAY);
+async function nhacThu(){if(dangNhac||!coNhom('sale'))return;const H=36e5,qua=o=>o.status===THU&&o.xe&&o.xe.giaoAt&&Date.now()-o.xe.giaoAt>=32*H&&(!o.nhacThu||Date.now()-o.nhacThu>=26*H); // dự phòng: Google nhắc đúng giờ mỗi sáng, web chỉ nhắc nếu Google chưa nhắc
   if(!orders.some(qua))return;dangNhac=true;
   try{await api('list');const L=orders.filter(qua);if(!L.length)return;const now=Date.now();
     for(const o of L)await api('patch',o.id,{nhacThu:now});
