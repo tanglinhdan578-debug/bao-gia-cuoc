@@ -620,7 +620,7 @@ $('file').addEventListener('change',async e=>{
 const HASH={tk:'#ton-kho',td:'#tao-don'};
 function showTab(k){
   for(const [x,p,b] of [['bg','pBG','tabBG'],['tk','pTK','tabTK'],['td','pTD','tabTD']]){$(p).hidden=k!==x;$(b).setAttribute('aria-selected',k===x)}
-  if(k==='td'&&!$('tdf').src)$('tdf').src='tao-don.html';
+  if(k==='td'&&!$('tdf').src)$('tdf').src='tao-don.html?v='+Date.now();
   try{if(HASH[k]){if(location.hash!==HASH[k])location.hash=HASH[k].slice(1)}else if(location.hash)history.replaceState(null,'',location.pathname+location.search)}catch(_){}
   window.scrollTo(0,0)}
 window.addEventListener('hashchange',()=>showTab(location.hash==='#ton-kho'?'tk':location.hash==='#tao-don'?'td':'bg'));
