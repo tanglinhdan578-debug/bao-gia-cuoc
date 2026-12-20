@@ -28,6 +28,13 @@ textarea{min-height:64px;resize:vertical}
 input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 .item{border:1.5px solid var(--line);border-radius:11px;padding:12px;background:var(--bg);margin-bottom:10px;position:relative}
 .item .no{font-weight:800;font-size:14px;margin-bottom:6px}
+.sug{position:absolute;z-index:50;background:var(--bg);border:1.5px solid var(--ink);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.16);max-height:300px;overflow:auto;padding:4px}
+.sug button{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;font-size:15px;color:var(--ink);background:none;border:0;border-radius:7px;padding:9px 10px;min-height:44px;cursor:pointer}
+.sug button[aria-selected=true],.sug button:hover{background:var(--mint);color:var(--mintink)}
+.sug .m{font-size:13px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sug button[aria-selected=true] .m,.sug button:hover .m{color:inherit}
+.sug .het{opacity:.55}
+.sug .hd{font-size:12px;color:var(--mute);padding:4px 10px 2px}
 .item .rm{position:absolute;top:8px;right:8px;border:0;background:none;color:var(--mute);font-size:14px;cursor:pointer;padding:4px 8px}
 .item .g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .item .g .w2{grid-column:span 2}
@@ -311,9 +318,9 @@ function renderItems() {
     <div class="item" data-i="${i}">
       <div class="no">Dòng ${i + 1}</div>
       ${items.length > 1 ? `<button type="button" class="rm" data-rm="${i}" aria-label="Xóa dòng ${i + 1}">Xóa</button>` : ''}
-      <div class="f"><label>Tên hàng</label><input data-k="ten" value="${esc(it.ten)}" placeholder="VD: Đá ghép xanh đen"></div>
+      <div class="f"><label>Tên hàng</label><input data-k="ten" autocomplete="off" value="${esc(it.ten)}" placeholder="VD: Đá ghép xanh đen"></div>
       <div class="g">
-        <div class="w2"><label>Quy cách (W×L×H, cm)</label><input data-k="qc" value="${esc(it.qc)}" placeholder="10X50"></div>
+        <div class="w2"><label>Quy cách (W×L×H, cm)</label><input data-k="qc" autocomplete="off" value="${esc(it.qc)}" placeholder="10X50"></div>
         <div><label>Số viên</label><input data-k="vien" inputmode="numeric" value="${esc(it.vien)}"></div>
         <div><label>ĐVT</label><input data-k="dvt" value="${esc(it.dvt)}" list="dvts"></div>
         <div><label>Số lượng</label><input data-k="sl" inputmode="decimal" value="${esc(it.sl)}"></div>
@@ -472,6 +479,106 @@ $('items').addEventListener('click', e => {
   const r = e.target.dataset.rm; if (r === undefined) return;
   items.splice(+r, 1); renderItems(); renderSheet();
 });
+
+/* ---- Gợi ý nhanh tên hàng và quy cách từ tồn kho ---- */
+// STOCK: [{n: tên, c: mã, q: quy cách, u: ĐVT, a: tồn còn bán}] nhận từ trang báo giá (tab Tồn kho)
+let STOCK = [];
+const fold = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+const normQ = s => fold(s).replace(/(\d)\s*[x*×]\s*(?=\d)/g, '$1x').replace(/,/g, '.').trim();
+const fmtN = n => (Math.round(n * 100) / 100).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
+const stockTxt = r => r.a > 0 ? `còn ${fmtN(r.a)} ${r.u}` : 'hết hàng';
+function setStock(list) {
+  STOCK = (list || []).filter(r => r && r.n).map(r => ({ ...r, q: String(r.q || '').trim(), hay: normQ(r.n + ' ' + (r.c || '')), qn: normQ(r.q || '') }));
+}
+// Mỗi từ gõ vào phải khớp đầu một từ trong tên (hoặc mã); từ có số thì so với quy cách
+function score(r, toks, withQc) {
+  let sc = 0;
+  for (const t of toks) {
+    if (/\d/.test(t) && withQc) { if (r.qn.startsWith(t)) continue; if (r.qn.includes(t)) { sc += 1; continue; } }
+    const w = r.hay.split(/[\s:+()\-]+/);
+    if (w.some(x => x.startsWith(t))) { sc += w[0].startsWith(t) ? 0 : 1; continue; }
+    if (r.hay.includes(t)) { sc += 3; continue; }
+    return -1;
+  }
+  return sc;
+}
+function sugName(v) {
+  const q = normQ(v); if (!q) return [];
+  const toks = q.split(/\s+/).filter(Boolean), hasNum = toks.some(t => /\d/.test(t));
+  if (hasNum) { // gõ cả tên và quy cách, vd "ong 30x60": gợi ý thẳng từng quy cách
+    return STOCK.map(r => ({ r, sc: score(r, toks, true) })).filter(x => x.sc >= 0 && x.r.q)
+      .sort((a, b) => a.sc - b.sc || (b.r.a > 0) - (a.r.a > 0)).slice(0, 10)
+      .map(({ r }) => ({ t: r.n, s: r.q, m: stockTxt(r), het: !(r.a > 0), set: { ten: r.n, qc: r.q, dvt: r.u } }));
+  }
+  const g = new Map();
+  for (const r of STOCK) { const k = fold(r.n); if (!g.has(k)) g.set(k, { n: r.n, rows: [] }); g.get(k).rows.push(r); }
+  return [...g.values()].map(p => ({ p, sc: Math.min(...p.rows.map(r => score(r, toks, false)).map(x => x < 0 ? 99 : x)) }))
+    .filter(x => x.sc < 99).sort((a, b) => a.sc - b.sc || a.p.n.localeCompare(b.p.n, 'vi')).slice(0, 10)
+    .map(({ p }) => {
+      const ok = p.rows.filter(r => r.a > 0), units = [...new Set(p.rows.map(r => r.u).filter(Boolean))];
+      const one = p.rows.length === 1 ? p.rows[0] : null;
+      return {
+        t: p.n, s: one && one.q ? one.q : '', het: !ok.length,
+        m: one ? stockTxt(one) : `${ok.length}/${p.rows.length} quy cách còn`,
+        set: { ten: p.n, ...(one ? { qc: one.q } : {}), ...(units.length === 1 ? { dvt: units[0] } : {}) }, next: !one && p.rows.some(r => r.q)
+      };
+    });
+}
+function sugQc(v, ten) {
+  const f = fold(ten).trim(), q = normQ(v);
+  let rows = f ? STOCK.filter(r => fold(r.n) === f) : [];
+  const own = rows.length > 0; if (!own) rows = STOCK;
+  rows = rows.filter(r => r.q && (!q || r.qn.includes(q)));
+  if (!own && !q) return [];
+  return rows.sort((a, b) => (q ? (b.qn.startsWith(q) - a.qn.startsWith(q)) : 0) || (b.a > 0) - (a.a > 0)).slice(0, 12)
+    .map(r => ({ t: r.q, s: own ? '' : r.n, m: stockTxt(r), het: !(r.a > 0), set: { qc: r.q, dvt: r.u, ...(own ? {} : { ten: r.n }) } }));
+}
+const sug = document.createElement('div'); sug.className = 'sug'; sug.id = 'sug'; sug.hidden = true; sug.setAttribute('role', 'listbox');
+document.body.appendChild(sug);
+let sugIn = null, sugList = [], sugAt = -1;
+function sugClose() { sug.hidden = true; sugIn && sugIn.removeAttribute('aria-activedescendant'); sugIn = null; sugList = []; sugAt = -1; }
+function sugShow(inp) {
+  if (!STOCK.length) return sugClose();
+  const i = +inp.closest('.item').dataset.i, k = inp.dataset.k;
+  sugList = k === 'ten' ? sugName(inp.value) : sugQc(inp.value, items[i].ten);
+  // đã gõ đúng y một gợi ý duy nhất thì thôi không hiện
+  if (!sugList.length || (sugList.length === 1 && fold(sugList[0].t) === fold(inp.value) && !sugList[0].next)) return sugClose();
+  sugIn = inp; sugAt = -1;
+  sug.innerHTML = `<div class="hd">${k === 'ten' ? 'Hàng trong kho' : 'Quy cách trong kho'}</div>` + sugList.map((x, j) =>
+    `<button type="button" role="option" id="sug${j}" data-j="${j}" aria-selected="false"${x.het ? ' class="het"' : ''}><span>${esc(x.t)}${x.s ? ` <small style="color:var(--mute)">· ${esc(x.s)}</small>` : ''}</span><span class="m">${esc(x.m)}</span></button>`).join('');
+  const b = inp.getBoundingClientRect();
+  sug.style.left = (b.left + scrollX) + 'px'; sug.style.top = (b.bottom + scrollY + 4) + 'px';
+  sug.style.width = Math.max(b.width, Math.min(360, innerWidth - b.left - 10)) + 'px';
+  sug.hidden = false;
+}
+function sugMove(d) {
+  if (!sugList.length) return; sugAt = (sugAt + d + sugList.length) % sugList.length;
+  sug.querySelectorAll('[role=option]').forEach((el, j) => el.setAttribute('aria-selected', j === sugAt));
+  const el = $('sug' + sugAt); el.scrollIntoView({ block: 'nearest' }); sugIn.setAttribute('aria-activedescendant', el.id);
+}
+function sugPick(j) {
+  const x = sugList[j], inp = sugIn; if (!x || !inp) return;
+  const box = inp.closest('.item'), i = +box.dataset.i;
+  for (const [k, v] of Object.entries(x.set)) { if (v == null) continue; items[i][k] = v; const el = box.querySelector(`[data-k="${k}"]`); if (el) el.value = v; }
+  renderSheet(); sugClose();
+  const nx = box.querySelector(`[data-k="${inp.dataset.k === 'ten' && x.next ? 'qc' : 'sl'}"]`);
+  if (nx) { nx.focus(); if (nx.dataset.k === 'qc') sugShow(nx); }
+}
+$('items').addEventListener('input', e => { const k = e.target.dataset.k; if (k === 'ten' || k === 'qc') sugShow(e.target); });
+$('items').addEventListener('focusin', e => { const k = e.target.dataset.k; if (k === 'qc' || (k === 'ten' && e.target.value)) sugShow(e.target); });
+$('items').addEventListener('focusout', () => setTimeout(() => { if (!sug.contains(document.activeElement) && document.activeElement !== sugIn) sugClose(); }, 150));
+$('items').addEventListener('keydown', e => {
+  if (sug.hidden || e.target !== sugIn) return;
+  if (e.key === 'ArrowDown') { e.preventDefault(); sugMove(1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); sugMove(-1); }
+  else if (e.key === 'Enter' && sugAt >= 0) { e.preventDefault(); sugPick(sugAt); }
+  else if (e.key === 'Escape') sugClose();
+});
+sug.addEventListener('pointerdown', e => e.preventDefault()); // giữ con trỏ trong ô đang gõ
+sug.addEventListener('click', e => { const b = e.target.closest('[data-j]'); if (b) sugPick(+b.dataset.j); });
+addEventListener('resize', () => sugIn && sugShow(sugIn));
+// Mở riêng trang Tạo đơn (không nằm trong báo giá): lấy tồn kho đã nạp trên máy nếu có
+try { const t = JSON.parse(localStorage.getItem('tonkho-demo-v1') || 'null'); if (t && t.data) setStock(t.data.map(([c, n, q, u, , a]) => ({ n: String(n).split(':')[0].trim().replace(/\s+/g, ' ').replace(/^./, x => x.toUpperCase()), c, q, u: /^m2$/i.test(u) ? 'M2' : u, a: +a }))); } catch (_) {}
 $('add').onclick = () => { items.push(blankItem()); renderItems(); renderSheet(); $('items').lastElementChild.previousElementSibling.querySelector('input').focus(); };
 $('pcts').onclick = e => { const p = +e.target.dataset.p; if (p) setPct(p === pct ? 0 : p); };
 $('tamung').addEventListener('input', () => { pct = 0; });
@@ -627,6 +734,7 @@ if (window.top !== window) {
   const tell = () => parent.postMessage({ tdH: document.documentElement.scrollHeight }, '*');
   new ResizeObserver(tell).observe(document.body); tell();
   addEventListener('message', e => {
+    if (e.source === parent && e.data && e.data.stock) { setStock(e.data.stock); return; }
     if (e.source !== parent || !e.data || !e.data.prefill) return;
     const h = e.data.prefill;
     newOrder();
