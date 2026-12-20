@@ -49,12 +49,13 @@ function run_(p) {
 }
 
 function homNay_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM'); }
-function thang_(id) { var m = String(id).match(/^DH(\d\d)(\d\d)/); return m ? '20' + m[1] + '-' + m[2] : homNay_(); }
+function so_(s) { return String(s).split('').filter(function (c) { return c >= '0' && c <= '9'; }).join(''); }
+function thang_(id) { var s = String(id); return s.slice(0, 2) === 'DH' && so_(s.slice(2, 6)).length === 4 ? '20' + s.slice(2, 4) + '-' + s.slice(4, 6) : homNay_(); }
 function truoc_(k) { var y = +k.slice(0, 4), m = +k.slice(5) - 1; if (m < 1) { m = 12; y--; } return y + '-' + (m < 10 ? '0' : '') + m; }
 
 function file_(k, tao) {
-  var props = PropertiesService.getScriptProperties(), id = props.getProperty('f_' + k);
-  if (id) return SpreadsheetApp.openById(id);
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty('f_' + k) || timThang_(k);
+  if (id) { props.setProperty('f_' + k, id); return SpreadsheetApp.openById(id); }
   if (!tao) return null;
   var ten = 'Triển khai đơn hàng - Tháng ' + k.slice(5) + '/' + k.slice(0, 4);
   var mau = DriveApp.getFileById(MAU_ID), cha = mau.getParents();
@@ -70,6 +71,22 @@ function file_(k, tao) {
   return ss;
 }
 
+// Dự án Apps Script mới chưa nhớ file các tháng: tìm trong trang "Các tháng" của file MẪU
+function timThang_(k) {
+  var c = PropertiesService.getScriptProperties(), hoi = c.getProperty('hoi_' + k);
+  if (hoi && Date.now() - +hoi < 600000) return null;
+  c.setProperty('hoi_' + k, String(Date.now()));
+  var sh = SpreadsheetApp.openById(MAU_ID).getSheetByName('Các tháng'); if (!sh || sh.getLastRow() < 2) return null;
+  var v = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues(), can = k.slice(5) + '/' + k.slice(0, 4);
+  for (var i = 0; i < v.length; i++) {
+    var t = v[i][0] instanceof Date ? Utilities.formatDate(v[i][0], TZ, 'MM/yyyy') : String(v[i][0]).trim();
+    if (t.length === 6) t = '0' + t;
+    var u = String(v[i][1]).split('/d/');
+    if (t === can && u.length > 1) return u[1].split('/')[0];
+  }
+  return null;
+}
+
 function ds_(sh) {
   var n = sh.getLastRow() - 1; if (n < 1) return [];
   return sh.getRange(2, 25, n, 1).getValues().map(function (r) { try { return JSON.parse(r[0]); } catch (e) { return null; } })
@@ -81,13 +98,14 @@ function dong_(sh, id) {
   var i = ids.indexOf(String(id)); return i < 0 ? -1 : i + 2;
 }
 function gio_(t) { return t ? Utilities.formatDate(new Date(t), TZ, 'HH:mm dd/MM') : ''; }
-function ngay_(v) { var m = String(v || '').match(/^(\d{4})-(\d\d)-(\d\d)$/); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : v; }
+function ngay_(v) { var s = String(v || ''); return s.length === 10 && s.charAt(4) === '-' && s.charAt(7) === '-' && so_(s).length === 8 ? new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) : v; }
 
 // 24 cột A–X để đọc + cột Y là dữ liệu JSON của web (các cột sau Y là công thức, không ghi đè)
 function ghi_(ss, o) {
   var sh = ss.getSheetByName('Đơn hàng'), cc = o._cot, row;
   delete o._cot;
-  if (cc && cc.length >= 27) { // trang web soạn sẵn nội dung các cột
+  // trang web soạn sẵn nội dung các cột
+  if (cc && cc.length >= 27) {
     row = cc.slice(0, 23).concat([cc[26]]);
     row[2] = ngay_(row[2]); row[18] = ngay_(row[18]);
   } else {
@@ -114,9 +132,9 @@ function ghi_(ss, o) {
 }
 
 /* ---------- Telegram ---------- */
-function coTG_() { return /^\d+:/.test(TG_TOKEN); }
+function coTG_() { var a = TG_TOKEN.split(':'); return a.length === 2 && a[0].length > 5 && so_(a[0]) === a[0]; }
 function dungMa_(ma) {
-  var b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'tk-thachphat:' + String(ma || '').replace(/\D/g, ''), Utilities.Charset.UTF_8);
+  var b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'tk-thachphat:' + so_(ma || ''), Utilities.Charset.UTF_8);
   var hex = b.map(function (x) { return ('0' + (x & 255).toString(16)).slice(-2); }).join('');
   return MA.indexOf(hex.slice(0, 24)) >= 0;
 }
@@ -162,7 +180,8 @@ function caiDat() {
     if (t.getHandlerFunction() === 'nhacThuTien') ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('nhacThuTien').timeBased().everyDays(1).atHour(NHAC_GIO).nearMinute(0).inTimezone(TZ).create();
-  DriveApp.getFileById(MAU_ID); // để Google hỏi luôn quyền Drive
+  // để Google hỏi luôn quyền Drive
+  DriveApp.getFileById(MAU_ID);
   var kq = Object.keys(TG_NHOM).map(function (k) {
     return k + ': ' + (tgGui_(k, '✅ Cầu nối Google đã sẵn sàng gửi thông báo cho nhóm này.' + (k === 'sale' ? '\n⏰ Nhắc thu tiền tự động khoảng ' + NHAC_GIO + ' giờ mỗi ngày.' : '')) ? 'OK' : 'LỖI');
   });
@@ -181,15 +200,16 @@ function nhacThuTien() {
       v.forEach(function (r) {
         var o; try { o = JSON.parse(r[0]); } catch (e) { return; }
         if (!o || o.status !== 'Chờ thu tiền' || !o.xe || !o.xe.giaoAt) return;
-        if (Utilities.formatDate(new Date(o.xe.giaoAt), TZ, 'yyyy-MM-dd') >= homNay) return; // giao hôm nay: mai mới nhắc
-        if (o.nhacThu && now.getTime() - o.nhacThu < 20 * 3600000) return; // vừa nhắc rồi
+        // giao hôm nay: mai mới nhắc; vừa nhắc trong 20 giờ: bỏ qua
+        if (Utilities.formatDate(new Date(o.xe.giaoAt), TZ, 'yyyy-MM-dd') >= homNay) return;
+        if (o.nhacThu && now.getTime() - o.nhacThu < 20 * 3600000) return;
         o.nhacThu = now.getTime(); r[0] = JSON.stringify(o); doi = true; L.push(o);
       });
       if (doi) rg.setValues(v);
     });
   } finally { lock.releaseLock(); }
   if (!L.length) return;
-  var e = function (s) { return String(s == null ? '' : s).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); };
+  var e = function (s) { return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;'); };
   var g = {}, ten = [];
   L.forEach(function (o) { var s = o.sale || '?'; if (!g[s]) { g[s] = []; ten.push(s); } g[s].push(o); });
   tgGui_('sale', '⏰ <b>NHẮC THU TIỀN</b> – ' + L.length + ' đơn đã giao quá 1 ngày, chưa xác nhận thu đủ tiền\n' +
@@ -201,3 +221,4 @@ function nhacThuTien() {
     }).join('\n') +
     '\nThu xong thì vào web, tab "7. Thu tiền", bấm "💰 Đã thu đủ tiền của khách".\n👉 ' + WEB);
 }
+// HET MA - day la dong cuoi cung
