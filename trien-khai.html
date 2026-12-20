@@ -633,7 +633,7 @@ function actionBox(o){
       ${o.status===THU?`<div class="actions">${duocThu(o)?`<button type="button" class="pri" data-thu>💰 Đã thu đủ tiền của khách → Hoàn tất</button>`:`<span class="cho">⏳ Chờ sale ${esc(o.sale||'')} xác nhận thu tiền</span>`}${back}</div>`
        :o.status!==GIAO?`<div class="actions">${back}</div>`
        :nhieuXe(o)?`<div class="xeList">${o.xes.map((x,i)=>x.giao?`<span class="done">✓ Xe ${esc(x.bs)} đã giao ${esc(dt(x.giao.at))}${esc(who(x.giao.by))}</span>`:`<button type="button" class="pri" data-giao-xe="${i}">✅ Xe ${esc(x.bs)} đã giao tới khách</button>`).join('')}</div><div class="actions">${back}</div>`
-       :`<div class="actions"><button type="button" class="pri" data-giao-xong>✅ Đã giao tới khách → Hoàn tất</button>${back}</div>`}</form>`;
+       :`<div class="actions"><button type="button" class="pri" data-giao-xong>✅ Đã giao tới khách → Chờ thu tiền</button>${back}</div>`}</form>`;
 }
 function xeRow(o,i,tatCa){const D=diemDs(o);
   return `<div class="xeRow" data-xe-row><div class="xeHd"><span data-xe-so>Xe ${i+1}</span><button type="button" class="link del" data-bo-xe hidden>Bỏ xe này</button></div>
