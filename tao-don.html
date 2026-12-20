@@ -146,6 +146,10 @@ details[open] summary{margin-bottom:12px}
           <div class="f"><label for="sdt">Số điện thoại</label><input id="sdt" inputmode="tel" placeholder="VD: 0373088175"></div>
         </div>
         <div class="f"><label for="diadiem">Địa điểm giao hàng</label><input id="diadiem" placeholder="VD: Phù Mỹ, Bình Định"></div>
+        <div class="choice" role="radiogroup" aria-label="Phí vận chuyển">
+          <label><input type="radio" name="vc" value="1" checked> Đã gồm phí vận chuyển</label>
+          <label><input type="radio" name="vc" value="0"> Chưa gồm phí vận chuyển</label>
+        </div>
         <div class="choice" role="radiogroup" aria-label="Phí hạ hàng">
           <label><input type="radio" name="ha" value="0" checked> Chưa gồm phí hạ hàng</label>
           <label><input type="radio" name="ha" value="1"> Đã gồm phí hạ hàng</label>
@@ -181,7 +185,7 @@ details[open] summary{margin-bottom:12px}
       <div class="card">
         <details>
           <summary>Điều khoản in trên đơn (ít khi sửa)</summary>
-          <p style="font-size:14px;color:var(--mute);margin:0 0 10px">Điều khoản lưu riêng cho từng hộ. Chỗ ghi {HA} sẽ in chữ ĐÃ hoặc CHƯA màu đỏ theo ô phí hạ hàng.</p>
+          <p style="font-size:14px;color:var(--mute);margin:0 0 10px">Điều khoản lưu riêng cho từng hộ. Chỗ ghi {VC} in chữ ĐÃ hoặc CHƯA theo ô phí vận chuyển, chỗ ghi {HA} theo ô phí hạ hàng (màu đỏ).</p>
           <div class="f"><label for="g1">Ghi chú giá</label><textarea id="g1"></textarea></div>
           <div class="f"><label for="gd">Ghi chú sau địa điểm giao</label><input id="gd"></div>
           <div class="f"><label for="g2">Kiểm hàng</label><input id="g2"></div>
@@ -238,7 +242,7 @@ const HO = {
     stk: 'STK: 1401 9999 997 - NH Techcombank - Chủ Tài Khoản: HKD Đá Ốp Lát Thảo Stone  (Đào Thị Thu Thảo)',
     tamUng: 0.3, file: 'ThaoStone', sales: ['Tú', 'Thảo'],
     terms: {
-      g1: 'Giá trên đã bao gồm chi phí vận chuyển và {HA} gồm phí hạ hàng tại chỗ - đường không cấm tải xe lớn vào được',
+      g1: 'Giá trên {VC} bao gồm chi phí vận chuyển và {HA} gồm phí hạ hàng tại chỗ - đường không cấm tải xe lớn vào được',
       gd: '',
       g2: 'Hàng được kiểm đếm chất lượng và số lượng ngay tại thời điểm giao hàng.',
       g3: 'Phương thức thanh toán: Tạm ứng 30% giá trị đơn hàng, Phần còn lại thanh toán đủ khi nhận hàng',
@@ -256,7 +260,7 @@ const HO = {
     stk: 'Số tài khoản: 49191777- NH ACB- Chủ tài khoản: HKD THẾ GIỚI ĐÁ TỰ NHIÊN',
     tamUng: 0.5, file: 'Maika', sales: ['Phúc', 'Hương', 'Maika'],
     terms: {
-      g1: 'Giá trên chưa bao gồm thuế VAT',
+      g1: 'Giá trên {VC} bao gồm phí vận chuyển, chưa bao gồm thuế VAT',
       gd: '( {HA} bao gồm xuống hàng, đường xe vào được).',
       g2: 'Hàng được kiểm đếm chất lượng và số lượng ngay tại thời điểm giao hàng.',
       g3: 'Phương thức thanh toán: Tạm ứng 50% tổng giá trị đơn hàng, số còn lại thanh toán ngay khi nhận hàng.',
@@ -270,7 +274,14 @@ let pct = 0; // mốc tạm ứng đang chọn (20/30/40/50), 0 = gõ tay
 let ho = localStorage.getItem('don_ho') === 'mk' ? 'mk' : 'ts';
 const C = () => HO[ho];
 const lsTerms = h => 'don_terms_' + h;
-const savedTerms = h => { try { return { ...HO[h].terms, ...JSON.parse(localStorage.getItem(lsTerms(h)) || '{}') }; } catch (_) { return { ...HO[h].terms }; } };
+// Điều khoản cũ (trước khi có ô phí vận chuyển) chưa có {VC}: tự chèn vào dòng đầu
+function fixG1(s, h) {
+  if (s == null || s.includes('{VC}')) return s;
+  if (/(đã|chưa)\s+bao\s+gồm\s+(chi\s+)?phí\s+vận\s+chuyển/i.test(s)) return s.replace(/(đã|chưa)(\s+bao\s+gồm\s+(chi\s+)?phí\s+vận\s+chuyển)/i, '{VC}$2');
+  if (s.trim() === 'Giá trên chưa bao gồm thuế VAT') return HO[h].terms.g1;
+  return s.trim() ? s.trim() + ', {VC} bao gồm phí vận chuyển' : HO[h].terms.g1;
+}
+const savedTerms = h => { let t; try { t = { ...HO[h].terms, ...JSON.parse(localStorage.getItem(lsTerms(h)) || '{}') }; } catch (_) { t = { ...HO[h].terms }; } t.g1 = fixG1(t.g1, h); return t; };
 let sale = '';
 const saleOf = h => { const v = localStorage.getItem('don_sale_' + h); return HO[h].sales.includes(v) ? v : ''; };
 function renderSales() {
@@ -317,11 +328,15 @@ function readForm() {
     kh: $('kh').value.trim(), sdt: $('sdt').value.trim(), diadiem: $('diadiem').value.trim(),
     tg: $('tg').value.trim(), ngay: $('ngay').value || today(), so: $('so').value.trim(), ma: $('ma').value.trim(),
     items: items.map(x => ({ ...x })), tamung: num($('tamung').value), pct, terms,
-    ho, sale, ha: document.querySelector('[name=ha]:checked').value === '1'
+    ho, sale, ha: document.querySelector('[name=ha]:checked').value === '1',
+    vc: document.querySelector('[name=vc]:checked').value === '1'
   };
 }
 
-function haText(t, ha) { return esc(t).replace(/\{HA\}/g, `<span class="ha">${ha ? 'ĐÃ' : 'CHƯA'}</span>`); }
+function haText(t, ha, vc) {
+  const w = v => `<span class="ha">${v ? 'ĐÃ' : 'CHƯA'}</span>`;
+  return esc(t).replace(/\{HA\}/g, w(ha)).replace(/\{VC\}/g, w(vc));
+}
 function syncPct() {
   if (pct) $('tamung').value = vnd(Math.round(total() * pct / 100 / 1000) * 1000) || '';
   for (const b of $('pcts').children) b.setAttribute('aria-pressed', +b.dataset.p === pct);
@@ -343,7 +358,7 @@ function renderSheet() {
     <tr><td>${rows.length ? i + 1 : ''}</td><td>${esc(it.ten.toUpperCase())}</td><td class="l">${esc(it.qc.toUpperCase())}</td>
     <td>${esc(it.vien)}</td><td>${esc(it.dvt)}</td><td class="q">${esc(it.sl)}</td>
     <td>${vnd(num(it.gia))}</td><td>${vnd(lineTotal(it))}</td></tr>`).join('');
-  const t = o.terms, H = x => haText(x, o.ha);
+  const t = o.terms, H = x => haText(x, o.ha, o.vc);
   if (ho === 'mk') return renderMaika(o, CTY, A, H, rows, tong, con, d, m, y);
   $('sheet').innerHTML = `
     <div class="hd">
@@ -461,7 +476,7 @@ $('tamung').addEventListener('focusout', e => { if (e.target.value) e.target.val
 $('frm').addEventListener('input', e => { if (!e.target.dataset.k) renderSheet(); });
 $('frm').addEventListener('change', e => {
   if (TK.includes(e.target.id)) { const t = {}; for (const k of TK) t[k] = $(k).value; localStorage.setItem(lsTerms(ho), JSON.stringify(t)); }
-  if (e.target.name === 'ha') renderSheet();
+  if (e.target.name === 'ha' || e.target.name === 'vc') renderSheet();
   if (e.target.name === 'sale') { sale = e.target.value; localStorage.setItem('don_sale_' + ho, sale); renderSheet(); }
   if (e.target.name === 'ho') { ho = e.target.value; localStorage.setItem('don_ho', ho); switchHo(); }
 });
@@ -587,6 +602,8 @@ function load(o) {
   sale = o.sale || saleOf(ho);
   const dt = savedTerms(ho);
   for (const k of TK) $(k).value = o.terms?.[k] ?? dt[k];
+  $('g1').value = fixG1($('g1').value, ho);
+  document.querySelector(`[name=vc][value="${o.vc === false ? 0 : 1}"]`).checked = true;
   document.querySelector(`[name=ha][value="${o.ha ? 1 : 0}"]`).checked = true;
   hoUI();
   items = o.items.length ? o.items.map(x => ({ ...x })) : [blankItem()];
@@ -611,6 +628,7 @@ if (window.top !== window) {
     newOrder();
     if (h.kh) $('kh').value = h.kh;
     if (h.items && h.items.length) items = h.items.map(x => ({ ...blankItem(), ...x }));
+    if (h.vc != null) document.querySelector(`[name=vc][value="${h.vc ? 1 : 0}"]`).checked = true;
     if (h.ha != null) document.querySelector(`[name=ha][value="${h.ha ? 1 : 0}"]`).checked = true;
     renderItems(); renderSheet();
     say('Đã chuyển hàng và cước từ báo giá. Điền đơn giá từng loại đá rồi bấm Lưu đơn.');
