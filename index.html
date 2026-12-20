@@ -610,7 +610,7 @@ $('file').addEventListener('change',async e=>{
     const clean=v=>(v===0||v==='0'||v==null)?'':String(v).trim();
     const data=rows.slice(hi+1).filter(r=>String(r[ci.name]).trim()).map(r=>[clean(r[ci.code]),String(r[ci.name]).trim(),clean(r[ci.qc]),clean(r[ci.unit]),num(r[ci.real]),ci.avail>=0?num(r[ci.avail]):num(r[ci.real]),ci.min>=0?clean(r[ci.min]):'',ci.st>=0?clean(r[ci.st]):'']);
     const now=new Date();const label=`File ${f.name}, nạp lúc ${now.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})} ${now.toLocaleDateString('vi-VN')}`;
-    items=build(data);src=label;$('src').textContent=label+` · ${data.length} mã hàng`;
+    items=build(data);tdStock();src=label;$('src').textContent=label+` · ${data.length} mã hàng`;
     try{localStorage.setItem(KEY,JSON.stringify({src:label,data}))}catch(_){}
     st.open=null;st.prod=null;reRender();toast('Đã cập nhật tồn kho');
   }catch(_){$('src').textContent=src;toast('Không đọc được file. Cần file có cột Tên hàng, Tồn kho thực tế.')}
@@ -627,11 +627,14 @@ window.addEventListener('hashchange',()=>showTab(location.hash==='#ton-kho'?'tk'
 // ---- Nối với trình tạo đơn (trang con tao-don.html trong khung) ----
 let tdReady=false,tdPending=null;
 const tdSend=h=>{if(tdReady)$('tdf').contentWindow.postMessage({prefill:h},'*');else tdPending=h};
+const UNI={'m²':'M2','tấn':'Tấn','viên':'Viên','cái':'Cái','bo':'Bộ'};
+// Gửi danh sách hàng tồn kho sang trang Tạo đơn để gợi ý nhanh tên hàng, quy cách
+const tdStock=()=>{if(tdReady)$('tdf').contentWindow.postMessage({stock:items.map(it=>({n:it.short,c:it.code,q:it.qc,u:UNI[it.unit]||it.unit||'',a:it.avail}))},'*')};
 window.addEventListener('message',e=>{if(e.source!==$('tdf').contentWindow||!e.data)return;
   if(e.data.tdH)$('tdf').style.height=Math.max(600,e.data.tdH+20)+'px';
-  if(e.data.tdReady){tdReady=true;if(tdPending){tdSend(tdPending);tdPending=null}}});
+  if(e.data.tdReady){tdReady=true;tdStock();if(tdPending){tdSend(tdPending);tdPending=null}}});
 function toOrder(){
-  const U={'m²':'M2','tấn':'Tấn','viên':'Viên','cái':'Cái','bo':'Bộ'};
+  const U=UNI;
   const lines=ord.map(o=>({ten:o.name,qc:o.qc||'',vien:'',dvt:U[o.unit]||o.unit||'',sl:String(o.qty).replace('.',','),gia:''}));
   const tot=parseInt(($('total').textContent||'').replace(/\D/g,''),10)||0,km=$('km').value;
   if(tot>0)lines.push({ten:'Cước vận chuyển',qc:km?km+' km':'',vien:'',dvt:'Chuyến',sl:'1',gia:tot.toLocaleString('vi-VN')});
