@@ -125,6 +125,7 @@ a{color:var(--gd)}
       <a href="#dang-giao" data-v="dang-giao">6. Đang giao <b id="c-dang-giao">0</b></a>
       <a href="#thu-tien" data-v="thu-tien">7. Thu tiền <b id="c-thu-tien">0</b></a>
       <a href="#hoan-tat" data-v="hoan-tat">✅ Hoàn tất <b id="c-hoan-tat">0</b></a>
+      <a href="#da-huy" data-v="da-huy">✖ Đã huỷ <b id="c-da-huy">0</b></a>
       <a href="#cua-toi" data-v="cua-toi">📋 Đơn của tôi</a>
     </nav>
   </div>
@@ -181,7 +182,7 @@ a{color:var(--gd)}
   </section>
 </main>
 
-<div id="dlg" class="ov" hidden><div class="dlg"><p id="dlgMsg" style="margin-top:0"></p><div class="actions" style="justify-content:flex-end"><button id="dlgNo">Thôi</button><button id="dlgYes" class="pri">Đồng ý</button></div></div></div>
+<div id="dlg" class="ov" hidden><div class="dlg"><p id="dlgMsg" style="margin-top:0"></p><textarea id="dlgLy" rows="2" hidden placeholder="Lý do (bắt buộc)" style="margin-bottom:10px"></textarea><div class="actions" style="justify-content:flex-end"><button id="dlgNo">Thôi</button><button id="dlgYes" class="pri">Đồng ý</button></div></div></div>
 <datalist id="xuongs"></datalist>
 
 <script>window.onerror=function(m,u,l){try{var e=document.getElementById('maErr');var t='Lỗi trang (chụp màn hình gửi người làm web): '+m+' @'+l;if(e)e.textContent=t;var s=document.getElementById('st');if(s){s.hidden=false;s.textContent=t}}catch(x){}};</script>
@@ -213,15 +214,18 @@ const VIEWS={
  'thu-tien':{st:'Chờ thu tiền',t:'Thu tiền khách',d:'Hàng đã giao tới khách. Sale thu đủ tiền rồi bấm "Đã thu đủ tiền của khách" để hoàn tất đơn. Quá 1 ngày chưa bấm, nhóm Sale sẽ nhận tin nhắc.'},
  'hoan-tat':{st:'xong',t:'Hoàn tất',d:'Đơn đã giao tới khách và đã thu đủ tiền. Chênh lệch giữa cước sale báo và cước thực tế, kèm ảnh hàng đã giao.'},
  'cho-gui':{st:'Chờ gửi duyệt',t:'Chờ gửi duyệt',d:'Đơn sale vừa tạo. Kiểm tra lại nội dung: đúng thì bấm "Gửi Trưởng phòng duyệt", sai thì bấm "Sửa đơn". Trưởng phòng chỉ nhận thông báo khi sale đã gửi.'},
+ 'da-huy':{st:'Đã huỷ',t:'Đơn đã huỷ',d:'Đơn bị huỷ giữa chừng (khách huỷ, sai đơn…). Vẫn lưu để đối chiếu. Bấm "Khôi phục" nếu huỷ nhầm.'},
  'cua-toi':{st:'*',t:'Đơn của tôi',d:'Theo dõi đơn của bạn đang ở bước nào. Chỉ để xem, không thao tác ở đây.'},
  'tao-don':{st:'duyet'}
 };
 const SALES=['Maika','Tú','Phúc','Hương','Thảo'];
-const GIAO='Đang giao',XUAT='Chờ xuất hàng',NHAP='Chờ gửi duyệt',THU='Chờ thu tiền';
+const GIAO='Đang giao',XUAT='Chờ xuất hàng',NHAP='Chờ gửi duyệt',THU='Chờ thu tiền',HUY='Đã huỷ';
+const TEN_BUOC={[NHAP]:'1b. Chờ gửi duyệt (sale sửa)',duyet:'2. Duyệt',soan:'3. Soạn hàng',xe:'4. Điều phối xe',[XUAT]:'5. Xuất hàng',[GIAO]:'6. Đang giao',[THU]:'7. Thu tiền',xong:'Hoàn tất',[HUY]:'Đã huỷ'};
 const STEP_ORDER=[NHAP,'duyet','soan','xe',XUAT,GIAO,THU,'xong'];
 
 let pending=false,ready=false,orders=[],editing=null,view='tao-don',vuaTao='',editTu='';
 const toast=m=>{[].forEach.call(document.querySelectorAll('.toast'),x=>x.remove());const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2600)};
+const askLy=m=>new Promise(r=>{const d=$('#dlg'),ly=$('#dlgLy');$('#dlgMsg').textContent=m;ly.value='';ly.hidden=false;d.hidden=false;setTimeout(()=>ly.focus(),50);const done=v=>{d.hidden=true;ly.hidden=true;$('#dlgYes').onclick=$('#dlgNo').onclick=null;r(v)};$('#dlgYes').onclick=()=>{const v=ly.value.trim();if(!v){ly.focus();return toast('Ghi lý do trước khi đồng ý.')}done(v)};$('#dlgNo').onclick=()=>done(null)});
 const ask=m=>new Promise(r=>{const d=$('#dlg');$('#dlgMsg').textContent=m;d.hidden=false;const done=v=>{d.hidden=true;$('#dlgYes').onclick=$('#dlgNo').onclick=null;r(v)};$('#dlgYes').onclick=()=>done(true);$('#dlgNo').onclick=()=>done(false)});
 
 /* ---------- Gọi máy chủ Google Apps Script ---------- */
@@ -266,6 +270,17 @@ function bao(loai,id){const o=find(id);if(!o)return;const ms=[],tg=(n,t)=>ms.pus
   if(loai==='xuat'){const L=dsXe(o);L.forEach((x,i)=>tg(nhomXe(x),`🚛 <b>${L.length>1?`XE ${i+1}/${L.length} `:'XE '}ĐÃ BOOK – ${coKho(x)?'KHO':'XƯỞNG'} CHUẨN BỊ XUẤT HÀNG</b>\n${dau}\nXe: <b>${h(x.bs)}</b>${x.tx?' · '+h(x.tx):''}${x.sdt?' · '+h(x.sdt):''}\nBốc ở: <b>${h(x.diem.map(diemTen).join(' + '))}</b>\n${dongHang(o,hangXe(o,x))}${L.length>1?`\n(Đơn này đi ${L.length} xe, giao chung 1 điểm: ${h(o.dc)})`:''}\n📷 Bốc xong: ${aiXuat(x)} chụp ảnh hàng trên xe và bấm xác nhận xuất hàng trên web`))}
   if(loai==='giao'||loai==='xong'||loai==='cuoc'||loai==='thu'){const X=o.xe||{};
     tg('sale',`${loai==='giao'?'🚛 <b>HÀNG ĐANG GIAO</b>'+(soAnhXe(o)?` (đã gửi ${soAnhXe(o)} ảnh hàng trên xe)`:''):loai==='xong'?'✅ <b>ĐÃ GIAO XONG TỚI KHÁCH – CHỜ THU TIỀN</b>'+((o.anh||[]).length?` (${o.anh.length} ảnh trong nhóm)`:''):loai==='thu'?'💰 <b>ĐÃ THU ĐỦ TIỀN – HOÀN TẤT ĐƠN</b>':'💰 <b>CẬP NHẬT CƯỚC THỰC TẾ</b>'}\n${dau}${loai==='giao'?`\nGiao: ${h(o.dc)}${dongDinhVi(o)}`:''}\n${dongXe(o)}\nCước sale báo: ${h(cuocTxt(o))}${coTT(o)?`\nCước thực tế: ${h(money(X.cuocTT))}\nChênh lệch (sale báo − thực tế): <b>${h((chenh(o)>0?'+':'')+chenh(o).toLocaleString('vi-VN'))} đ</b>`:''}${loai==='xong'?`\n👉 Sale ${h(o.sale||'')} thu đủ tiền thì vào web bấm "💰 Đã thu đủ tiền của khách"`:loai==='thu'?`\nNgười xác nhận: ${h((o.thu&&o.thu.by)||'')}`:''}`)}
+  if(loai==='tra'){const x=(o.su||[])[o.su.length-1]||{},to=x.den,coK=diemDs(o).includes('kho'),ng=[];
+    if(to===NHAP||to===GIAO||to===THU)ng.push('sale');else{if(to==='duyet'||to==='soan'&&diemDs(o).some(k=>k!=='kho')||to===XUAT&&!coK)ng.push('tp');if(coK&&(to==='soan'||to===XUAT))ng.push('kho');if(to==='xe')ng.push('xe');ng.push('sale')}
+    const t=to===NHAP?`↩️ <b>TRƯỞNG PHÒNG TRẢ ĐƠN VỀ SALE SỬA</b>\n${dau}\nCần sửa: <b>${h(x.ly)}</b>\nNgười trả: ${h(x.by)}\n👉 Sale vào tab "1b. Chờ gửi duyệt", bấm "Sửa đơn" rồi gửi duyệt lại`
+      :`↩️ <b>ĐƠN BỊ TRẢ VỀ BƯỚC: ${h(TEN_BUOC[to].toUpperCase())}</b>\n${dau}\nTừ bước: ${h(TEN_BUOC[x.tu]||x.tu)}\nLý do: <b>${h(x.ly)}</b>\nNgười trả: ${h(x.by)}`;
+    ng.filter((n,i)=>ng.indexOf(n)===i).forEach(n=>tg(n,t))}
+  if(loai==='huy'){const x=o.huy||{},st=x.tu,coK=diemDs(o).includes('kho'),ng=['sale','tp'];
+    if(coK&&['soan','xe',XUAT,GIAO].includes(st))ng.push('kho');if(['xe',XUAT,GIAO].includes(st))ng.push('xe');
+    const t=`✖️ <b>ĐƠN ĐÃ HUỶ</b>\n${dau}\nĐang ở bước: ${h(TEN_BUOC[st]||st)}\nLý do: <b>${h(x.ly)}</b>\nNgười huỷ: ${h(x.by)}${[XUAT,GIAO].includes(st)?'\n⚠️ Hàng đã book xe/đã lên xe – báo tài xế, xử lý hàng':''}`;
+    ng.forEach(n=>tg(n,t))}
+  if(loai==='khoiphuc'){const t=`↩️ <b>KHÔI PHỤC ĐƠN ĐÃ HUỶ</b> → ${h(TEN_BUOC[o.status]||o.status)}\n${dau}`;tg('sale',t);tg('tp',t)}
+  if(loai==='motphan')tg('sale',`💵 <b>ĐÃ THU ĐƯỢC 1 PHẦN TIỀN</b> – còn chờ thu đủ\n${dau}\nNgười ghi: ${h(myName())}`);
   guiBao(id,ms)}
 /* Máy chưa bật Telegram (hoặc thiếu nhóm): lưu tin chờ vào đơn, máy khác đã bật Telegram sẽ tự gửi giúp */
 const coNhom=n=>SV||!!(TG.token&&TG.nhom[n]);
@@ -278,14 +293,14 @@ async function guiCho(){if(dangGuiCho||!TG.token&&!SV)return;dangGuiCho=true;
     gui.forEach(m=>tg(m.n,m.t+(Date.now()-m.at>120000?`\n⏰ Báo trễ – việc làm lúc ${h(dt(m.at))} trên máy chưa bật Telegram`:'')))}}
   catch(e){}finally{dangGuiCho=false}}
 /* Nội dung 27 cột của dòng đơn trong Google Sheet */
-const STT={'Chờ gửi duyệt':'Chờ gửi duyệt','Chờ thu tiền':'Chờ thu tiền',duyet:'Chờ duyệt',soan:'Chờ soạn hàng',xe:'Chờ điều xe','Chờ xuất hàng':'Chờ xuất hàng','Đang giao':'Đang giao',xong:'Đã xong'};
+const STT={'Chờ gửi duyệt':'Chờ gửi duyệt','Chờ thu tiền':'Chờ thu tiền','Đã huỷ':'Đã huỷ',duyet:'Chờ duyệt',soan:'Chờ soạn hàng',xe:'Chờ điều xe','Chờ xuất hàng':'Chờ xuất hàng','Đang giao':'Đang giao',xong:'Đã xong'};
 function ymd(t){const d=new Date(t);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
 function logLines(o){const L=[`Sale ${o.sale||''} tạo ${dt(o.createdAt)}`],D=o.duyet,S=o.soan,X=o.xe;
   if(D&&D.at)L.push(`Duyệt ${dt(D.at)}${who(D.by)}`);
   if(S){if(S.kho)L.push(`Kho soạn xong ${dt(S.kho.at)}${who(S.kho.by)}`);if(S.xuong)L.push(`Xưởng xong ${dt(S.xuong.at)}${who(S.xuong.by)}`);Object.keys(S).filter(k=>/^x:/.test(k)&&S[k]&&S[k].at).forEach(k=>L.push(`${diemTen(k)} xong ${dt(S[k].at)}${who(S[k].by)}`));if(!S.kho&&!S.xuong&&S.at)L.push(`Soạn xong ${dt(S.at)}${who(S.by)}`)}
   (o.doiNgay||[]).forEach(c=>L.push(`Đổi ${c.k==='han'?'hạn giao khách':'ngày xong '+diemTen(c.k)}: ${dm(c.tu)} → ${dm(c.den)}${c.ly?' ('+c.ly+')':''} ${dt(c.at)}${who(c.by)}`));
   if(o.dotCua)L.push(`Tách từ ${o.dotCua} để giao trước ${dt(o.tachAt)}${who(o.tachBy)}`);(o.tach||[]).forEach(t=>L.push(`Đã tách giao trước ${t.id} ${dt(t.at)}${who(t.by)}`));
-  if(X&&X.at)L.push(`Điều xe ${dt(X.at)}${who(X.by)}`);if(nhieuXe(o))o.xes.forEach(x=>{if(x.xuat)L.push(`Xe ${x.bs} xuất hàng ${dt(x.xuat.at)}${who(x.xuat.by)}`);if(x.giao)L.push(`Xe ${x.bs} giao xong ${dt(x.giao.at)}${who(x.giao.by)}`)});else if(o.xuat&&o.xuat.at)L.push(`Xuất hàng ${dt(o.xuat.at)}${who(o.xuat.by)}`);if(X&&X.giaoAt)L.push(`Giao xong ${dt(X.giaoAt)}${who(X.giaoBy)}`);if(o.thu&&o.thu.at)L.push(`Thu đủ tiền ${dt(o.thu.at)}${who(o.thu.by)}`);return L}
+  if(X&&X.at)L.push(`Điều xe ${dt(X.at)}${who(X.by)}`);if(nhieuXe(o))o.xes.forEach(x=>{if(x.xuat)L.push(`Xe ${x.bs} xuất hàng ${dt(x.xuat.at)}${who(x.xuat.by)}`);if(x.giao)L.push(`Xe ${x.bs} giao xong ${dt(x.giao.at)}${who(x.giao.by)}`)});else if(o.xuat&&o.xuat.at)L.push(`Xuất hàng ${dt(o.xuat.at)}${who(o.xuat.by)}`);if(X&&X.giaoAt)L.push(`Giao xong ${dt(X.giaoAt)}${who(X.giaoBy)}`);(o.thuMotPhan||[]).forEach(x=>L.push(`Thu được 1 phần tiền ${dt(x.at)}${who(x.by)}`));if(o.thu&&o.thu.at)L.push(`Thu đủ tiền ${dt(o.thu.at)}${who(o.thu.by)}`);(o.su||[]).forEach(x=>L.push(suTxt(x)));return L}
 function cot(o){const it=o.items||[],j=f=>it.map(f).join('\n'),D=o.duyet,S=o.soan||{},X=o.xe||{},nd=needs(o);
   const noi=D?[...new Set(it.map(i=>noiItem(o,i)))]:[];
   return [o.id,STT[o.status]||o.status,ymd(o.createdAt),o.sale||'',o.kh||'',String(o.sdt||''),j(i=>i.ten),j(i=>i.qc),
@@ -297,7 +312,7 @@ let loading=false,cuBan=false,dangChuyen=false;
 /* Sang tháng mới: đơn chưa xong của tháng trước tự chuyển sang file tháng này (giữ mã gốc), để không bị mất khỏi web */
 function maThang(){const d=new Date();return String(d.getFullYear()).slice(2)+pad(d.getMonth()+1)}
 async function chuyenThang(){
-  if(dangChuyen)return;const ym=maThang(),ton=orders.filter(o=>o.status!=='xong'&&/^DH\d{4}/.test(o.id)&&o.id.slice(2,6)!==ym);if(!ton.length)return;
+  if(dangChuyen)return;const ym=maThang(),ton=orders.filter(o=>o.status!=='xong'&&o.status!==HUY&&/^DH\d{4}/.test(o.id)&&o.id.slice(2,6)!==ym);if(!ton.length)return;
   dangChuyen=true;
   for(const o of ton){const moi=Object.assign({},o,{id:'DH'+ym+o.id.slice(6),goc:o.goc||o.id});
     try{if(!find(moi.id))await api('save',moi);await api('del',o.id)}catch(e){}}
@@ -435,7 +450,7 @@ function fillForm(o){
   items=(o.items&&o.items.length?o.items:[blank()]).map(x=>({...blank(),...x,m2:laM2(x)?String(x.m2==null?'':x.m2):'',vien:laM2(x)?String(x.vien==null?'':x.vien):'',sl:String(x.sl==null?'':x.sl).replace('.',',')}));
   $('#dc').dispatchEvent(new Event('input'));renderItems();
 }
-function resetForm(){editing=null;fillForm({});$('#f-title').textContent='Sale tạo đơn triển khai';$('#sub').textContent='Tạo đơn → kiểm tra lại';$('#cancelEdit').hidden=true;try{localStorage.removeItem('tk-draft')}catch(e){}}
+function resetForm(){editing=null;fillForm({});$('#f-title').textContent='Sale tạo đơn triển khai';$('#sub').textContent='Tạo đơn → kiểm tra lại';$('#cancelEdit').hidden=true;try{localStorage.removeItem('tk-draft')}catch(e){}if(USER&&SALES.includes(USER.ten))setSale(USER.ten)}
 $('#clr').onclick=async()=>{if(await ask('Xoá toàn bộ nội dung đang nhập?'))resetForm()};
 $('#cancelEdit').onclick=()=>{resetForm();go(editTu||'duyet')};
 
@@ -526,8 +541,10 @@ async function nhacThu(){if(dangNhac||SV||!coNhom('sale'))return; // SV: Google 
   catch(e){}finally{dangNhac=false}}
 /* Đơn của tôi: sale thấy đơn mình phụ trách; người toàn quyền không phải sale thì thấy tất cả */
 function cuaMinh(o){if(!USER)return true;if(USER.q==='all'&&!SALES.includes(USER.ten))return true;return o.sale===USER.ten||o.createdBy===USER.ten}
+const traSale=o=>{const L=(o.su||[]).filter(x=>x.loai==='tra'),t=L[L.length-1];return t&&t.den===NHAP&&(!o.gui||o.gui.at<t.at)?t:null};
 function buocTxt(o){const st=o.status,D=o.duyet||{};
-  if(st===NHAP)return ['Chờ gửi duyệt – bạn chưa bấm gửi','gan'];
+  if(st===NHAP){const t=traSale(o);return t?['TRƯỞNG PHÒNG TRẢ VỀ ĐỂ SỬA: '+t.ly,'tre']:['Chờ gửi duyệt – bạn chưa bấm gửi','gan']}
+  if(st===HUY)return ['ĐÃ HUỶ'+(o.huy?' '+dt(o.huy.at)+' – '+o.huy.ly:''),'tre'];
   if(st==='duyet')return ['Chờ Trưởng phòng duyệt',''];
   if(st==='soan')return ['Đang soạn hàng: '+diemDs(o).map(k=>{const x=xongDiem(o,k),d=ngayDiem(o,k);return diemTen(k)+(x?' ✓ xong':d?' dự kiến '+dm(d)+(soNgay(d)<0?' (trễ)':''):'')}).join(' · '),diemDs(o).some(k=>!xongDiem(o,k)&&ngayDiem(o,k)&&soNgay(ngayDiem(o,k))<0)?'tre':''];
   if(st==='xe')return ['Hàng đã đủ, chờ điều xe',''];
@@ -536,9 +553,10 @@ function buocTxt(o){const st=o.status,D=o.duyet||{};
   if(st===THU)return ['Đã giao '+(o.xe&&o.xe.giaoAt?dt(o.xe.giaoAt):'')+' – CHỜ BẠN XÁC NHẬN THU TIỀN',ngayChoThu(o)>=1?'tre':'gan'];
   if(st==='xong')return ['Hoàn tất – đã giao'+(o.xe&&o.xe.giaoAt?' '+dt(o.xe.giaoAt):'')+(o.thu?', đã thu tiền '+dt(o.thu.at):''),'ok'];
   return [st,'']}
+const suTxt=x=>x.loai==='huy'?`✖ Huỷ đơn (đang ở ${TEN_BUOC[x.tu]||x.tu}): ${x.ly} ${dt(x.at)}${who(x.by)}`:x.loai==='khoiphuc'?`↩ Khôi phục đơn về ${TEN_BUOC[x.den]||x.den} ${dt(x.at)}${who(x.by)}`:`↩ Trả về ${TEN_BUOC[x.den]||x.den} (từ ${TEN_BUOC[x.tu]||x.tu}): ${x.ly} ${dt(x.at)}${who(x.by)}`;
 function card(o){const chiXem=view==='cua-toi';
   const map=safeUrl(o.map);
-  const han=o.duyet&&o.duyet.han,late=han&&o.status!=='xong'&&o.status!==THU&&dLocal(han)<dLocal(today());
+  const han=o.duyet&&o.duyet.han,late=han&&o.status!=='xong'&&o.status!==THU&&o.status!==HUY&&dLocal(han)<dLocal(today());
   const log=[`Sale ${o.sale||''} tạo ${dt(o.createdAt)}${o.sale?'':who(o.createdBy)}`];
   if(o.gui&&o.gui.at)log.push(`Sale gửi duyệt ${dt(o.gui.at)}${who(o.gui.by)}`);
   if(o.duyet&&o.duyet.at)log.push(`Duyệt ${dt(o.duyet.at)}${who(o.duyet.by)}`);
@@ -554,7 +572,9 @@ function card(o){const chiXem=view==='cua-toi';
   if(nhieuXe(o))o.xes.forEach(x=>{if(x.xuat)log.push(`Xe ${x.bs} đã xuất hàng ${dt(x.xuat.at)}${who(x.xuat.by)}`);if(x.giao)log.push(`Xe ${x.bs} đã giao ${dt(x.giao.at)}${who(x.giao.by)}`)});
   else if(o.xuat&&o.xuat.at)log.push(`Xác nhận xuất hàng ${dt(o.xuat.at)}${who(o.xuat.by)}`);
   if(o.xe&&o.xe.giaoAt)log.push(`Đã giao tới khách ${dt(o.xe.giaoAt)}${who(o.xe.giaoBy)}`);
+  (o.thuMotPhan||[]).forEach(x=>log.push(`Đã thu được 1 phần tiền ${dt(x.at)}${who(x.by)}`));
   if(o.thu&&o.thu.at)log.push(`Đã thu đủ tiền khách ${dt(o.thu.at)}${who(o.thu.by)}`);
+  (o.su||[]).forEach(x=>log.push(suTxt(x)));
   const kv=[
     chiXem?['Đang ở bước',(b=>`<span class="nd ${b[1]}" style="white-space:normal">${esc(b[0])}</span>`)(buocTxt(o))]:null,
     o.goc?['Mã gốc',esc(o.goc)+' (đơn tồn chuyển sang tháng này)']:null,
@@ -576,14 +596,15 @@ function card(o){const chiXem=view==='cua-toi';
   const cu=o.status===NHAP&&Date.now()-o.createdAt>2*3600e3;
   return `<article class="card" data-id="${esc(o.id)}">${o.status===NHAP&&o.id===vuaTao&&!chiXem?`<div class="status" style="margin:0;border-radius:0;background:var(--mist);color:var(--gd);font-weight:600">✅ Đã tạo đơn thành công. Kiểm tra lại nội dung bên dưới rồi bấm "Gửi Trưởng phòng duyệt".</div>`:''}
     <div class="top"><div><div class="code">${esc(o.id)}</div><div class="when">${esc(dt(o.createdAt))}</div></div>
-      ${o.status===THU&&ngayChoThu(o)>=1?`<span class="tag late">Chưa thu tiền ${ngayChoThu(o)} ngày</span>`:''}${cu?`<span class="tag late" style="background:#fff1e0;color:#f57c00">Chưa gửi duyệt ${Math.floor((Date.now()-o.createdAt)/3600e3)} giờ</span>`:''}${han?`<span class="tag${late?' late':''}">${late?'Trễ hạn':'Hạn'} ${esc(dLocal(han).toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit'}))}</span>`:''}</div>
+      ${o.status===NHAP&&traSale(o)?`<div class="status" style="margin:0;border-radius:0;font-weight:600">↩ Trưởng phòng trả về để sửa: ${esc(traSale(o).ly)}<br><span style="font-weight:400">Sửa xong bấm "Gửi Trưởng phòng duyệt" lại.</span></div>`:''}${o.status===HUY?`<div class="status" style="margin:0;border-radius:0;font-weight:600">✖ Đã huỷ${o.huy?' '+esc(dt(o.huy.at)+who(o.huy.by))+': '+esc(o.huy.ly):''}</div>`:''}${o.status===THU&&(o.thuMotPhan||[]).length?'<span class="tag">Đã thu 1 phần</span>':''}${o.status===THU&&ngayChoThu(o)>=1?`<span class="tag late">Chưa thu tiền ${ngayChoThu(o)} ngày</span>`:''}${cu?`<span class="tag late" style="background:#fff1e0;color:#f57c00">Chưa gửi duyệt ${Math.floor((Date.now()-o.createdAt)/3600e3)} giờ</span>`:''}${han?`<span class="tag${late?' late':''}">${late?'Trễ hạn':'Hạn'} ${esc(dLocal(han).toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit'}))}</span>`:''}</div>
     <div class="body">${itemsTable(o)}<dl class="kv">${kv}</dl><div class="log">${log.map(l=>`<span>${esc(l)}</span>`).join('')}</div></div>
     ${chiXem?'':actionBox(o)}</article>`;
 }
 function actionBox(o){
   if(o.status===NHAP)return `<div class="act"><div class="actions"><button type="button" class="pri" data-gui>🚀 Gửi Trưởng phòng duyệt</button>
-      <button type="button" class="link" data-edit>✏️ Sửa đơn</button><button type="button" class="link del" data-rm>🗑 Huỷ đơn</button></div></div>`;
-  const back=o.status!=='duyet'&&toanQuyen()?`<button type="button" class="link" data-back>↩ Trả về bước trước</button>`:'';
+      <button type="button" class="link" data-edit>✏️ Sửa đơn</button><button type="button" class="link del" data-rm>🗑 Xoá đơn</button></div></div>`;
+  if(o.status===HUY)return toanQuyen()?`<div class="act"><div class="actions"><button type="button" class="pri" data-khoi-phuc>↩ Khôi phục đơn (về ${esc(TEN_BUOC[(o.huy||{}).tu]||'bước cũ')})</button></div></div>`:'';
+  const back=toanQuyen()?`<button type="button" class="link" data-back>${o.status==='duyet'?'↩ Trả sale sửa':'↩ Trả về bước trước'}</button>`+(o.status!=='xong'?`<button type="button" class="link del" data-huy>✖ Huỷ đơn</button>`:''):'';
   if(o.status==='duyet'){
     const d=o.duyet||{};
     const rows=(o.items||[]).map((it,i)=>{const n=itNoi(o,it);return `<div class="pick${n==='xuong'?' xg':''}" data-i="${i}">
@@ -596,7 +617,7 @@ function actionBox(o){
       <div><label>Ngày xong dự kiến từng điểm bốc *</label><div class="ngayDs"></div></div>
       <div><label>Hạn giao khách (tự lấy ngày muộn nhất, sửa được)</label><input type="date" name="han" required value="${esc(d.han||'')}" min="${today()}"${d.han?' data-tay="1"':''}></div>
       <div class="actions"><button class="pri">Duyệt → chuyển soạn hàng</button>
-        <button type="button" class="link" data-edit>Sửa đơn</button><button type="button" class="link del" data-rm>Xoá đơn</button></div></form>`;
+        <button type="button" class="link" data-edit>Sửa đơn</button>${back}</div></form>`;
   }
   if(o.status==='soan'){
     const L=diemDs(o),D=o.duyet||{},done=L.filter(k=>xongDiem(o,k)),con=L.filter(k=>!xongDiem(o,k));
@@ -630,10 +651,10 @@ function actionBox(o){
       ${(o.anhXe||[]).length?khoiAnh(o,'anhXe','Ảnh hàng trên xe (lúc xuất)',''):''}
       ${nhieuXe(o)?o.xes.map((x,i)=>(o['anhXe'+i]||[]).length?khoiAnh(o,'anhXe'+i,'Ảnh hàng trên xe '+x.bs,''):'').join(''):''}
       ${khoiAnh(o,'anh','Ảnh hàng đã giao','📷 Thêm ảnh hàng đã giao')}
-      ${o.status===THU?`<div class="actions">${duocThu(o)?`<button type="button" class="pri" data-thu>💰 Đã thu đủ tiền của khách → Hoàn tất</button>`:`<span class="cho">⏳ Chờ sale ${esc(o.sale||'')} xác nhận thu tiền</span>`}${back}</div>`
+      ${o.status===THU?`<div class="actions">${duocThu(o)?`<button type="button" class="pri" data-thu>💰 Đã thu đủ tiền của khách → Hoàn tất</button><button type="button" data-mot-phan>💵 Đã thu được 1 phần</button>`:`<span class="cho">⏳ Chờ sale ${esc(o.sale||'')} xác nhận thu tiền</span>`}${back}</div>`
        :o.status!==GIAO?`<div class="actions">${back}</div>`
-       :nhieuXe(o)?`<div class="xeList">${o.xes.map((x,i)=>x.giao?`<span class="done">✓ Xe ${esc(x.bs)} đã giao ${esc(dt(x.giao.at))}${esc(who(x.giao.by))}</span>`:`<button type="button" class="pri" data-giao-xe="${i}">✅ Xe ${esc(x.bs)} đã giao tới khách</button>`).join('')}</div><div class="actions">${back}</div>`
-       :`<div class="actions"><button type="button" class="pri" data-giao-xong>✅ Đã giao tới khách → Chờ thu tiền</button>${back}</div>`}</form>`;
+       :nhieuXe(o)?`<div class="xeList">${o.xes.map((x,i)=>x.giao?`<span class="done">✓ Xe ${esc(x.bs)} đã giao ${esc(dt(x.giao.at))}${esc(who(x.giao.by))}</span>`:duocThu(o)?`<button type="button" class="pri" data-giao-xe="${i}">✅ Xe ${esc(x.bs)} đã giao tới khách</button>`:`<span class="cho">⏳ Xe ${esc(x.bs)}: chờ sale ${esc(o.sale||'')} xác nhận đã giao</span>`).join('')}</div><div class="actions">${back}</div>`
+       :`<div class="actions">${duocThu(o)?'<button type="button" class="pri" data-giao-xong>✅ Đã giao tới khách → Chờ thu tiền</button>':`<span class="cho">⏳ Chờ sale ${esc(o.sale||'')} xác nhận đã giao</span>`}${back}</div>`}</form>`;
 }
 function xeRow(o,i,tatCa){const D=diemDs(o);
   return `<div class="xeRow" data-xe-row><div class="xeHd"><span data-xe-so>Xe ${i+1}</span><button type="button" class="link del" data-bo-xe hidden>Bỏ xe này</button></div>
@@ -648,8 +669,8 @@ function khoiAnh(o,tr,nhan,nut){const ds=o[tr]||[],coUp=!cuBan||tgAnh();
   return `<div><label>${esc(nhan)}${ds.length?` (${ds.length})`:''}</label>${anh?`<div class="anh">${anh}</div>`:''}
     ${!nut?'':coUp?`<label class="up" style="margin-top:6px"><input type="file" accept="image/*" multiple data-up-anh="${tr}">${nut}</label>`:`<div class="hint" style="margin:6px 0 0">Để thêm ảnh: mở link cài đặt Telegram (quản lý gửi trong nhóm) trên máy này một lần.</div>`}</div>`}
 function counts(){
-  const c={duyet:0,soan:0,xe:0,xong:0,[GIAO]:0,[XUAT]:0,[NHAP]:0,[THU]:0};orders.forEach(o=>c[o.status]!=null&&(o.status!==NHAP&&o.status!==THU||cuaMinh(o))&&c[o.status]++);
-  $('#c-thu-tien').textContent=c[THU];
+  const c={duyet:0,soan:0,xe:0,xong:0,[GIAO]:0,[XUAT]:0,[NHAP]:0,[THU]:0,[HUY]:0};orders.forEach(o=>c[o.status]!=null&&(o.status!==NHAP&&o.status!==THU||cuaMinh(o))&&c[o.status]++);
+  $('#c-thu-tien').textContent=c[THU];$('#c-da-huy').textContent=c[HUY];
   $('#c-cho-gui').textContent=c[NHAP];
   $('#c-dang-giao').textContent=c[GIAO];$('#c-xuat-hang').textContent=c[XUAT];$('#c-duyet').textContent=c.duyet;$('#c-soan-hang').textContent=c.soan;$('#c-dieu-xe').textContent=c.xe;$('#c-hoan-tat').textContent=c.xong;
 }
@@ -791,7 +812,10 @@ $('#list').addEventListener('click',async e=>{
         if(!con){await api('patch',id,{xes,status:THU,xe:Object.assign({},o.xe||{},{giaoAt:now,giaoBy:myName()})});bao('xong',id);toast(`Đơn ${id} đã giao xong (đủ ${xes.length} xe) → Thu tiền`)}
         else{await api('patch',id,{xes});toast(`Đã ghi nhận xe ${x.bs}. Còn ${con} xe đang giao`)}}}
     else if(b.dataset.all){const f=b.closest('form');[].forEach.call(f.querySelectorAll('.pick'),row=>{const ra=row.querySelector(`input[value="${b.dataset.all}"]`);ra.checked=true;setNoi(row,b.dataset.all)});veNgay(f)}
-    else if('back' in b.dataset){const i=STEP_ORDER.indexOf(o.status);if(i>0&&await ask(`Trả đơn ${id} về bước trước?`)){const to=STEP_ORDER[i-1],p={status:to};if(to==='soan')p.soan=null;if(to==='xe'){p.xe=null;p.xes=null}if(to===XUAT){p.xuat=null;if(nhieuXe(o))p.xes=o.xes.map(y=>Object.assign({},y,{xuat:null,giao:null}))}if(to===THU)p.thu=null;if(to===GIAO&&o.xe){p.xe=Object.assign({},o.xe);delete p.xe.giaoAt;delete p.xe.giaoBy;if(nhieuXe(o))p.xes=o.xes.map(y=>Object.assign({},y,{giao:null}))}await api('patch',id,p)}}
+    else if('motPhan' in b.dataset){if(await ask(`Ghi nhận đã thu được 1 PHẦN tiền của khách ${o.kh||''} (đơn ${id})? Đơn vẫn ở bước Thu tiền cho tới khi thu đủ.`)){b.disabled=true;await api('patch',id,{thuMotPhan:(o.thuMotPhan||[]).concat({by:myName(),at:Date.now()})});bao('motphan',id);toast('Đã ghi nhận thu 1 phần – '+id)}}
+    else if('huy' in b.dataset){const ly=await askLy(`Huỷ đơn ${id} của ${o.kh||''}? Đơn vẫn được lưu ở tab "Đã huỷ". Ghi lý do:`);if(ly){b.disabled=true;const x={loai:'huy',tu:o.status,ly,by:myName(),at:Date.now()};await api('patch',id,{status:HUY,huy:x,su:(o.su||[]).concat(x)});bao('huy',id);toast('Đã huỷ đơn '+id)}}
+    else if('khoiPhuc' in b.dataset){const to=(o.huy&&o.huy.tu)||'duyet';if(await ask(`Khôi phục đơn ${id} về bước ${TEN_BUOC[to]||to}?`)){b.disabled=true;await api('patch',id,{status:to,huy:null,su:(o.su||[]).concat({loai:'khoiphuc',den:to,by:myName(),at:Date.now()})});bao('khoiphuc',id);toast('Đã khôi phục đơn '+id)}}
+    else if('back' in b.dataset){const i=STEP_ORDER.indexOf(o.status),to0=STEP_ORDER[i-1],ly=i>0?await askLy(to0===NHAP?`Trả đơn ${id} về cho sale ${o.sale||''} sửa. Ghi cần sửa gì:`:`Trả đơn ${id} về bước "${TEN_BUOC[to0]}"? Ghi lý do:`):null;if(ly){const to=to0,p={status:to,su:(o.su||[]).concat({loai:'tra',tu:o.status,den:to,ly,by:myName(),at:Date.now()})};if(to==='soan')p.soan=null;if(to==='xe'){p.xe=null;p.xes=null}if(to===XUAT){p.xuat=null;if(nhieuXe(o))p.xes=o.xes.map(y=>Object.assign({},y,{xuat:null,giao:null}))}if(to===THU)p.thu=null;if(to===GIAO&&o.xe){p.xe=Object.assign({},o.xe);delete p.xe.giaoAt;delete p.xe.giaoBy;if(nhieuXe(o))p.xes=o.xes.map(y=>Object.assign({},y,{giao:null}))}await api('patch',id,p);bao('tra',id);toast(to===NHAP?`Đã trả đơn ${id} về sale sửa`:`Đã trả đơn ${id} về ${TEN_BUOC[to]}`)}}
     else if('giaoXong' in b.dataset){if(!myName()){$('#me').focus();return toast('Nhập tên của bạn ở ô "Bạn là" trước khi xác nhận.')}
       if(await ask((o.anh||[]).length?`Xác nhận đơn ${id} đã giao tới tay khách?`:`Đơn ${id} chưa có ảnh hàng đã giao. Vẫn xác nhận đã giao xong?`)){
         b.disabled=true;await api('patch',id,{status:THU,xe:Object.assign({},o.xe||{},{giaoAt:Date.now(),giaoBy:myName()})});bao('xong',id);toast(`Đơn ${id} đã giao xong → Thu tiền`)}}
