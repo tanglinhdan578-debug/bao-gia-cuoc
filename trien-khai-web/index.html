@@ -46,6 +46,7 @@ legend{font-family:"Space Grotesk",Inter,sans-serif;font-size:19px;font-weight:5
 .items{display:grid;gap:10px}
 .item{display:grid;gap:10px;grid-template-columns:minmax(0,2fr) minmax(0,.9fr) minmax(0,1.2fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr) 44px;align-items:end;background:var(--card);padding:12px;border-radius:10px;border:1px solid var(--line)}
 .item .sl{grid-column:span 3}
+.goi{position:absolute;left:0;right:0;top:100%;z-index:5;background:var(--card);border:1px solid var(--g);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.15);max-height:330px;overflow:auto}.goi[hidden]{display:none}.goi button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:8px 12px;min-height:44px;font-weight:400}.goi button span{color:var(--mute);font-size:13px}.item .ten{position:relative}
 .item .calc{grid-column:1/-1;font-size:14px;color:var(--mute);margin-top:-4px}
 .item .calc strong{color:var(--gd);font-weight:600}
 .x{padding:0;width:44px;font-size:20px;color:var(--red)}
@@ -368,8 +369,13 @@ function calcItem(it){
 }
 
 /* ---------- Form tạo đơn ---------- */
-const DVT={m2:'m² (đá)',tan:'tấn',kg:'kg',lit:'lít',bao:'bao'};
-const DVT_CHON={m2:'m² (đá)',tan:'tấn',kg:'kg',lit:'lít (1 lít = 1kg)',bao:'bao (25kg)'};
+const DVT={m2:'m² (đá)',tan:'tấn',kg:'kg',lit:'lít',bao:'bao',vien:'viên',kien:'kiện',thung:'thùng',cai:'cái',cuon:'cuộn',lop:'lớp'};
+const DVT_CHON={m2:'m² (đá)',tan:'tấn',kg:'kg',lit:'lít (1 lít = 1kg)',bao:'bao (25kg)',vien:'viên',kien:'kiện',thung:'thùng',cai:'cái',cuon:'cuộn',lop:'lớp'};
+/* Danh mục sản phẩm (tên, quy cách, đơn vị, mã hàng) – gõ vài chữ ở ô Tên sản phẩm để chọn nhanh */
+const SP=[["Đá ong","20x60x1.2","m2","TN-206012"],["Đá ong","15x60x1.2","m2","TN-156012"],["Đá ong","10x60x1.2","m2","TN-106012"],["Đá ong","30x60x1.2","m2","TN-306012"],["Đá ong","10x10x2","m2","TN-101020"],["Đá ong","10x20x2","m2","TN-102020"],["Đá ong","20x20x2","m2","TN-202020"],["Đá ong","10x60x2","m2","TN-106020"],["Đá ong","15x60x2","m2","TN-156020"],["Đá ong","20x60x2","m2","TN-206020"],["Đá ong","30x60x2","m2","TN-306020"],["Đá ong","30x60x3","m2","TN-306030"],["Đá ong quay","10x10","vien","DOQ-1010"],["Đá ong quay","10x20","vien","DOQ-1020"],["Đá ong quay","20x20","vien","DOQ-2020"],["Đá ong quay","20x30","vien","DOQ-2030"],["Đá bazan đen khò","10x10x2","m2","BZDK-101020"],["Đá bazan đen khò","20x20x2","m2","BZDK-202020"],["Đá bazan đen khò","30x30x2","m2","BZDK-303020"],["Đá bazan đen khò","30x60x2","m2","BZDK-306020"],["Đá bazan đen khò","10x10x3","m2","BZDK-101030"],["Đá Bìa","","kien","ĐB"],["Đá Bìa Bazan","","m2","ĐBBZ"],["Đá sọc dưa","30x60x2","m2","SD-306020"],["Đá sọc dưa","10x10x2","m2","SD-101020"],["Rối xám vàng","22 lớp","kien","RXV"],["Đá rối vàng cổ điển","","m2","RVCD"],["Đá rối Trắng Sữa","","lop","ĐRTS"],["Đá rối vàng chẻ tay","40x60","m2","RVCT-4060"],["Đá rối vàng băm","","m2","RVB"],["Đá rối xanh đen","","kien","RXD"],["Đá rối vàng ánh kim","","kien","RVAK"],["Đá rối vàng hướng dương","","kien","RVHD"],["Đá rối vàng đa sắc","","kien","RVĐS"],["Đá xanh thanh hóa","30x60x2","m2","XTH-306020"],["Đá xanh đen Thanh Hóa","","m2","XDTH"],["Đá chẻ phước hòa","30x60","vien","CTPH-3060"],["Đá bước dạo bazan","60x80x3","vien","BDBZ-608030"],["Đá bước dạo bazan","40x50x3","vien","BDBZ-405030"],["Đá bước dạo granite","30x60x6","vien","BDGRN-306060"],["Đá bốc đen","10x10","m2","BDCT-1010"],["Đá bốc đen","10x20","m2","BDCT-1020"],["Đá bốc đen","15x30","m2","BDCT-1530"],["Đá bốc đen","30x60","m2","BDCT-3060"],["Đá Cubic chẻ tay","10x10x5","m2","CBCT-1010x5"],["Đá Cubic chẻ tay","10x10x10","m2","CBCT-1010x10"],["Đá ghép trắng sữa","10x50cm","m2","ĐGTS-1050"],["Đá Trung Đông Z Nhỏ","","m2","ĐTĐZN"],["Đá Trung Đông Z Lớn","","m2","ĐTĐZL"],["Đá Tự Nhiên Gabro Khò","60x120x2","m2","GabroXDK"],["Slap Granite Hồng Mận","","m2","SGHM"],["Slap Granite Hồng Mận loại 2","","m2","SGHML2"],["Sân vườn gõ cạnh GT","2cm","kien","GT-20"],["Sân vườn gõ cạnh GT","3cm","kien","GT-30"],["Sân vườn gõ cạnh GT","5cm","kien","GT-50"],["Thạch Anh trắng TAT","20x60","m2","TAT-2060"],["Thạch Anh trắng TAT","15x60","m2","TAT-1560"],["Thạch Anh trắng TAT","10x60x1.2","m2","TAT-106012"],["Thạch Anh vàng TAV","20x20","m2","TAV-2020"],["Thạch Anh vàng TAV","10x20","m2","TAV-1020"],["Thạch Anh vàng TAV","10x10","m2","TAV-1010"],["Thạch Anh vàng TAV","30x60x2","m2","TAV-3060"],["Đá tự nhiên Hoa Sơn Xanh","30x60x2","m2","HSX-306020"],["Sỏi vò vàng 24 (50kg)","","tan","SVV-24"],["Sỏi vò vàng 46 (50kg)","","tan","SVV-46"],["Sỏi vàng 12 (12kg)","","tan","SV-12"],["Sỏi vàng 1cm(12kg)","","tan","SV-1"],["Sỏi vàng 23 (12kg)","","tan","SV-23"],["Sỏi trắng 12 (15kg)","","tan","ST-12"],["Sỏi trắng 23 (15kg)","","tan","ST-23"],["Sỏi đen","","tan","SD"],["Sỏi xám đen 1-2cm","","tan","SXD-12"],["Sỏi xám đen 2-3cm","","tan","SXD-23"],["Sỏi củi (Đá cuội 30-40cm)","","tan","SC-30-40"],["Sỏi củi (Đá cuội 2-7cm)","","tan","SC-2-7"],["Sỏi củi (Đá cuội 5-10cm)","","tan","SC-5-10"],["Sỏi củi (Đá cuội 5-15cm)","","tan","SC-5-15"],["Sỏi củi (Đá cuội 80cm)","","tan","SC-80"],["Sỏi suối 1-2cm","1cm-2cm","tan","SS12"],["Sỏi suối 2-3cm","","tan","SS23"],["Sỏi suối 2-4mm","","tan","SS24"],["Sỏi vò granite","","tan","SVG"],["Dung dịch chống thấm AWS3000","","lit","AWS3000"],["Dung dịch chống thấm AWS6000","","lit","AWS6000"],["Pallet","","cai","Pallet"],["PE","","thung","PE"],["Lưới","","cuon","LƯỚI"],["KEO","","thung","KEO"],["Keo TC1 Trong nhà","","bao","KEO TC1"],["Keo C1 Trong nhà","","bao","KEO C1"],["Keo C2 ngoài trời","","bao","KEO C2"],["Đá dán lưới","31x62x2","m2","HPS"],["Đá dán lưới dl01","","m2","DL01"]];
+const boDau=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'d').toLowerCase();
+const SP_TIM=SP.map(x=>boDau(x[0]+' '+x[1]+' '+x[3]));
+function timSP(q){const t=boDau(q).split(/\s+/).filter(Boolean);if(!t.length)return[];const kq=[];SP.forEach((x,i)=>{const s=' '+SP_TIM[i].replace(/[-(]/g,' ');if(t.every(w=>s.indexOf(w)>=0))kq.push([(t.every(w=>s.indexOf(' '+w)>=0)?0:2)+(boDau(x[0]).indexOf(t[0])===0?0:1),i])});return kq.sort((a,b)=>a[0]-b[0]||a[1]-b[1]).slice(0,8).map(k=>k[1])}
 const laM2=it=>!it.dvt||it.dvt==='m2';
 // Số lượng của 1 hàng để hiển thị: đá tính m² + viên, hàng khác tính theo tấn/kg/lít/bao
 const slTxt=it=>laM2(it)?`${fmt(it.m2)} m² (${fmt(it.vien,0)} viên)`:`${fmt(it.sl)} ${DVT[it.dvt]||it.dvt}`;
@@ -377,7 +383,7 @@ const blank=()=>({ten:'',dvt:'m2',qc:'',unit:'auto',m2:'',vien:'',sl:'',manual:f
 let items=[blank()];
 function itemRow(it,i){
   return `<div class="item" data-i="${i}">
-   <div class="ten"><label>Tên sản phẩm</label><input data-k="ten" value="${esc(it.ten)}" placeholder="Đá xanh rêu băm"></div>
+   <div class="ten"><label>Tên sản phẩm</label><input data-k="ten" value="${esc(it.ten)}" placeholder="Gõ vài chữ: ong 30, soi vang…" autocomplete="off"><div class="goi" hidden></div></div>
    <div><label>Tính theo</label><select data-k="dvt">${Object.keys(DVT).map(v=>`<option value="${v}"${(it.dvt||'m2')===v?' selected':''}>${DVT_CHON[v]}</option>`).join('')}</select></div>
    <div><label>Quy cách</label><input data-k="qc" value="${esc(it.qc)}" placeholder="${laM2(it)?'30x60x2':'VD: bao 50kg'}"></div>
    ${laM2(it)?`<div><label>Đơn vị</label><select data-k="unit">${[['auto','Tự nhận'],['cm','cm'],['mm','mm']].map(([v,l])=>`<option value="${v}"${it.unit===v?' selected':''}>${l}</option>`).join('')}</select></div>
@@ -400,7 +406,7 @@ function updCalc(i){
 const KG={tan:1000,kg:1,lit:1,bao:25};
 function tanChiTiet(list){let t=0;const parts={},thieu=[];
   for(const it of list){
-    if(!laM2(it)){const q=num(it.sl),k=KG[it.dvt];if(q&&k){const x=q*k/1000;t+=x;parts[it.dvt]=(parts[it.dvt]||0)+x}continue}
+    if(!laM2(it)){const q=num(it.sl),k=KG[it.dvt];if(q&&k){const x=q*k/1000;t+=x;parts[it.dvt]=(parts[it.dvt]||0)+x}else if(q&&(it.ten||'').trim())thieu.push(it.ten.trim()+' ('+DVT[it.dvt]+')');continue}
     const {p,m2}=calcItem(it);if(p&&p.day&&m2){const x=m2*p.day*2.7;t+=x;parts.da=(parts.da||0)+x}else if(m2&&(it.ten||'').trim())thieu.push(it.ten.trim())}
   return {t,parts,thieu}}
 function estTan(list){return tanChiTiet(list).t}
@@ -409,7 +415,7 @@ function updTan(){
   const ten={da:'đá',tan:'hàng tấn',kg:'hàng kg',lit:'hàng lít',bao:'hàng bao'};
   h.hidden=!t&&!thieu.length;
   h.innerHTML=(t?`Tổng ước tính ≈ <b>${fmt(t,2)} tấn</b>`+(Object.keys(parts).length>1||!parts.da?` (${Object.keys(parts).map(k=>ten[k]+' '+fmt(parts[k],2)).join(' + ')})`:' (đá theo độ dày 2,7 tấn/m³)')+` <button type="button" id="useTan">Dùng</button>`:'')
-    +(thieu.length?`<br><span style="color:#f57c00">Chưa tính được: ${esc(thieu.join(', '))} – ghi quy cách có độ dày (vd 30x60x2) để cộng vào.</span>`:'');
+    +(thieu.length?`<br><span style="color:#f57c00">Chưa tính được: ${esc(thieu.join(', '))} – đá m² cần quy cách có độ dày (vd 30x60x2); hàng tính theo viên/kiện… tự cộng vào ô Số tấn.</span>`:'');
   // Ô số tấn còn trống (hoặc đang là số tự tính) thì tự điền tổng ước tính
   if(t&&(!tan.value.trim()||tan.dataset.tu==='1')){tan.value=fmt(t,2);tan.dataset.tu='1'}
   else if(!t&&tan.dataset.tu==='1'){tan.value='';delete tan.dataset.tu}
@@ -420,11 +426,17 @@ $('#items').addEventListener('input',e=>{
   const i=+e.target.closest('.item').dataset.i;items[i][k]=e.target.value;
   if(k==='vien')items[i].manual=e.target.value!=='';
   if(k!=='vien'&&k!=='ten')updCalc(i); else if(k==='vien')updCalc(i);
+  if(k==='ten')goiY(e.target,i);
   saveDraft();
 });
 $('#items').addEventListener('change',e=>{if(e.target.dataset.k==='dvt'){const i=+e.target.closest('.item').dataset.i;items[i].dvt=e.target.value;renderItems();saveDraft();return}
   if(e.target.dataset.k==='unit'){const i=+e.target.closest('.item').dataset.i;items[i].unit=e.target.value;updCalc(i);saveDraft()}});
+function goiY(inp,i){const box=inp.parentNode.querySelector('.goi'),L=timSP(inp.value);if(!L.length){box.hidden=true;return}
+  box.innerHTML=L.map(j=>{const x=SP[j];return `<button type="button" data-sp="${j}" data-i="${i}"><b>${esc(x[0])}</b>${x[1]?' · '+esc(x[1]):''} <span>${esc(DVT[x[2]]||x[2])}</span></button>`}).join('');box.hidden=false}
+$('#items').addEventListener('focusout',e=>{if(e.target.dataset.k==='ten'){const box=e.target.parentNode.querySelector('.goi');setTimeout(()=>{box.hidden=true},250)}});
+$('#items').addEventListener('focusin',e=>{if(e.target.dataset.k==='ten'&&e.target.value.trim())goiY(e.target,+e.target.closest('.item').dataset.i)});
 $('#items').addEventListener('click',e=>{
+  const g=e.target.closest('[data-sp]');if(g){const x=SP[+g.dataset.sp],i=+g.dataset.i,it=items[i];it.ten=x[0];it.qc=x[1];it.dvt=x[2];it.manual=false;if(x[1]&&laM2(it))it.unit='auto';renderItems();saveDraft();const r=$(`.item[data-i="${i}"]`),n=r&&r.querySelector(laM2(it)?'[data-k=m2]':'[data-k=sl]');if(n)n.focus();return}
   const d=e.target.closest('[data-del]');if(d){items.splice(+d.dataset.del,1);renderItems();saveDraft();return}
   const a=e.target.closest('[data-auto]');if(a){const i=+a.dataset.auto;items[i].manual=false;updCalc(i);saveDraft()}
 });
