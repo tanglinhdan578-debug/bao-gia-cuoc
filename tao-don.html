@@ -168,7 +168,8 @@ details[open] summary{margin-bottom:12px}
         <h2>Hàng hóa</h2>
         <div id="items"></div>
         <button type="button" class="btn ghost sm" id="add">+ Thêm dòng hàng</button>
-        <div class="tot" style="margin-top:12px"><span>Thành tiền</span><span id="tTong">0</span></div>
+        <div class="f" style="margin-top:12px"><label for="cuoc">Cước vận chuyển (đ), không bắt buộc</label><input id="cuoc" inputmode="numeric" placeholder="Để trống nếu không báo cước riêng"></div>
+        <div class="tot"><span>Thành tiền</span><span id="tTong">0</span></div>
         <div class="two">
           <div class="f"><label for="tamung">Tạm ứng (đ)</label><input id="tamung" inputmode="numeric" placeholder="0"></div>
           <div class="f"><label for="tuPct">Tỉ lệ tạm ứng</label><input id="tuPct" readonly tabindex="-1" placeholder="Chọn mốc bên dưới hoặc gõ số tiền"></div>
@@ -303,7 +304,7 @@ const nextSo = () => orders().filter(o => (o.ho || 'ts') === ho).reduce((m, o) =
 
 function today() { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }
 function lineTotal(it) { return Math.round(decimal(it.sl) * num(it.gia)); }
-function total() { return items.reduce((s, it) => s + lineTotal(it), 0); }
+function total() { return items.reduce((s, it) => s + lineTotal(it), 0) + num($('cuoc').value); }
 
 function renderItems() {
   $('items').innerHTML = items.map((it, i) => `
@@ -327,7 +328,7 @@ function readForm() {
   return {
     kh: $('kh').value.trim(), sdt: $('sdt').value.trim(), diadiem: $('diadiem').value.trim(),
     tg: $('tg').value.trim(), ngay: $('ngay').value || today(), so: $('so').value.trim(), ma: $('ma').value.trim(),
-    items: items.map(x => ({ ...x })), tamung: num($('tamung').value), pct, terms,
+    items: items.map(x => ({ ...x })), tamung: num($('tamung').value), cuoc: num($('cuoc').value), pct, terms,
     ho, sale, ha: document.querySelector('[name=ha]:checked').value === '1',
     vc: document.querySelector('[name=vc]:checked').value === '1'
   };
@@ -378,7 +379,8 @@ function renderSheet() {
         <tr><th rowspan="2">STT</th><th rowspan="2">TÊN HÀNG</th><th>Quy cách (cm)</th><th rowspan="2">Số Viên</th><th rowspan="2">ĐVT</th><th rowspan="2">Số lượng</th><th rowspan="2">ĐƠN GIÁ (VNĐ)</th><th rowspan="2">THÀNH TIỀN</th></tr>
         <tr><th>(W x L x H)</th></tr>
       </thead>
-      <tbody>${body}
+      <tbody>${body}${o.cuoc ? `
+        <tr class="s"><td colspan="7" class="k">Cước Vận Chuyển</td><td>${vnd(o.cuoc)}</td></tr>` : ''}
         <tr class="s red"><td colspan="7" class="k">Thành Tiền</td><td>${vnd(tong) || '0'}</td></tr>
         <tr class="s"><td colspan="7" class="k">Tạm Ứng${o.pct ? ` (${o.pct}%)` : ''}</td><td>${vnd(o.tamung) || '0'}</td></tr>
         <tr class="s"><td colspan="7" class="k">Tổng Thanh Toán Còn Lại</td><td>${con < 0 ? '-' + vnd(-con) : (vnd(con) || '0')}</td></tr>
@@ -422,7 +424,8 @@ function renderMaika(o, c, A, H, rows, tong, con, d, m, y) {
       <colgroup><col style="width:70px"><col style="width:270px"><col style="width:290px"><col style="width:120px"><col style="width:115px"><col style="width:120px"><col></colgroup>
       <thead><tr><th rowspan="2">STT</th><th rowspan="2">TÊN HÀNG</th><th>Quy cách (cm)</th><th rowspan="2">ĐVT</th><th rowspan="2">SỐ LƯỢNG</th><th rowspan="2">ĐƠN GIÁ (VNĐ)</th><th rowspan="2">THÀNH TIỀN</th></tr>
         <tr><th>(W x L x H)</th></tr></thead>
-      <tbody>${body}
+      <tbody>${body}${o.cuoc ? `
+        <tr class="s"><td colspan="6" class="k">Cước vận chuyển</td><td class="r">${vnd(o.cuoc)}</td></tr>` : ''}
         <tr class="s red"><td colspan="6" class="k">Tổng đơn hàng</td><td class="r">${vnd(tong) || '0'}</td></tr>
         <tr class="s red"><td colspan="6" class="k">Tạm ứng${o.pct ? ` (${o.pct}%)` : ''}</td><td class="r">${vnd(o.tamung) || '0'}</td></tr>
         <tr class="s"><td colspan="6" class="k">Còn lại</td><td class="r">${con < 0 ? '-' + vnd(-con) : (vnd(con) || '0')}</td></tr>
@@ -473,6 +476,7 @@ $('add').onclick = () => { items.push(blankItem()); renderItems(); renderSheet()
 $('pcts').onclick = e => { const p = +e.target.dataset.p; if (p) setPct(p === pct ? 0 : p); };
 $('tamung').addEventListener('input', () => { pct = 0; });
 $('tamung').addEventListener('focusout', e => { if (e.target.value) e.target.value = vnd(num(e.target.value)); });
+$('cuoc').addEventListener('focusout', e => { if (e.target.value) e.target.value = vnd(num(e.target.value)) || ''; });
 $('frm').addEventListener('input', e => { if (!e.target.dataset.k) renderSheet(); });
 $('frm').addEventListener('change', e => {
   if (TK.includes(e.target.id)) { const t = {}; for (const k of TK) t[k] = $(k).value; localStorage.setItem(lsTerms(ho), JSON.stringify(t)); }
@@ -597,7 +601,7 @@ $('hist').addEventListener('click', e => {
 
 function load(o) {
   for (const k of ['kh', 'sdt', 'diadiem', 'tg', 'ngay', 'so', 'ma']) $(k).value = o[k] || '';
-  $('tamung').value = vnd(o.tamung); pct = o.pct || 0;
+  $('tamung').value = vnd(o.tamung); $('cuoc').value = vnd(o.cuoc) || ''; pct = o.pct || 0;
   if (o.ho) { ho = o.ho; localStorage.setItem('don_ho', ho); }
   sale = o.sale || saleOf(ho);
   const dt = savedTerms(ho);
