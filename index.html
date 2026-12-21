@@ -176,24 +176,9 @@ h2{font-size:17px;margin:18px 0 8px;font-weight:700}
 .gtb tr.r:hover td.p.on{background:var(--mint)}
 .gtb .q{font-weight:600}
 .gtb small{display:block;color:var(--mute);font-size:12px;font-weight:400}
-.glh{display:inline-block;background:var(--amb);color:var(--ambink);font-weight:800;font-size:13px;border-radius:6px;padding:4px 8px;white-space:normal;text-align:center}
+.glh{display:inline-block;margin-top:4px;background:var(--amb);color:var(--ambink);font-weight:700;font-size:12px;border-radius:6px;padding:2px 6px}
 .gna{color:var(--mute);font-size:13px}
 .gnote{background:var(--amb);color:var(--ambink);border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0}
-.gkey{border:1.5px solid var(--ink);border-radius:14px;padding:16px;margin:12px 0;background:var(--panel)}
-.gkey ol{padding-left:20px;margin:8px 0;font-size:14px}
-.gkey a{color:var(--ink)}
-.gbar{position:sticky;bottom:0;background:var(--bg);border-top:1.5px solid var(--ink);padding:10px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px;z-index:5}
-.ged{display:flex;flex-direction:column;gap:8px}
-.gec{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--panel);display:flex;flex-direction:column;gap:6px}
-.gl2{display:grid;grid-template-columns:1.4fr 1fr;gap:6px}
-.gec input[type=text],.gec input[type=number]{font:inherit;font-size:16px;min-height:42px;padding:6px 8px;width:100%;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
-.gec input[type=number]{text-align:right;font-weight:700}
-.gpr{display:grid;gap:6px}
-.gpr label{font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:2px}
-.gft{display:flex;justify-content:space-between;align-items:center}
-.glk{font-size:14px;display:flex;gap:6px;align-items:center}
-.gec .x{font:inherit;border:0;background:none;color:var(--mute);font-size:24px;width:44px;height:44px;cursor:pointer}
-.gadd{font:inherit;font-size:14px;font-weight:700;border:1.5px dashed var(--line);border-radius:10px;background:none;color:var(--ink);padding:8px 12px;margin-top:6px;cursor:pointer;min-height:40px}
 @media(max-width:560px){.gtb{font-size:14px}.gtb td,.gtb th{padding-left:3px;padding-right:3px}}
 </style>
 </head>
@@ -287,8 +272,7 @@ h2{font-size:17px;margin:18px 0 8px;font-weight:700}
   </details>
   </section>
   <section id="pGD" role="tabpanel" aria-labelledby="tabGD" hidden>
-  <div class="gtop"><p class="gsrc" id="gsrc">Đang tải bảng giá…</p><button class="kbtn s" id="gedit" type="button">Cập nhật giá</button></div>
-  <div id="gkeybox"></div>
+  <div class="gtop"><p class="gsrc" id="gsrc">Đang tải bảng giá…</p><button class="kbtn s" id="gedit" type="button" hidden>Sửa giá (Google Sheet)</button></div>
   <div class="sbar">
     <div class="sbox">
       <input id="gq" type="search" autocomplete="off" placeholder="Tìm tên đá hoặc quy cách, VD: ong 30x60" aria-label="Tìm giá đá">
@@ -298,7 +282,7 @@ h2{font-size:17px;margin:18px 0 8px;font-weight:700}
   <div class="gseg" id="gcust" aria-label="Loại khách"></div>
   <div class="chips" id="gcats" aria-label="Nhóm đá"></div>
   <div id="gview"></div>
-  <p class="foot">Bấm vào một dòng để sao chép giá gửi khách. Giá chưa gồm cước vận chuyển. Đá bazan nguồn hàng ít, giá hay đổi: liên hệ trưởng phòng trước khi báo khách.</p>
+  <p class="foot">Bấm vào một dòng để sao chép giá gửi khách. Giá chưa gồm cước vận chuyển. Giá cập nhật theo Google Sheet bảng giá, ai có link Sheet đều sửa được; sửa xong mở lại tab này là thấy giá mới. Dòng có ghi chú “hỏi lại trưởng phòng” (như đá bazan) thì xác nhận trước khi chốt với khách.</p>
   </section>
   <section id="pTD" role="tabpanel" aria-labelledby="tabTD" hidden><iframe id="tdf" title="Tạo đơn đặt hàng"></iframe></section>
   <section id="pTK" role="tabpanel" aria-labelledby="tabTK" hidden>
@@ -725,75 +709,80 @@ if(location.hash==='#ton-kho')showTab('tk');else if(location.hash==='#tao-don')s
 </script>
 
 <script>
-// ---- Tab Giá đá: tra giá nhanh cho sale, trưởng phòng cập nhật giá cho cả đội ----
+// ---- Tab Giá đá: tra giá nhanh cho sale. Giá lấy từ Google Sheet chung, ai có link Sheet đều sửa được ----
 {
-const GD_SEED={"ngay":"28/10/2026","nguon":"BẢNG GIÁ HỘ KINH DOANH 28.10.2026","nhom":[{"ten":"Đá ong","cot":["Khách lẻ","KTS","Cửa hàng"],"sp":[{"ten":"Đá ong 1,2 cm","qc":"10x20x1,2","dv":"m²","g":[117500,113750,106250]},{"ten":"Đá ong 1,2 cm","qc":"10x10x1,2","dv":"m²","g":[133500,128750,119250]},{"ten":"Đá ong 1,2 cm","qc":"10x30x1,2","dv":"m²","g":[114000,110000,102000]},{"ten":"Đá ong 1,2 cm","qc":"15x30x1,2","dv":"m²","g":[127000,122500,113500]},{"ten":"Đá ong 1,2 cm","qc":"20x20x1,2","dv":"m²","g":[146500,141250,130750]},{"ten":"Đá ong 1,2 cm","qc":"20x40x1,2","dv":"m²","g":[153000,147500,136500]},{"ten":"Đá ong 1,2 cm","qc":"10x60x1,2","dv":"m²","g":[156000,150000,138000],"gc":"Tỉ lệ 6/4"},{"ten":"Đá ong 1,2 cm","qc":"15x60x1,2","dv":"m²","g":[161000,155000,143000],"gc":"Tỉ lệ 8/2: +10k/m2"},{"ten":"Đá ong 1,2 cm","qc":"20x60x1,2","dv":"m²","g":[161000,155000,143000],"gc":"Tỉ lệ 100%: +20k/m2"},{"ten":"Đá ong 1,2 cm","qc":"30x60x1,2","dv":"m²","g":[182000,175000,161000]},{"ten":"Đá ong 2 cm","qc":"10x10x2","dv":"m²","g":[156000,150000,138000]},{"ten":"Đá ong 2 cm","qc":"10x20x2","dv":"m²","g":[156000,150000,138000]},{"ten":"Đá ong 2 cm","qc":"20x20x2","dv":"m²","g":[169000,162000,150000]},{"ten":"Đá ong 2 cm","qc":"15x15x2","dv":"m²","g":[169000,162000,150000]},{"ten":"Đá ong 2 cm","qc":"15x30x2","dv":"m²","g":[169000,162000,150000]},{"ten":"Đá ong 2 cm","qc":"10x60x2","dv":"m²","g":[227500,218750,201250],"gc":"Tỉ lệ 6/4"},{"ten":"Đá ong 2 cm","qc":"10x60x2","dv":"m²","g":[247500,238750,221250],"gc":"Tỉ lệ 8/2"},{"ten":"Đá ong 2 cm","qc":"10x60x2","dv":"m²","g":[267500,258750,241250],"gc":"Kiến 100%"},{"ten":"Đá ong 2 cm","qc":"15x60x2","dv":"m²","g":[227500,218750,201250],"gc":"Tỉ lệ 6/4"},{"ten":"Đá ong 2 cm","qc":"15x60x2","dv":"m²","g":[247500,238750,221250],"gc":"Tỉ lệ 8/2"},{"ten":"Đá ong 2 cm","qc":"15x60x2","dv":"m²","g":[267500,258750,241250],"gc":"Kiến 100%"},{"ten":"Đá ong 2 cm","qc":"20x60x2","dv":"m²","g":[227500,218750,201250],"gc":"Tỉ lệ 6/4"},{"ten":"Đá ong 2 cm","qc":"20x60x2","dv":"m²","g":[247500,238750,221250],"gc":"Tỉ lệ 8/2"},{"ten":"Đá ong 2 cm","qc":"20x60x2","dv":"m²","g":[267500,258750,241250],"gc":"Kiến 100%"},{"ten":"Đá ong 2 cm","qc":"30x30x2","dv":"m²","g":[216000,200000,184000],"gc":"Tỉ lệ 6/4"},{"ten":"Đá ong 2 cm","qc":"30x30x2","dv":"m²","g":[231000,215000,199000],"gc":"Tỉ lệ 8/2"},{"ten":"Đá ong 2 cm","qc":"30x30x2","dv":"m²","g":[246000,230000,214000],"gc":"Kiến 100%"},{"ten":"Đá ong 2 cm","qc":"30x60x2","dv":"m²","g":[211000,203000,188000],"gc":"Tỉ lệ 6/4"},{"ten":"Đá ong 2 cm","qc":"30x60x2","dv":"m²","g":[227000,218000,201000],"gc":"Tỉ lệ 8/2"},{"ten":"Đá ong 2 cm","qc":"30x60x2","dv":"m²","g":[240000,231000,212000],"gc":"Kiến 100%"},{"ten":"Đá ong 2 cm","qc":"60x120x2","dv":"m²","g":[292500,281250,258750],"gc":"Tỉ lệ 6/4"},{"ten":"Đá ong 2 cm","qc":"60x120x2","dv":"m²","g":[312500,301250,278750],"gc":"Tỉ lệ 8/2"},{"ten":"Đá ong 2 cm","qc":"60x120x2","dv":"m²","g":[332500,321250,298750],"gc":"Kiến 100%"},{"ten":"Đá ong 3 cm","qc":"10x10x3","dv":"m²","g":[153000,147500,136500]},{"ten":"Đá ong 3 cm","qc":"30x60x3","dv":"m²","g":[302500,301250,268750]},{"ten":"Đá ong 3 cm","qc":"30x90x3","dv":"m²","g":[328500,316250,291750]},{"ten":"Đá ong 3 cm","qc":"60x120x3","dv":"m²","g":[315500,303750,280250]},{"ten":"Đá ong quay","qc":"10x20x5","dv":"m²","g":[257000,247500,228500]},{"ten":"Modul đá ong quay 40x50","qc":"10x10, 10x20, 20x20 (2 cm)","dv":"m²","g":[290000,null,null]},{"ten":"Đá sân vườn gõ cạnh 3 cm","qc":"","dv":"Kiện 21 lớp","g":[2430000,2330000,2232000]},{"ten":"Đá sân vườn gõ cạnh 5 cm","qc":"","dv":"Kiện 13 lớp","g":[2325000,2225000,2125000]},{"ten":"Đá chẻ quay 15x30x15","qc":"","dv":"Kiện 90 viên","g":[2175000,2100000,1900000]},{"ten":"Đá sân vườn 5 cm quay","qc":"","dv":"Kiện 13 lớp","g":[2450000,2350000,2250000]}]},{"ten":"Đá granite hồng mận","cot":["Khách lẻ","KTS","Cửa hàng"],"sp":[{"ten":"Granite hồng mận thô","qc":"30x60x2","dv":"m²","g":[180000,null,null],"kho":"Tại soklu"},{"ten":"Granite hồng mận khò","qc":"30x60x2","dv":"m²","g":[195000,null,null],"kho":"Tại soklu"}]},{"ten":"Đá hoa sơn xanh (HSX)","cot":["Khách lẻ","KTS","Cửa hàng"],"sp":[{"ten":"Đá hoa sơn xanh","qc":"30x60x2","dv":"m²","g":[336000,326000,316000],"kho":"Kho"},{"ten":"Đá hoa sơn xanh","qc":"30x60x3","dv":"m²","g":[377000,367000,343000],"kho":"Kho"},{"ten":"Đá hoa sơn xanh","qc":"10x10x2","dv":"m²","g":[400000,390000,380000],"kho":"Kho"},{"ten":"Đá hoa sơn xanh","qc":"10x20x2","dv":"m²","g":[368500,358500,348500],"kho":"Kho"},{"ten":"Đá hoa sơn xanh","qc":"20x20x2","dv":"m²","g":[347500,337500,327500],"kho":"Kho"},{"ten":"Đá hoa sơn xanh","qc":"15x30x2","dv":"m²","g":[347500,337500,327500],"kho":"Kho"},{"ten":"Đá hoa sơn xanh","qc":"15x15x2","dv":"m²","g":[347500,337500,327500],"kho":"Kho"}]},{"ten":"Đá sọc dưa, thạch anh, đá bìa","cot":["Khách lẻ","KTS","Cửa hàng"],"sp":[{"ten":"Sọc xám đen","qc":"30x60x2","dv":"m²","g":[480000,470000,450000],"kho":"Kho"},{"ten":"Modul thạch anh vàng","qc":"10x10, 10x20, 20x20 (2 cm)","dv":"m²","g":[330000,320000,310000]},{"ten":"Modul thạch anh trắng","qc":"10x60, 20x60 (1 cm)","dv":"m²","g":[360000,350000,340000]},{"ten":"Thạch anh vàng mài","qc":"10x60x2","dv":"m²","g":[338000,328000,310000]},{"ten":"Thạch anh vàng mài","qc":"20x60x2","dv":"m²","g":[338000,328000,310000]},{"ten":"Thạch anh vàng mài","qc":"30x60x2","dv":"m²","g":[393000,383000,363000]},{"ten":"Đá bìa quay","qc":"","dv":"m²","g":[296000,286000,266000]},{"ten":"Đá bìa không quay","qc":"","dv":"m²","g":[195000,null,null]},{"ten":"Đá bìa đa sắc GH01","qc":"","dv":"","g":[539000,null,null]},{"ten":"Rối vàng cổ điển quay","qc":"2 cm","dv":"Kiện 40 lớp","g":[188000,null,null]}]},{"ten":"Đá vàng","cot":["Khách lẻ","KTS","Cửa hàng"],"sp":[{"ten":"Đá rối vàng chẻ tay","qc":"2–3 cm","dv":"Kiện 36–40 lớp","g":[280000,270000,260000],"kho":"Kho"},{"ten":"Đá rối vàng chẻ tay","qc":"3–5 cm","dv":"Kiện 20 lớp","g":[300000,290000,270000],"kho":"Kho"},{"ten":"Đá rối vàng băm","qc":"2 cm","dv":"Kiện 50 lớp","g":[335000,325000,298000],"kho":"Kho"},{"ten":"Vàng nhạt khò","qc":"30x60x2","dv":"m²","g":[385000,375000,365000],"kho":"Kho"},{"ten":"Vàng nhạt băm","qc":"30x60x2","dv":"m²","g":[385000,375000,365000],"kho":"Kho"},{"ten":"Cubic vàng chẻ tay","qc":"10x10x5","dv":"m²","g":[485000,475000,425000]},{"ten":"Cubic bazan chẻ tay","qc":"10x10x5","dv":"m²","g":[null,null,null],"lh":1}]},{"ten":"Đá rối chẻ tay","cot":["Khách lẻ","KTS","Cửa hàng"],"sp":[{"ten":"Đá bóc đen chẻ tay","qc":"10x20","dv":"","g":[229000,212000,195000],"kho":"Kho"},{"ten":"Đá rối xanh đen","qc":"","dv":"Kiện 22 lớp","g":[3700000,3400000,3100000],"kho":"Kho"},{"ten":"Đá rối ánh kim","qc":"","dv":"Kiện 22 lớp","g":[5200000,5000000,4800000],"kho":"Kho"},{"ten":"Đá rối vàng đa sắc","qc":"","dv":"Kiện 22 lớp","g":[3700000,3400000,3100000],"kho":"Kho"},{"ten":"Đá rối hướng dương ánh kim","qc":"","dv":"Kiện 22 lớp","g":[3700000,3400000,3100000],"kho":"Kho"}]},{"ten":"Đá bazan","cot":["Khách lẻ","KTS","Cửa hàng"],"sp":[{"ten":"Bazan bước dạo","qc":"D30–40, dày 3 cm","dv":"Viên (18 kg)","g":[null,null,null],"kho":"Kho","lh":1},{"ten":"Bazan bước dạo","qc":"D40–50, dày 3 cm","dv":"Viên (20 kg)","g":[null,null,null],"kho":"Kho","lh":1},{"ten":"Đá bazan","qc":"15x30x2","dv":"m²","g":[null,null,null],"kho":"Kho","lh":1},{"ten":"Đá bước dạo granite","qc":"30x60x6","dv":"Viên","g":[55000,52000,48000],"kho":"Kho"}]},{"ten":"Đá xanh Thanh Hóa","cot":["Khách lẻ","KTS","Cửa hàng"],"sp":[{"ten":"Xanh Thanh Hóa mài","qc":"30x30x2","dv":"m²","g":[424500,414500,404500],"kho":"Kho"},{"ten":"Xanh Thanh Hóa mài","qc":"30x60x2","dv":"m²","g":[490000,480000,470000],"kho":"Kho"},{"ten":"Xanh Thanh Hóa mài","qc":"30x50x2","dv":"m²","g":[445500,435000,425500],"kho":"Kho"},{"ten":"Xanh Thanh Hóa chẻ tay","qc":"10x20x1,5","dv":"m²","g":[145000,251750,241750],"kho":"Kho"},{"ten":"Xanh Thanh Hóa chẻ tay","qc":"15x30x1,5","dv":"m²","g":[160000,267500,257500],"kho":"Kho"},{"ten":"Xanh Thanh Hóa mài","qc":"15x15x2","dv":"m²","g":[357000,347000,327000],"kho":"Kho"},{"ten":"Xanh Thanh Hóa mài","qc":"20x20x2","dv":"m²","g":[367000,357000,337000],"kho":"Kho"},{"ten":"Xanh Thanh Hóa mài","qc":"10x20x1","dv":"m²","g":[null,null,null]},{"ten":"Xanh Thanh Hóa mài","qc":"15x30x1","dv":"m²","g":[null,null,null]}]},{"ten":"Đá sa thạch","cot":["Khách lẻ","KTS","Cửa hàng"],"sp":[{"ten":"Sa thạch khò","qc":"10x10x2","dv":"m²","g":[334000,310000,290000],"kho":"Xưởng"},{"ten":"Sa thạch khò","qc":"30x60x2","dv":"m²","g":[455000,422000,389000],"kho":"Xưởng"},{"ten":"Sa thạch khò","qc":"40x80x2","dv":"m²","g":[577000,535000,493000],"kho":"Xưởng"},{"ten":"Sa thạch khò","qc":"10x10x3","dv":"m²","g":[641000,595000,548000],"kho":"Xưởng"},{"ten":"Sa thạch khò","qc":"30x60x3","dv":"m²","g":[739000,685000,622000],"kho":"Xưởng"},{"ten":"Sa thạch mài","qc":"30x60x2","dv":"m²","g":[550000,510000,470000],"kho":"Xưởng"}]},{"ten":"Sỏi, cát, keo","cot":["Lẻ","Sỉ"],"sp":[{"ten":"Sỏi vàng","qc":"1–2 cm","dv":"kg","g":[2900,2600],"kho":"Kho","gc":"Bao 12 kg"},{"ten":"Sỏi vàng","qc":"2–3 cm","dv":"kg","g":[2900,2600],"kho":"Kho","gc":"Bao 12 kg"},{"ten":"Sỏi trắng","qc":"1–2 cm","dv":"kg","g":[2900,2600],"kho":"Kho","gc":"Bao 15 kg"},{"ten":"Sỏi trắng","qc":"2–3 cm","dv":"kg","g":[2900,2600],"kho":"Kho","gc":"Bao 15 kg"},{"ten":"Sỏi xám đen","qc":"1–2 cm","dv":"kg","g":[2900,2600],"kho":"Kho","gc":"Bao 12 kg"},{"ten":"Sỏi xám đen","qc":"2–3 cm","dv":"kg","g":[2900,2600],"kho":"Kho","gc":"Bao 12 kg"},{"ten":"Sỏi vò vàng","qc":"2–4 mm","dv":"kg","g":[3300,3100],"kho":"Kho","gc":"Bao 50 kg"},{"ten":"Sỏi cuội tự nhiên","qc":"2–7 cm","dv":"kg","g":[2200,1900],"kho":"Kho","gc":"Bán theo tấn"},{"ten":"Sỏi cuội tự nhiên","qc":"5–15 cm","dv":"kg","g":[2200,1900],"kho":"Kho","gc":"Bán theo tấn"},{"ten":"Sỏi cuội tự nhiên","qc":"20–40 cm","dv":"kg","g":[2200,1900],"kho":"Kho","gc":"Bán theo tấn"},{"ten":"Sỏi suối tự nhiên 3 màu","qc":"1–2 cm","dv":"kg","g":[2450,2050],"kho":"Kho","gc":"Bán theo tấn"},{"ten":"Sỏi suối tự nhiên 3 màu","qc":"2–3 cm","dv":"kg","g":[2450,2050],"kho":"Kho","gc":"Bán theo tấn"},{"ten":"Sỏi suối tự nhiên 3 màu","qc":"2–4 mm","dv":"kg","g":[2450,2050],"gc":"Bao 50 kg"},{"ten":"Cát","qc":"","dv":"kg","g":[null,null]},{"ten":"Sỏi nghiền","qc":"","dv":"Tấn","g":[2100000,null]},{"ten":"Keo dán đá C1 trắng","qc":"","dv":"Bao 25 kg","g":[140000,null]},{"ten":"Keo dán đá C1","qc":"","dv":"Bao 25 kg","g":[130000,null]},{"ten":"Keo dán đá C2","qc":"","dv":"Bao 25 kg","g":[230000,null]},{"ten":"Keo dán đá C2 trắng","qc":"","dv":"Bao 25 kg","g":[240000,null]}]}],"capNhat":"2026-12-21T04:30:00Z","nguoi":"Theo bảng giá hộ kinh doanh 28/10/2026"};
-const REPO='tanglinhdan578-debug/bao-gia-cuoc',FILE='bang-gia.json',API='https://api.github.com/repos/'+REPO;
-const LS='giada-cache-v1',LSK='giada-key',LSC='giada-cust';
+const GD_SEED={"ngay":"28/10/2026","nguon":"BẢNG GIÁ HỘ KINH DOANH 28.10.2026","nhom":[{"ten":"Đá ong","cot":["Khách lẻ","KTS","Cửa hàng"],"sp":[{"ten":"Đá ong 1,2 cm","qc":"10x20x1,2","dv":"m²","g":[117500,113750,106250]},{"ten":"Đá ong 1,2 cm","qc":"10x10x1,2","dv":"m²","g":[133500,128750,119250]},{"ten":"Đá ong 1,2 cm","qc":"10x30x1,2","dv":"m²","g":[114000,110000,102000]},{"ten":"Đá ong 1,2 cm","qc":"15x30x1,2","dv":"m²","g":[127000,122500,113500]},{"ten":"Đá ong 1,2 cm","qc":"20x20x1,2","dv":"m²","g":[146500,141250,130750]},{"ten":"Đá ong 1,2 cm","qc":"20x40x1,2","dv":"m²","g":[153000,147500,136500]},{"ten":"Đá ong 1,2 cm","qc":"10x60x1,2","dv":"m²","g":[156000,150000,138000],"gc":"Tỉ lệ 6/4"},{"ten":"Đá ong 1,2 cm","qc":"15x60x1,2","dv":"m²","g":[161000,155000,143000],"gc":"Tỉ lệ 8/2: +10k/m2"},{"ten":"Đá ong 1,2 cm","qc":"20x60x1,2","dv":"m²","g":[161000,155000,143000],"gc":"Tỉ lệ 100%: +20k/m2"},{"ten":"Đá ong 1,2 cm","qc":"30x60x1,2","dv":"m²","g":[182000,175000,161000]},{"ten":"Đá ong 2 cm","qc":"10x10x2","dv":"m²","g":[156000,150000,138000]},{"ten":"Đá ong 2 cm","qc":"10x20x2","dv":"m²","g":[156000,150000,138000]},{"ten":"Đá ong 2 cm","qc":"20x20x2","dv":"m²","g":[169000,162000,150000]},{"ten":"Đá ong 2 cm","qc":"15x15x2","dv":"m²","g":[169000,162000,150000]},{"ten":"Đá ong 2 cm","qc":"15x30x2","dv":"m²","g":[169000,162000,150000]},{"ten":"Đá ong 2 cm","qc":"10x60x2","dv":"m²","g":[227500,218750,201250],"gc":"Tỉ lệ 6/4"},{"ten":"Đá ong 2 cm","qc":"10x60x2","dv":"m²","g":[247500,238750,221250],"gc":"Tỉ lệ 8/2"},{"ten":"Đá ong 2 cm","qc":"10x60x2","dv":"m²","g":[267500,258750,241250],"gc":"Kiến 100%"},{"ten":"Đá ong 2 cm","qc":"15x60x2","dv":"m²","g":[227500,218750,201250],"gc":"Tỉ lệ 6/4"},{"ten":"Đá ong 2 cm","qc":"15x60x2","dv":"m²","g":[247500,238750,221250],"gc":"Tỉ lệ 8/2"},{"ten":"Đá ong 2 cm","qc":"15x60x2","dv":"m²","g":[267500,258750,241250],"gc":"Kiến 100%"},{"ten":"Đá ong 2 cm","qc":"20x60x2","dv":"m²","g":[227500,218750,201250],"gc":"Tỉ lệ 6/4"},{"ten":"Đá ong 2 cm","qc":"20x60x2","dv":"m²","g":[247500,238750,221250],"gc":"Tỉ lệ 8/2"},{"ten":"Đá ong 2 cm","qc":"20x60x2","dv":"m²","g":[267500,258750,241250],"gc":"Kiến 100%"},{"ten":"Đá ong 2 cm","qc":"30x30x2","dv":"m²","g":[216000,200000,184000],"gc":"Tỉ lệ 6/4"},{"ten":"Đá ong 2 cm","qc":"30x30x2","dv":"m²","g":[231000,215000,199000],"gc":"Tỉ lệ 8/2"},{"ten":"Đá ong 2 cm","qc":"30x30x2","dv":"m²","g":[246000,230000,214000],"gc":"Kiến 100%"},{"ten":"Đá ong 2 cm","qc":"30x60x2","dv":"m²","g":[211000,203000,188000],"gc":"Tỉ lệ 6/4"},{"ten":"Đá ong 2 cm","qc":"30x60x2","dv":"m²","g":[227000,218000,201000],"gc":"Tỉ lệ 8/2"},{"ten":"Đá ong 2 cm","qc":"30x60x2","dv":"m²","g":[240000,231000,212000],"gc":"Kiến 100%"},{"ten":"Đá ong 2 cm","qc":"60x120x2","dv":"m²","g":[292500,281250,258750],"gc":"Tỉ lệ 6/4"},{"ten":"Đá ong 2 cm","qc":"60x120x2","dv":"m²","g":[312500,301250,278750],"gc":"Tỉ lệ 8/2"},{"ten":"Đá ong 2 cm","qc":"60x120x2","dv":"m²","g":[332500,321250,298750],"gc":"Kiến 100%"},{"ten":"Đá ong 3 cm","qc":"10x10x3","dv":"m²","g":[153000,147500,136500]},{"ten":"Đá ong 3 cm","qc":"30x60x3","dv":"m²","g":[302500,301250,268750]},{"ten":"Đá ong 3 cm","qc":"30x90x3","dv":"m²","g":[328500,316250,291750]},{"ten":"Đá ong 3 cm","qc":"60x120x3","dv":"m²","g":[315500,303750,280250]},{"ten":"Đá ong quay","qc":"10x20x5","dv":"m²","g":[257000,247500,228500]},{"ten":"Modul đá ong quay 40x50","qc":"10x10, 10x20, 20x20 (2 cm)","dv":"m²","g":[290000,null,null]},{"ten":"Đá sân vườn gõ cạnh 3 cm","qc":"","dv":"Kiện 21 lớp","g":[2430000,2330000,2232000]},{"ten":"Đá sân vườn gõ cạnh 5 cm","qc":"","dv":"Kiện 13 lớp","g":[2325000,2225000,2125000]},{"ten":"Đá chẻ quay 15x30x15","qc":"","dv":"Kiện 90 viên","g":[2175000,2100000,1900000]},{"ten":"Đá sân vườn 5 cm quay","qc":"","dv":"Kiện 13 lớp","g":[2450000,2350000,2250000]}]},{"ten":"Đá granite hồng mận","cot":["Khách lẻ","KTS","Cửa hàng"],"sp":[{"ten":"Granite hồng mận thô","qc":"30x60x2","dv":"m²","g":[180000,null,null],"kho":"Tại soklu"},{"ten":"Granite hồng mận khò","qc":"30x60x2","dv":"m²","g":[195000,null,null],"kho":"Tại soklu"}]},{"ten":"Đá hoa sơn xanh (HSX)","cot":["Khách lẻ","KTS","Cửa hàng"],"sp":[{"ten":"Đá hoa sơn xanh","qc":"30x60x2","dv":"m²","g":[336000,326000,316000],"kho":"Kho"},{"ten":"Đá hoa sơn xanh","qc":"30x60x3","dv":"m²","g":[377000,367000,343000],"kho":"Kho"},{"ten":"Đá hoa sơn xanh","qc":"10x10x2","dv":"m²","g":[400000,390000,380000],"kho":"Kho"},{"ten":"Đá hoa sơn xanh","qc":"10x20x2","dv":"m²","g":[368500,358500,348500],"kho":"Kho"},{"ten":"Đá hoa sơn xanh","qc":"20x20x2","dv":"m²","g":[347500,337500,327500],"kho":"Kho"},{"ten":"Đá hoa sơn xanh","qc":"15x30x2","dv":"m²","g":[347500,337500,327500],"kho":"Kho"},{"ten":"Đá hoa sơn xanh","qc":"15x15x2","dv":"m²","g":[347500,337500,327500],"kho":"Kho"}]},{"ten":"Đá sọc dưa, thạch anh, đá bìa","cot":["Khách lẻ","KTS","Cửa hàng"],"sp":[{"ten":"Sọc xám đen","qc":"30x60x2","dv":"m²","g":[480000,470000,450000],"kho":"Kho"},{"ten":"Modul thạch anh vàng","qc":"10x10, 10x20, 20x20 (2 cm)","dv":"m²","g":[330000,320000,310000]},{"ten":"Modul thạch anh trắng","qc":"10x60, 20x60 (1 cm)","dv":"m²","g":[360000,350000,340000]},{"ten":"Thạch anh vàng mài","qc":"10x60x2","dv":"m²","g":[338000,328000,310000]},{"ten":"Thạch anh vàng mài","qc":"20x60x2","dv":"m²","g":[338000,328000,310000]},{"ten":"Thạch anh vàng mài","qc":"30x60x2","dv":"m²","g":[393000,383000,363000]},{"ten":"Đá bìa quay","qc":"","dv":"m²","g":[296000,286000,266000]},{"ten":"Đá bìa không quay","qc":"","dv":"m²","g":[195000,null,null]},{"ten":"Đá bìa đa sắc GH01","qc":"","dv":"","g":[539000,null,null]},{"ten":"Rối vàng cổ điển quay","qc":"2 cm","dv":"Kiện 40 lớp","g":[188000,null,null]}]},{"ten":"Đá vàng","cot":["Khách lẻ","KTS","Cửa hàng"],"sp":[{"ten":"Đá rối vàng chẻ tay","qc":"2–3 cm","dv":"Kiện 36–40 lớp","g":[280000,270000,260000],"kho":"Kho"},{"ten":"Đá rối vàng chẻ tay","qc":"3–5 cm","dv":"Kiện 20 lớp","g":[300000,290000,270000],"kho":"Kho"},{"ten":"Đá rối vàng băm","qc":"2 cm","dv":"Kiện 50 lớp","g":[335000,325000,298000],"kho":"Kho"},{"ten":"Vàng nhạt khò","qc":"30x60x2","dv":"m²","g":[385000,375000,365000],"kho":"Kho"},{"ten":"Vàng nhạt băm","qc":"30x60x2","dv":"m²","g":[385000,375000,365000],"kho":"Kho"},{"ten":"Cubic vàng chẻ tay","qc":"10x10x5","dv":"m²","g":[485000,475000,425000]},{"ten":"Cubic bazan chẻ tay","qc":"10x10x5","dv":"m²","g":[345000,316000,291000],"lh":1}]},{"ten":"Đá rối chẻ tay","cot":["Khách lẻ","KTS","Cửa hàng"],"sp":[{"ten":"Đá bóc đen chẻ tay","qc":"10x20","dv":"","g":[229000,212000,195000],"kho":"Kho"},{"ten":"Đá rối xanh đen","qc":"","dv":"Kiện 22 lớp","g":[3700000,3400000,3100000],"kho":"Kho"},{"ten":"Đá rối ánh kim","qc":"","dv":"Kiện 22 lớp","g":[5200000,5000000,4800000],"kho":"Kho"},{"ten":"Đá rối vàng đa sắc","qc":"","dv":"Kiện 22 lớp","g":[3700000,3400000,3100000],"kho":"Kho"},{"ten":"Đá rối hướng dương ánh kim","qc":"","dv":"Kiện 22 lớp","g":[3700000,3400000,3100000],"kho":"Kho"}]},{"ten":"Đá bazan","cot":["Khách lẻ","KTS","Cửa hàng"],"sp":[{"ten":"Bazan bước dạo","qc":"D30–40, dày 3 cm","dv":"Viên (18 kg)","g":[85000,82000,78000],"kho":"Kho","lh":1},{"ten":"Bazan bước dạo","qc":"D40–50, dày 3 cm","dv":"Viên (20 kg)","g":[95000,92000,87000],"kho":"Kho","lh":1},{"ten":"Đá bazan","qc":"15x30x2","dv":"m²","g":[368000,null,null],"kho":"Kho","lh":1},{"ten":"Đá bước dạo granite","qc":"30x60x6","dv":"Viên","g":[55000,52000,48000],"kho":"Kho"}]},{"ten":"Đá xanh Thanh Hóa","cot":["Khách lẻ","KTS","Cửa hàng"],"sp":[{"ten":"Xanh Thanh Hóa mài","qc":"30x30x2","dv":"m²","g":[424500,414500,404500],"kho":"Kho"},{"ten":"Xanh Thanh Hóa mài","qc":"30x60x2","dv":"m²","g":[490000,480000,470000],"kho":"Kho"},{"ten":"Xanh Thanh Hóa mài","qc":"30x50x2","dv":"m²","g":[445500,435000,425500],"kho":"Kho"},{"ten":"Xanh Thanh Hóa chẻ tay","qc":"10x20x1,5","dv":"m²","g":[145000,251750,241750],"kho":"Kho"},{"ten":"Xanh Thanh Hóa chẻ tay","qc":"15x30x1,5","dv":"m²","g":[160000,267500,257500],"kho":"Kho"},{"ten":"Xanh Thanh Hóa mài","qc":"15x15x2","dv":"m²","g":[357000,347000,327000],"kho":"Kho"},{"ten":"Xanh Thanh Hóa mài","qc":"20x20x2","dv":"m²","g":[367000,357000,337000],"kho":"Kho"},{"ten":"Xanh Thanh Hóa mài","qc":"10x20x1","dv":"m²","g":[null,null,null]},{"ten":"Xanh Thanh Hóa mài","qc":"15x30x1","dv":"m²","g":[null,null,null]}]},{"ten":"Đá sa thạch","cot":["Khách lẻ","KTS","Cửa hàng"],"sp":[{"ten":"Sa thạch khò","qc":"10x10x2","dv":"m²","g":[334000,310000,290000],"kho":"Xưởng"},{"ten":"Sa thạch khò","qc":"30x60x2","dv":"m²","g":[455000,422000,389000],"kho":"Xưởng"},{"ten":"Sa thạch khò","qc":"40x80x2","dv":"m²","g":[577000,535000,493000],"kho":"Xưởng"},{"ten":"Sa thạch khò","qc":"10x10x3","dv":"m²","g":[641000,595000,548000],"kho":"Xưởng"},{"ten":"Sa thạch khò","qc":"30x60x3","dv":"m²","g":[739000,685000,622000],"kho":"Xưởng"},{"ten":"Sa thạch mài","qc":"30x60x2","dv":"m²","g":[550000,510000,470000],"kho":"Xưởng"}]},{"ten":"Sỏi, cát, keo","cot":["Lẻ","Sỉ"],"sp":[{"ten":"Sỏi vàng","qc":"1–2 cm","dv":"kg","g":[2900,2600],"kho":"Kho","gc":"Bao 12 kg"},{"ten":"Sỏi vàng","qc":"2–3 cm","dv":"kg","g":[2900,2600],"kho":"Kho","gc":"Bao 12 kg"},{"ten":"Sỏi trắng","qc":"1–2 cm","dv":"kg","g":[2900,2600],"kho":"Kho","gc":"Bao 15 kg"},{"ten":"Sỏi trắng","qc":"2–3 cm","dv":"kg","g":[2900,2600],"kho":"Kho","gc":"Bao 15 kg"},{"ten":"Sỏi xám đen","qc":"1–2 cm","dv":"kg","g":[2900,2600],"kho":"Kho","gc":"Bao 12 kg"},{"ten":"Sỏi xám đen","qc":"2–3 cm","dv":"kg","g":[2900,2600],"kho":"Kho","gc":"Bao 12 kg"},{"ten":"Sỏi vò vàng","qc":"2–4 mm","dv":"kg","g":[3300,3100],"kho":"Kho","gc":"Bao 50 kg"},{"ten":"Sỏi cuội tự nhiên","qc":"2–7 cm","dv":"kg","g":[2200,1900],"kho":"Kho","gc":"Bán theo tấn"},{"ten":"Sỏi cuội tự nhiên","qc":"5–15 cm","dv":"kg","g":[2200,1900],"kho":"Kho","gc":"Bán theo tấn"},{"ten":"Sỏi cuội tự nhiên","qc":"20–40 cm","dv":"kg","g":[2200,1900],"kho":"Kho","gc":"Bán theo tấn"},{"ten":"Sỏi suối tự nhiên 3 màu","qc":"1–2 cm","dv":"kg","g":[2450,2050],"kho":"Kho","gc":"Bán theo tấn"},{"ten":"Sỏi suối tự nhiên 3 màu","qc":"2–3 cm","dv":"kg","g":[2450,2050],"kho":"Kho","gc":"Bán theo tấn"},{"ten":"Sỏi suối tự nhiên 3 màu","qc":"2–4 mm","dv":"kg","g":[2450,2050],"gc":"Bao 50 kg"},{"ten":"Cát","qc":"","dv":"kg","g":[null,null]},{"ten":"Sỏi nghiền","qc":"","dv":"Tấn","g":[2100000,null]},{"ten":"Keo dán đá C1 trắng","qc":"","dv":"Bao 25 kg","g":[140000,null]},{"ten":"Keo dán đá C1","qc":"","dv":"Bao 25 kg","g":[130000,null]},{"ten":"Keo dán đá C2","qc":"","dv":"Bao 25 kg","g":[230000,null]},{"ten":"Keo dán đá C2 trắng","qc":"","dv":"Bao 25 kg","g":[240000,null]}]}],"capNhat":"2026-12-21T04:30:00Z","nguoi":"Theo bảng giá hộ kinh doanh 28/10/2026"};
+// ID Google Sheet bảng giá (phần giữa /d/ và /edit trong link). Để trống thì dùng bảng giá nhúng sẵn.
+const SHEET_ID='__SHEET_ID__';
+const LS='giada-cache-v2',LSC='giada-cust';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
 const normQ=s=>fold(s).replace(/(\d)\s*[x*×]\s*(?=\d)/g,'$1x').replace(/,/g,'.');
 const low=s=>String(s||'').replace(/^./,c=>c.toLowerCase());
-const money=n=>n==null||n===''||isNaN(n)?'':Number(n).toLocaleString('vi-VN');
+const money=n=>n==null||isNaN(n)?'':Number(n).toLocaleString('vi-VN');
 const toast=t=>{const e=$('toast');if(!e)return;e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200)};
-const clone=o=>JSON.parse(JSON.stringify(o));
 const valid=d=>d&&Array.isArray(d.nhom)&&d.nhom.length>0;
-const newer=(a,b)=>!valid(b)?a:!valid(a)?b:(Date.parse(b.capNhat||0)>Date.parse(a.capNhat||0)?b:a);
-const b64=s=>{const u=new TextEncoder().encode(s);let r='';for(let i=0;i<u.length;i+=8192)r+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(r)};
-const unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const COT3=['Khách lẻ','KTS','Cửa hàng'];
+
+// CSV -> mảng dòng (hỗ trợ ô có dấu phẩy, xuống dòng trong ngoặc kép)
+function csv(t){const R=[];let r=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;else if(c===','){r.push(f);f=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;r.push(f);R.push(r);r=[];f=''}else f+=c}
+  if(f||r.length){r.push(f);R.push(r)}return R}
+const price=v=>{const d=String(v||'').replace(/[^\d]/g,'');return d?+d:null};
+// Cột Sheet: Nhóm | Tên đá | Quy cách | Đơn vị | Khách lẻ | KTS | Cửa hàng | Ghi chú | Kho | Hỏi trưởng phòng
+function fromRows(rows){
+  const h=rows[0].map(fold);const ix=k=>h.findIndex(x=>x.includes(k));
+  const c={n:ix('nhom'),t:ix('ten'),q:ix('quy cach'),d:ix('don vi'),a:ix('khach le'),b:ix('kts'),c:ix('cua hang'),g:ix('ghi chu'),k:ix('kho'),l:ix('truong phong')};
+  if(c.t<0||c.a<0)return null;
+  const nhom=[];let cur=null,lastG='';
+  for(const r of rows.slice(1)){
+    const v=i=>i<0?'':String(r[i]||'').trim();
+    const gName=v(c.n)||lastG;if(!v(c.t)&&!v(c.q))continue;lastG=gName;
+    if(!cur||cur.ten!==gName){cur={ten:gName||'Khác',cot:/^s[oỏ]i/i.test(fold(gName))?['Lẻ','Sỉ']:COT3,sp:[]};nhom.push(cur)}
+    const p={ten:v(c.t),qc:v(c.q),dv:v(c.d),g:[price(v(c.a)),price(v(c.b)),price(v(c.c))].slice(0,cur.cot.length)};
+    if(v(c.g))p.gc=v(c.g);if(v(c.k))p.kho=v(c.k);
+    if(v(c.l)&&!/^(khong|0|no)$/i.test(fold(v(c.l))))p.lh=1;
+    cur.sp.push(p);
+  }
+  return nhom.length?{nhom,tu:'sheet'}:null;
+}
 
 let data=GD_SEED;
-try{data=newer(data,JSON.parse(localStorage.getItem(LS)||'null'))}catch(_){}
-const st={q:'',cat:'',cust:0,edit:false,draft:null,sha:null,keyOpen:false,busy:false};
+try{const c=JSON.parse(localStorage.getItem(LS)||'null');if(valid(c))data=c}catch(_){}
+const st={q:'',cat:'',cust:0};
 try{st.cust=+localStorage.getItem(LSC)||0}catch(_){}
 
 function srcLine(){
-  const d=data.capNhat?new Date(data.capNhat):null;
-  const when=d&&!isNaN(d)?d.toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'}):'';
   const n=data.nhom.reduce((a,g)=>a+g.sp.length,0);
-  $('gsrc').textContent=(data.sua&&when?'Trưởng phòng cập nhật lúc '+when:(data.nguoi||'Bảng giá'))+' · '+n+' dòng giá';
+  const at=data.luc?new Date(data.luc).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}):'';
+  $('gsrc').textContent=(data.tu==='sheet'?'Theo Google Sheet bảng giá'+(at?' (tải lúc '+at+')':''):(data.nguoi||'Bảng giá'))+' · '+n+' dòng giá';
+  $('gedit').hidden=!SHEET_ID;
 }
-function custLabels(){
-  // nhóm sỏi chỉ có 2 cột (Lẻ / Sỉ): cột 0 = khách lẻ, cột 1 = KTS/sỉ
-  return ['Khách lẻ','KTS','Cửa hàng'];
-}
-function renderCust(){
-  $('gcust').innerHTML=custLabels().map((l,i)=>`<button type="button" data-gcust="${i}" aria-pressed="${st.cust===i}">${l}</button>`).join('');
-}
+function renderCust(){$('gcust').innerHTML=COT3.map((l,i)=>`<button type="button" data-gcust="${i}" aria-pressed="${st.cust===i}">${l}</button>`).join('')}
 function renderCats(){
-  const src=st.edit?st.draft:data;
   $('gcats').innerHTML=`<button class="chip" type="button" data-gcat="" aria-pressed="${!st.cat}">Tất cả</button>`+
-    src.nhom.map(g=>`<button class="chip" type="button" data-gcat="${esc(g.ten)}" aria-pressed="${st.cat===g.ten}">${esc(g.ten)}</button>`).join('');
+    data.nhom.map(g=>`<button class="chip" type="button" data-gcat="${esc(g.ten)}" aria-pressed="${st.cat===g.ten}">${esc(g.ten)}</button>`).join('');
 }
-function match(g,p,q){
-  if(!q)return true;
-  const hay=normQ([g.ten,p.ten,p.qc,p.gc,p.dv].join(' '));
-  return q.split(/\s+/).filter(Boolean).every(w=>hay.includes(w));
-}
-function colFor(g,i){return Math.min(i,g.cot.length-1)}
-function priceCell(g,p,i){
-  const v=p.g[i];
-  const on=colFor(g,st.cust)===i;
-  return `<td class="p${on?' on':''}">${v==null?'<span class="gna">–</span>':money(v)}</td>`;
-}
+const match=(g,p,q)=>!q||(h=>q.split(/\s+/).filter(Boolean).every(w=>h.includes(w)))(normQ([g.ten,p.ten,p.qc,p.gc,p.dv].join(' ')));
+const colFor=(g,i)=>Math.min(i,g.cot.length-1);
 function renderView(){
-  if(st.edit)return renderEdit();
   const q=normQ(st.q.trim());let html='',hits=0;
   data.nhom.forEach((g,gi)=>{
     if(st.cat&&st.cat!==g.ten)return;
     const rows=g.sp.map((p,pi)=>({p,pi})).filter(x=>match(g,x.p,q));
-    if(!rows.length)return;
-    hits+=rows.length;
+    if(!rows.length)return;hits+=rows.length;
     html+=`<h3 class="ggr">${esc(g.ten)}</h3><table class="gtb"><thead><tr><th>Quy cách · đơn vị</th>${g.cot.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>`;
     let last='';
     for(const {p,pi} of rows){
       if(p.ten!==last){html+=`<tr class="n"><td colspan="${g.cot.length+1}">${esc(p.ten)}</td></tr>`;last=p.ten}
       const meta=[p.dv?'đ/'+low(p.dv):'',p.gc,p.kho].filter(Boolean).join(' · ');
-      html+=`<tr class="r" data-grow="${gi}.${pi}" tabindex="0"><td><span class="q">${esc(p.qc||p.ten)}</span>${meta?`<small>${esc(meta)}</small>`:''}</td>`;
-      if(p.lh)html+=`<td class="p" colspan="${g.cot.length}"><span class="glh">Liên hệ trưởng phòng</span></td>`;
-      else if(p.g.every(v=>v==null))html+=`<td class="p" colspan="${g.cot.length}"><span class="gna">Chưa có giá, hỏi trưởng phòng</span></td>`;
-      else html+=g.cot.map((_,i)=>priceCell(g,p,i)).join('');
+      html+=`<tr class="r" data-grow="${gi}.${pi}" tabindex="0"><td><span class="q">${esc(p.qc||p.ten)}</span>${meta?`<small>${esc(meta)}</small>`:''}${p.lh?'<span class="glh">Giá hay đổi, hỏi lại trưởng phòng</span>':''}</td>`;
+      if(p.g.every(v=>v==null))html+=`<td class="p" colspan="${g.cot.length}"><span class="gna">Chưa có giá, hỏi trưởng phòng</span></td>`;
+      else html+=g.cot.map((_,i)=>`<td class="p${colFor(g,st.cust)===i?' on':''}">${p.g[i]==null?'<span class="gna">–</span>':money(p.g[i])}</td>`).join('');
       html+='</tr>';
     }
     html+='</tbody></table>';
@@ -802,145 +791,39 @@ function renderView(){
 }
 function copyRow(gi,pi){
   const g=data.nhom[gi],p=g&&g.sp[pi];if(!p)return;
-  const name=p.ten+(p.qc?' '+p.qc:'')+(p.gc&&!/^Bao|^Bán/.test(p.gc)?' ('+p.gc+')':'');
-  let m;
-  if(p.lh)m=name+': liên hệ trưởng phòng để có giá';
-  else{
-    const i=colFor(g,st.cust),v=p.g[i]!=null?p.g[i]:p.g.find(x=>x!=null);
-    if(v==null)m=name+': chưa có giá';
-    else m=`${name}: ${money(v)} đ${p.dv?'/'+low(p.dv):''}`+(p.gc&&/^Bao|^Bán/.test(p.gc)?' ('+p.gc.toLowerCase()+')':'');
-  }
-  try{navigator.clipboard.writeText(m).then(()=>toast('Đã sao chép: '+m),()=>toast(m))}catch(_){toast(m)}
+  const bag=p.gc&&/^(bao|bán)/i.test(p.gc);
+  const name=p.ten+(p.qc?' '+p.qc:'')+(p.gc&&!bag?' ('+p.gc+')':'');
+  const i=colFor(g,st.cust),v=p.g[i]!=null?p.g[i]:p.g.find(x=>x!=null);
+  const m=v==null?name+': chưa có giá':`${name}: ${money(v)} đ${p.dv?'/'+low(p.dv):''}`+(bag?' ('+low(p.gc)+')':'');
+  try{navigator.clipboard.writeText(m).then(()=>toast('Đã sao chép: '+m+(p.lh?' · nhớ hỏi lại trưởng phòng':'')),()=>toast(m))}catch(_){toast(m)}
 }
-
-// ---------- Cập nhật giá (trưởng phòng) ----------
-const getKey=()=>{try{return localStorage.getItem(LSK)||''}catch(_){return ''}};
-async function gh(path,opt={}){
-  const r=await fetch(API+path,{...opt,headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+getKey(),...(opt.headers||{})}});
-  const j=await r.json().catch(()=>({}));
-  if(!r.ok){const e=new Error(j.message||('Lỗi '+r.status));e.status=r.status;throw e}
-  return j;
-}
-function renderKeyBox(msg){
-  if(!st.keyOpen){$('gkeybox').innerHTML='';return}
-  $('gkeybox').innerHTML=`<div class="gkey">
-    <b>Chỉ trưởng phòng cập nhật giá.</b> Lần đầu trên máy này cần dán khóa GitHub (chỉ lưu trên máy này, không gửi cho ai):
-    <ol>
-      <li>Mở <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">trang tạo khóa GitHub</a> (đăng nhập tài khoản chủ trang).</li>
-      <li>Đặt tên “Cập nhật giá đá”, thời hạn tùy chọn. Mục <i>Repository access</i> chọn <i>Only select repositories</i> → <b>bao-gia-cuoc</b>.</li>
-      <li>Mục <i>Permissions</i> → <i>Contents</i> chọn <b>Read and write</b>. Bấm <i>Generate token</i>, sao chép khóa.</li>
-    </ol>
-    <div class="row" style="gap:8px;flex-wrap:wrap"><input id="gkeyin" type="password" autocomplete="off" placeholder="Dán khóa bắt đầu bằng github_pat_..." style="flex:1;min-width:220px;font-size:16px"><button class="kbtn" id="gkeyok" type="button">Xác nhận</button><button class="kbtn s" id="gkeyno" type="button">Đóng</button></div>
-    ${msg?`<p class="gnote">${esc(msg)}</p>`:''}
-  </div>`;
-}
-async function startEdit(){
-  if(st.busy)return;
-  if(!getKey()){st.keyOpen=true;renderKeyBox();$('gkeyin')&&$('gkeyin').focus();return}
-  st.busy=true;$('gedit').textContent='Đang mở…';
-  try{
-    // lấy bản mới nhất trên kho để không ghi đè thay đổi của người khác
-    const f=await gh('/contents/'+FILE+'?ref=main');
-    st.sha=f.sha;
-    let remote=null;try{remote=JSON.parse(unb64(f.content))}catch(_){}
-    st.draft=clone(valid(remote)?remote:data);
-    st.edit=true;st.keyOpen=false;renderKeyBox();
-  }catch(e){
-    if(e.status===401||e.status===403){try{localStorage.removeItem(LSK)}catch(_){}st.keyOpen=true;renderKeyBox('Khóa không dùng được hoặc đã hết hạn. Tạo khóa mới theo các bước trên.')}
-    else if(e.status===404){st.sha=null;st.draft=clone(data);st.edit=true}
-    else toast('Không kết nối được GitHub: '+e.message);
-  }finally{st.busy=false;$('gedit').textContent='Cập nhật giá'}
-  renderAll();
-}
-async function checkKey(){
-  const k=($('gkeyin').value||'').trim();if(!k)return;
-  try{localStorage.setItem(LSK,k)}catch(_){}
-  try{
-    const r=await gh('');
-    if(!(r.permissions&&r.permissions.push))throw Object.assign(new Error('no push'),{status:403});
-    toast('Khóa hợp lệ');startEdit();
-  }catch(e){try{localStorage.removeItem(LSK)}catch(_){}renderKeyBox(e.status===401?'Khóa sai. Kiểm tra lại đã sao chép đủ.':e.status===403||e.status===404?'Khóa chưa có quyền ghi vào bao-gia-cuoc (Contents: Read and write).':'Không kiểm tra được khóa: '+e.message)}
-}
-function renderEdit(){
-  const d=st.draft;let html='<p class="gnote">Đang sửa giá. Để trống ô giá nếu loại khách đó không bán. Tick “Liên hệ TP” để sale thấy “Liên hệ trưởng phòng” thay cho giá. Sửa xong bấm <b>Lưu cho cả đội</b> ở cuối trang.</p>';
-  d.nhom.forEach((g,gi)=>{
-    if(st.cat&&st.cat!==g.ten)return;
-    html+=`<h3 class="ggr">${esc(g.ten)}</h3><div class="ged">`;
-    g.sp.forEach((p,pi)=>{
-      const k=gi+'.'+pi;
-      html+=`<div class="gec"><div class="gl2"><input type="text" data-gf="${k}.ten" value="${esc(p.ten)}" placeholder="Tên đá" aria-label="Tên"><input type="text" data-gf="${k}.qc" value="${esc(p.qc)}" placeholder="Quy cách" aria-label="Quy cách"></div>`+
-        `<div class="gl2"><input type="text" data-gf="${k}.dv" value="${esc(p.dv)}" placeholder="Đơn vị (m², viên...)" aria-label="Đơn vị"><input type="text" data-gf="${k}.gc" value="${esc(p.gc)}" placeholder="Ghi chú" aria-label="Ghi chú"></div>`+
-        `<div class="gpr" style="grid-template-columns:repeat(${g.cot.length},1fr)">`+g.cot.map((c,i)=>`<label>${esc(c)}<input type="number" inputmode="numeric" min="0" step="500" data-gf="${k}.g${i}" value="${p.g[i]==null?'':p.g[i]}" ${p.lh?'disabled placeholder="Liên hệ TP"':''}></label>`).join('')+`</div>`+
-        `<div class="gft"><label class="glk"><input type="checkbox" data-gf="${k}.lh" ${p.lh?'checked':''}> Liên hệ trưởng phòng (ẩn giá)</label><button type="button" class="x" data-gdel="${k}" aria-label="Xóa dòng">×</button></div></div>`;
-    });
-    html+=`</div><button type="button" class="gadd" data-gaddrow="${gi}">+ Thêm dòng vào ${esc(g.ten)}</button>`;
-  });
-  html+=`<div class="gbar"><button class="btn" type="button" id="gsave">Lưu cho cả đội</button><button class="btn ghost" type="button" id="gcancel">Hủy</button><button class="linkb" type="button" id="gforget">Quên khóa trên máy này</button></div>`;
-  $('gview').innerHTML=html;
-}
-function setField(path,el){
-  const [gi,pi,f]=path.split('.');const p=st.draft.nhom[+gi].sp[+pi];
-  if(f==='lh'){if(el.checked){p.lh=1;p.g=p.g.map(()=>null)}else delete p.lh;renderEdit();return}
-  if(f[0]==='g'&&/^g\d$/.test(f)){const v=el.value.trim();p.g[+f[1]]=v===''?null:Math.max(0,Math.round(+v));return}
-  const v=el.value.trim();if(f==='ten'||f==='qc'||f==='dv')p[f]=v;else if(v)p[f]=v;else delete p[f];
-}
-async function save(){
-  if(st.busy)return;
-  const d=st.draft;
-  for(const g of d.nhom)g.sp=g.sp.filter(p=>p.ten||p.qc||p.g.some(v=>v!=null));
-  d.capNhat=new Date().toISOString();d.sua=1;
-  st.busy=true;$('gsave').textContent='Đang lưu…';
-  try{
-    const body={message:'Cập nhật bảng giá đá '+new Date().toLocaleString('vi-VN'),content:b64(JSON.stringify(d)),branch:'main'};
-    if(st.sha)body.sha=st.sha;
-    const r=await gh('/contents/'+FILE,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    st.sha=r.content&&r.content.sha;
-    data=d;try{localStorage.setItem(LS,JSON.stringify(d))}catch(_){}
-    st.edit=false;st.draft=null;renderAll();
-    toast('Đã lưu cho cả đội. Máy khác thấy giá mới sau khoảng 1–5 phút.');
-  }catch(e){
-    if(e.status===409||e.status===422)toast('Có người vừa sửa bảng giá. Bấm Hủy rồi mở lại để lấy bản mới nhất.');
-    else if(e.status===401||e.status===403)toast('Khóa hết hạn hoặc không có quyền ghi. Bấm “Quên khóa” rồi dán khóa mới.');
-    else toast('Chưa lưu được: '+e.message);
-    $('gsave').textContent='Lưu cho cả đội';
-  }finally{st.busy=false}
-}
-function renderAll(){srcLine();renderCust();renderCats();renderView();$('gedit').hidden=st.edit}
+function renderAll(){srcLine();renderCust();renderCats();renderView()}
 
 $('pGD').addEventListener('click',e=>{
   const t=e.target.closest('button,tr[data-grow]');if(!t)return;const d=t.dataset;
   if(d.gcust!=null){st.cust=+d.gcust;try{localStorage.setItem(LSC,st.cust)}catch(_){}renderCust();renderView()}
   else if(d.gcat!=null){st.cat=d.gcat;renderCats();renderView()}
   else if(d.grow){const [a,b]=d.grow.split('.');copyRow(+a,+b)}
-  else if(d.gdel){const [a,b]=d.gdel.split('.');const p=st.draft.nhom[+a].sp[+b];if(p&&!confirmDel(p))return;st.draft.nhom[+a].sp.splice(+b,1);renderEdit()}
-  else if(d.gaddrow!=null){const g=st.draft.nhom[+d.gaddrow];g.sp.push({ten:'',qc:'',dv:'m²',g:g.cot.map(()=>null)});renderEdit();const ins=$('gview').querySelectorAll(`[data-gf^="${d.gaddrow}.${g.sp.length-1}.ten"]`);ins[0]&&ins[0].focus()}
-  else if(t.id==='gedit')startEdit();
-  else if(t.id==='gkeyok')checkKey();
-  else if(t.id==='gkeyno'){st.keyOpen=false;renderKeyBox()}
-  else if(t.id==='gsave')save();
-  else if(t.id==='gcancel'){st.edit=false;st.draft=null;renderAll()}
-  else if(t.id==='gforget'){try{localStorage.removeItem(LSK)}catch(_){}st.edit=false;st.draft=null;renderAll();toast('Đã xóa khóa trên máy này')}
+  else if(t.id==='gedit')window.open('https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/edit','_blank','noopener');
   else if(t.id==='gclr'){st.q='';$('gq').value='';$('gclr').hidden=true;renderView();$('gq').focus()}
 });
-// Xóa dòng: đánh dấu bằng cách bấm 2 lần (tránh hộp thoại chặn trang)
-let delArm=null;
-function confirmDel(p){if(delArm===p){delArm=null;return true}delArm=p;toast('Bấm × lần nữa để xóa dòng “'+(p.ten+' '+(p.qc||'')).trim()+'”');return false}
-$('pGD').addEventListener('keydown',e=>{const r=e.target.closest&&e.target.closest('tr[data-grow]');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const [a,b]=r.dataset.grow.split('.');copyRow(+a,+b)}
-  if(e.target.id==='gkeyin'&&e.key==='Enter')checkKey()});
-$('pGD').addEventListener('change',e=>{const f=e.target.dataset&&e.target.dataset.gf;if(f)setField(f,e.target)});
-$('pGD').addEventListener('input',e=>{
-  if(e.target.id==='gq'){st.q=e.target.value;$('gclr').hidden=!st.q;renderView();return}
-  const f=e.target.dataset&&e.target.dataset.gf;if(f&&!f.endsWith('.lh'))setField(f,e.target)});
+$('pGD').addEventListener('keydown',e=>{const r=e.target.closest&&e.target.closest('tr[data-grow]');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const [a,b]=r.dataset.grow.split('.');copyRow(+a,+b)}});
+$('pGD').addEventListener('input',e=>{if(e.target.id==='gq'){st.q=e.target.value;$('gclr').hidden=!st.q;renderView()}});
 
 renderAll();
-// Lấy bảng giá mới nhất (trưởng phòng vừa cập nhật) từ kho; lỗi mạng thì dùng bản có sẵn
-(async()=>{
-  for(const u of ['https://raw.githubusercontent.com/'+REPO+'/main/'+FILE+'?v='+Date.now(),FILE+'?v='+Date.now()]){
-    try{const r=await fetch(u,{cache:'no-store'});if(!r.ok)continue;const j=await r.json();if(!valid(j))continue;
-      const n=newer(data,j);if(n===j||!data.capNhat){data=j;try{localStorage.setItem(LS,JSON.stringify(j))}catch(_){}}
-      if(!st.edit)renderAll();return}catch(_){}
-  }
-})();
+// Tải giá mới nhất từ Google Sheet mỗi lần mở trang và khi quay lại tab; lỗi mạng thì dùng bản đã lưu
+async function load(){
+  if(!SHEET_ID)return;
+  try{
+    const r=await fetch('https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=out:csv&headers=1&t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)return;const d=fromRows(csv(await r.text()));if(!valid(d))return;
+    d.luc=Date.now();data=d;try{localStorage.setItem(LS,JSON.stringify(d))}catch(_){}
+    renderAll();
+  }catch(_){}
+}
+load();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+$('tabGD').addEventListener('click',load);
 }
 </script>
 </body>
