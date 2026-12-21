@@ -23,7 +23,11 @@ function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).set
 function run_(p) {
   if (p.a === 'tg' || p.a === 'anh' || p.a === 'xemAnh') {
     if (!dungMa_(p.ma)) return { loi: 'Sai mã truy cập – đăng nhập lại trên web' };
-    if (p.a === 'tg') return { ok: (p.ms || []).map(function (m) { return tgGui_(m.n, m.t + '\n👉 ' + WEB); }) };
+    if (p.a === 'tg') {
+      var kq = (p.ms || []).map(function (m) { return tgGui_(m.n, m.t + '\n👉 ' + WEB); });
+      if (p.id) try { tin_(p, kq); } catch (e) {}
+      return { ok: kq.map(function (x) { return !!x; }) };
+    }
     if (p.a === 'anh') return { anh: anh_(p) };
     return xemAnh_(p.f);
   }
@@ -144,7 +148,26 @@ function tgApi_(m, payload) {
 }
 function tgGui_(nhom, txt) {
   var c = TG_NHOM[nhom]; if (!c || !coTG_()) return false;
-  return tgApi_('sendMessage', { chat_id: c, text: txt, parse_mode: 'HTML', disable_web_page_preview: 'true' }).ok;
+  var r = tgApi_('sendMessage', { chat_id: c, text: txt, parse_mode: 'HTML', disable_web_page_preview: 'true' });
+  return r.ok ? r.result.message_id : 0;
+}
+// Nhớ tin đã gửi của từng đơn (để xoá tin cũ khi sửa đơn / đổi xe cho nhóm đỡ loãng). Telegram chỉ cho xoá tin dưới 48 giờ.
+function tin_(p, kq) {
+  var lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    var ss = file_(thang_(p.id), false), sh = ss && ss.getSheetByName('Đơn hàng'), r = sh ? dong_(sh, p.id) : -1;
+    if (r < 0) return;
+    var o = JSON.parse(sh.getRange(r, 25).getValue()), now = Date.now(), x = p.xoa;
+    var L = (o.tin || []).filter(function (e) { return now - e.at < 47 * 3600000; });
+    if (x) L = L.filter(function (e) {
+      var bo = x.tatCa || ((x.k || []).indexOf(e.k) >= 0 && (x.x == null || e.x == null || e.x === x.x));
+      if (bo && TG_NHOM[e.n]) try { tgApi_('deleteMessage', { chat_id: TG_NHOM[e.n], message_id: String(e.m) }); } catch (er) {}
+      return !bo;
+    });
+    (p.ms || []).forEach(function (m, i) { if (kq[i]) L.push({ k: m.k || p.k || '', x: m.x == null ? null : m.x, n: m.n, m: kq[i], at: now }); });
+    o.tin = L;
+    sh.getRange(r, 25).setValue(JSON.stringify(o));
+  } finally { lock.releaseLock(); }
 }
 // Ảnh: gửi vào nhóm Telegram (trả về 'tg:<file_id>'), nếu chưa cài Telegram thì lưu Google Drive
 function anh_(p) {

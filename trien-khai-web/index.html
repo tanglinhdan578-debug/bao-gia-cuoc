@@ -259,7 +259,8 @@ function dongXe(o){const L=dsXe(o);if(L.length<2){const X=o.xe||{};return `Xe: $
   return `Xe (${L.length} xe):\n`+L.map((x,i)=>`  ${i+1}. <b>${h(x.bs)}</b>${x.tx?' · '+h(x.tx):''}${x.sdt?' · '+h(x.sdt):''} – bốc ${h(x.diem.map(diemTen).join(' + '))}`).join('\n')}
 const soAnhXe=o=>(o.anhXe||[]).length+(nhieuXe(o)?o.xes.reduce((a,x,i)=>a+(o['anhXe'+i]||[]).length,0):0);
 function bao(loai,id){const o=find(id);if(!o)return;const ms=[],tg=(n,t)=>ms.push({n:n,t:t,at:Date.now()});const its=o.items||[],D=o.duyet||{},dau=`Mã: <b>${h(o.id)}</b>${o.goc?' (gốc '+h(o.goc)+')':''}\nSale: ${h(o.sale)} · Khách: ${h(o.kh)} ${h(o.sdt)}`;
-  if(loai==='moi')tg('tp',`🆕 <b>ĐƠN MỚI CẦN DUYỆT</b>\n${dau}\n${dongHang(o,its)}\nGiao: ${h(o.dc)}${dongDinhVi(o)}\nCước sale báo: ${h(cuocTxt(o))}`);
+  const daTra=(o.su||[]).filter(x=>x.loai==='tra'&&x.den===NHAP),sua=loai==='moi'&&daTra.length?daTra[daTra.length-1]:null;let xoa=sua?{tatCa:1}:null;
+  if(loai==='moi')tg('tp',`${sua?`✏️ <b>ĐƠN ĐÃ SỬA – CẦN DUYỆT LẠI</b>\nĐã sửa theo yêu cầu: ${h(sua.ly)}`:'🆕 <b>ĐƠN MỚI CẦN DUYỆT</b>'}\n${dau}\n${dongHang(o,its)}\nGiao: ${h(o.dc)}${dongDinhVi(o)}\nCước sale báo: ${h(cuocTxt(o))}`);
   if(loai==='duyet'){const k=its.filter(i=>itNoi(o,i)==='kho'),x=its.filter(i=>itNoi(o,i)==='xuong');
     if(k.length)tg('kho',`📦 <b>KHO CẦN SOẠN HÀNG</b>\n${dau}\n${dongHang(o,k)}\nNgày xong dự kiến: <b>${h(ngay(ngayDiem(o,'kho')))}</b>\nHạn giao khách: ${h(ngay(D.han))}`);
     if(x.length)tg('tp',`🏭 <b>HÀNG XƯỞNG CẦN LÀM</b>\n${dau}\n${x.map(i=>`• ${h(xw(itXuong(o,i)))}: ${h(i.ten)} ${h(i.qc)} — ${h(slTxt(i))} · xong dự kiến <b>${h(dm(ngayDiem(o,diemKey(o,i))))}</b>`).join('\n')}\nHạn giao khách: <b>${h(ngay(D.han))}</b>`)}
@@ -268,7 +269,7 @@ function bao(loai,id){const o=find(id);if(!o)return;const ms=[],tg=(n,t)=>ms.pus
     tg('sale',t);if(c.k==='kho')tg('kho',t)}}
   if(loai==='tach'){const t=(o.tach||[])[o.tach.length-1];if(t)tg('sale',`✂️ <b>ĐƠN TÁCH GIAO 2 ĐỢT</b>\n${dau}\nĐợt giao trước: <b>${h(t.id)}</b> – ${h(t.diem.map(diemTen).join(' + '))} · cước ${h(money(t.cuoc))} (đã chuyển điều xe)\nCòn lại: <b>${h(o.id)}</b> – ${h(diemDs(o).map(k=>diemTen(k)+' dự kiến '+dm(ngayDiem(o,k))).join(', '))} · cước ${h(money(o.cuoc))}`)}
   if(loai==='xe')tg('xe',`🚚 <b>ĐƠN CẦN ĐIỀU XE</b>\n${dau}\nBốc ở: ${h(noiText(o))}\nGiao: ${h(o.dc)}${dongDinhVi(o)}\nSố tấn: ${h(o.tan?fmt(o.tan)+' tấn':'—')}\nCước sale báo: ${h(cuocTxt(o))}\nHạn: ${h(ngay(D.han))}`);
-  if(loai==='xuat'){const L=dsXe(o);L.forEach((x,i)=>tg(nhomXe(x),`🚛 <b>${L.length>1?`XE ${i+1}/${L.length} `:'XE '}ĐÃ BOOK – ${coKho(x)?'KHO':'XƯỞNG'} CHUẨN BỊ XUẤT HÀNG</b>\n${dau}\nXe: <b>${h(x.bs)}</b>${x.tx?' · '+h(x.tx):''}${x.sdt?' · '+h(x.sdt):''}\nBốc ở: <b>${h(x.diem.map(diemTen).join(' + '))}</b>\n${dongHang(o,hangXe(o,x))}${L.length>1?`\n(Đơn này đi ${L.length} xe, giao chung 1 điểm: ${h(o.dc)})`:''}\n📷 Bốc xong: ${aiXuat(x)} chụp ảnh hàng trên xe và bấm xác nhận xuất hàng trên web`))}
+  if(loai==='xuat'){const L=dsXe(o);L.forEach((x,i)=>((n,t)=>ms.push({n,t,x:L.length>1?i:null}))(nhomXe(x),`🚛 <b>${L.length>1?`XE ${i+1}/${L.length} `:'XE '}ĐÃ BOOK – ${coKho(x)?'KHO':'XƯỞNG'} CHUẨN BỊ XUẤT HÀNG</b>\n${dau}\nXe: <b>${h(x.bs)}</b>${x.tx?' · '+h(x.tx):''}${x.sdt?' · '+h(x.sdt):''}\nBốc ở: <b>${h(x.diem.map(diemTen).join(' + '))}</b>\n${dongHang(o,hangXe(o,x))}${L.length>1?`\n(Đơn này đi ${L.length} xe, giao chung 1 điểm: ${h(o.dc)})`:''}\n📷 Bốc xong: ${aiXuat(x)} chụp ảnh hàng trên xe và bấm xác nhận xuất hàng trên web`))}
   if(loai==='giao'||loai==='xong'||loai==='cuoc'||loai==='thu'){const X=o.xe||{};
     tg('sale',`${loai==='giao'?'🚛 <b>HÀNG ĐANG GIAO</b>'+(soAnhXe(o)?` (đã gửi ${soAnhXe(o)} ảnh hàng trên xe)`:''):loai==='xong'?'✅ <b>ĐÃ GIAO XONG TỚI KHÁCH – CHỜ THU TIỀN</b>'+((o.anh||[]).length?` (${o.anh.length} ảnh trong nhóm)`:''):loai==='thu'?'💰 <b>ĐÃ THU ĐỦ TIỀN – HOÀN TẤT ĐƠN</b>':'💰 <b>CẬP NHẬT CƯỚC THỰC TẾ</b>'}\n${dau}${loai==='giao'?`\nGiao: ${h(o.dc)}${dongDinhVi(o)}`:''}\n${dongXe(o)}\nCước sale báo: ${h(cuocTxt(o))}${coTT(o)?`\nCước thực tế: ${h(money(X.cuocTT))}\nChênh lệch (sale báo − thực tế): <b>${h((chenh(o)>0?'+':'')+chenh(o).toLocaleString('vi-VN'))} đ</b>`:''}${loai==='xong'?`\n👉 Sale ${h(o.sale||'')} thu đủ tiền thì vào web bấm "💰 Đã thu đủ tiền của khách"`:loai==='thu'?`\nNgười xác nhận: ${h((o.thu&&o.thu.by)||'')}`:''}`)}
   if(loai==='tra'){const x=(o.su||[])[o.su.length-1]||{},to=x.den,coK=diemDs(o).includes('kho'),ng=[];
@@ -277,19 +278,20 @@ function bao(loai,id){const o=find(id);if(!o)return;const ms=[],tg=(n,t)=>ms.pus
     const t=to===NHAP?`↩️ <b>ĐƠN TRẢ VỀ SALE ${h((o.sale||'').toUpperCase())} SỬA</b>\n${dau}\nĐang ở bước: ${h(TEN_BUOC[x.tu]||x.tu)}\nCần sửa: <b>${h(x.ly)}</b>\nNgười trả: ${h(x.by)}${x.tu!=='duyet'?'\n⏸ Các bộ phận tạm dừng xử lý đơn này, chờ sale sửa và Trưởng phòng duyệt lại':''}${[XUAT,GIAO].includes(x.tu)?'\n⚠️ Đơn đã book xe/đã lên xe – báo tài xế':''}\n👉 Sale vào tab "1b. Chờ gửi duyệt", bấm "Sửa đơn" rồi gửi duyệt lại`
       :`↩️ <b>ĐƠN BỊ TRẢ VỀ BƯỚC: ${h(TEN_BUOC[to].toUpperCase())}</b>\n${dau}\nTừ bước: ${h(TEN_BUOC[x.tu]||x.tu)}\nLý do: <b>${h(x.ly)}</b>\nNgười trả: ${h(x.by)}`;
     ng.filter((n,i)=>ng.indexOf(n)===i).forEach(n=>tg(n,t))}
-  if(loai==='doixe'){const x=(o.su||[])[o.su.length-1]||{},L=dsXe(o),xe=L[x.n?x.n-1:0]||{diem:diemDs(o)},ng=[nhomXe(xe),'xe','sale'];
+  if(loai==='doixe'){const x=(o.su||[])[o.su.length-1]||{},L=dsXe(o);xoa={k:['xuat','doixe'],x:x.n?x.n-1:null};const xe0=x.n?x.n-1:null,xe=L[x.n?x.n-1:0]||{diem:diemDs(o)},ng=[nhomXe(xe),'xe','sale'];
     const t=`🔄 <b>ĐỔI XE${L.length>1?` (XE ${x.n}/${L.length})`:''}</b> – ${h(x.ly)}\n${dau}\nXe cũ: <s>${h(x.cu)}</s>\nXe mới: <b>${h(x.moi)}</b>\nBốc ở: <b>${h((xe.diem||[]).map(diemTen).join(' + '))}</b>\n${dongHang(o,hangXe(o,xe))}\nNgười đổi: ${h(x.by)}\n📷 ${aiXuat(xe)} chờ xe mới tới bốc, xuất xong bấm xác nhận trên web như cũ`;
-    ng.filter((n,i)=>ng.indexOf(n)===i).forEach(n=>tg(n,t))}
+    ng.filter((n,i)=>ng.indexOf(n)===i).forEach(n=>ms.push({n,t,k:'doixe',x:xe0}))}
   if(loai==='huy'){const x=o.huy||{},st=x.tu,coK=diemDs(o).includes('kho'),ng=['sale','tp'];
     if(coK&&['soan','xe',XUAT,GIAO].includes(st))ng.push('kho');if(['xe',XUAT,GIAO].includes(st))ng.push('xe');
     const t=`✖️ <b>ĐƠN ĐÃ HUỶ</b>\n${dau}\nĐang ở bước: ${h(TEN_BUOC[st]||st)}\nLý do: <b>${h(x.ly)}</b>\nNgười huỷ: ${h(x.by)}${[XUAT,GIAO].includes(st)?'\n⚠️ Hàng đã book xe/đã lên xe – báo tài xế, xử lý hàng':''}`;
     ng.forEach(n=>tg(n,t))}
   if(loai==='khoiphuc'){const t=`↩️ <b>KHÔI PHỤC ĐƠN ĐÃ HUỶ</b> → ${h(TEN_BUOC[o.status]||o.status)}\n${dau}`;tg('sale',t);tg('tp',t)}
   if(loai==='motphan')tg('sale',`💵 <b>ĐÃ THU ĐƯỢC 1 PHẦN TIỀN</b> – còn chờ thu đủ\n${dau}\nNgười ghi: ${h(myName())}`);
-  guiBao(id,ms)}
+  ms.forEach(m=>{if(m.k==null)m.k=loai});guiBao(id,ms,xoa)}
 /* Máy chưa bật Telegram (hoặc thiếu nhóm): lưu tin chờ vào đơn, máy khác đã bật Telegram sẽ tự gửi giúp */
 const coNhom=n=>SV||!!(TG.token&&TG.nhom[n]);
-function guiBao(id,ms){const gui=ms.filter(m=>coNhom(m.n)),cho=ms.filter(m=>!coNhom(m.n));gui.forEach(m=>tg(m.n,m.t));
+function guiBao(id,ms,xoa){if(SV){if(ms.length)cauNoi({a:'tg',ms:ms.map(m=>({n:m.n,t:m.t,k:m.k,x:m.x==null?null:m.x})),id,xoa}).catch(()=>{});return}
+  const gui=ms.filter(m=>coNhom(m.n)),cho=ms.filter(m=>!coNhom(m.n));gui.forEach(m=>tg(m.n,m.t));
   if(cho.length){const o=find(id)||{};api('patch',id,{tgCho:(o.tgCho||[]).concat(cho)}).catch(()=>{})}}
 let dangGuiCho=false;
 async function guiCho(){if(dangGuiCho||!TG.token&&!SV)return;dangGuiCho=true;
