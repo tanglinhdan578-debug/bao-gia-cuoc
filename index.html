@@ -154,7 +154,47 @@ h2{font-size:17px;margin:18px 0 8px;font-weight:700}
 .ord .tt{font-size:14px;color:var(--mute);margin-top:6px}
 .linkb{font:inherit;font-size:14px;font-weight:700;border:0;background:none;color:var(--ink);text-decoration:underline;cursor:pointer;padding:6px 0;min-height:36px}
 .kbtn.add{background:var(--ink);color:var(--bg)}
-
+/* ---- Tab Giá đá (tiền tố g) ---- */
+.tabs{overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+@media(max-width:480px){.tab{padding:8px 9px;font-size:14px}}
+#gq::-webkit-search-cancel-button{display:none}
+.gtop{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.gsrc{color:var(--mute);font-size:13px;margin:0}
+.gseg{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.gseg button{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:6px 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);cursor:pointer}
+.gseg button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.ggr{margin:18px 0 6px;font-size:17px}
+.gtb{width:100%;border-collapse:collapse;font-size:15px}
+.gtb th{font-size:12px;font-weight:700;color:var(--mute);text-align:right;padding:4px 6px;border-bottom:1.5px solid var(--line);white-space:nowrap}
+.gtb th:first-child{text-align:left}
+.gtb td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.gtb td.p{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--mute)}
+.gtb td.p.on{color:var(--ink);font-weight:800;background:var(--mint);color:var(--mintink)}
+.gtb tr.n td{padding-top:12px;font-weight:700;border-bottom:0}
+.gtb tr.r{cursor:pointer}
+.gtb tr.r:hover td{background:var(--panel)}
+.gtb tr.r:hover td.p.on{background:var(--mint)}
+.gtb .q{font-weight:600}
+.gtb small{display:block;color:var(--mute);font-size:12px;font-weight:400}
+.glh{display:inline-block;background:var(--amb);color:var(--ambink);font-weight:800;font-size:13px;border-radius:6px;padding:4px 8px;white-space:normal;text-align:center}
+.gna{color:var(--mute);font-size:13px}
+.gnote{background:var(--amb);color:var(--ambink);border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0}
+.gkey{border:1.5px solid var(--ink);border-radius:14px;padding:16px;margin:12px 0;background:var(--panel)}
+.gkey ol{padding-left:20px;margin:8px 0;font-size:14px}
+.gkey a{color:var(--ink)}
+.gbar{position:sticky;bottom:0;background:var(--bg);border-top:1.5px solid var(--ink);padding:10px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px;z-index:5}
+.ged{display:flex;flex-direction:column;gap:8px}
+.gec{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--panel);display:flex;flex-direction:column;gap:6px}
+.gl2{display:grid;grid-template-columns:1.4fr 1fr;gap:6px}
+.gec input[type=text],.gec input[type=number]{font:inherit;font-size:16px;min-height:42px;padding:6px 8px;width:100%;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.gec input[type=number]{text-align:right;font-weight:700}
+.gpr{display:grid;gap:6px}
+.gpr label{font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:2px}
+.gft{display:flex;justify-content:space-between;align-items:center}
+.glk{font-size:14px;display:flex;gap:6px;align-items:center}
+.gec .x{font:inherit;border:0;background:none;color:var(--mute);font-size:24px;width:44px;height:44px;cursor:pointer}
+.gadd{font:inherit;font-size:14px;font-weight:700;border:1.5px dashed var(--line);border-radius:10px;background:none;color:var(--ink);padding:8px 12px;margin-top:6px;cursor:pointer;min-height:40px}
+@media(max-width:560px){.gtb{font-size:14px}.gtb td,.gtb th{padding-left:3px;padding-right:3px}}
 </style>
 </head>
 <body>
@@ -163,6 +203,7 @@ h2{font-size:17px;margin:18px 0 8px;font-weight:700}
   <div class="brand"><img src="data:image/png;base64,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" alt="Logo Happy Stone"><h1 class="slogan">Happy Stone chốt đơn thần tốc</h1></div>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" id="tabBG" aria-selected="true" aria-controls="pBG">Báo giá cước</button>
+    <button class="tab" role="tab" id="tabGD" aria-selected="false" aria-controls="pGD">Giá đá</button>
     <button class="tab" role="tab" id="tabTK" aria-selected="false" aria-controls="pTK">Tồn kho</button>
     <button class="tab" role="tab" id="tabTD" aria-selected="false" aria-controls="pTD">Tạo đơn</button>
   </div>
@@ -244,6 +285,20 @@ h2{font-size:17px;margin:18px 0 8px;font-weight:700}
     <p class="row" style="max-width:360px"><span class="unit">VAT</span><input id="vatin" type="number" step="0.5" min="0"><span class="unit">%</span></p>
     <p><button class="btn ghost" type="button" id="cfgreset">Khôi phục bảng giá mặc định</button></p>
   </details>
+  </section>
+  <section id="pGD" role="tabpanel" aria-labelledby="tabGD" hidden>
+  <div class="gtop"><p class="gsrc" id="gsrc">Đang tải bảng giá…</p><button class="kbtn s" id="gedit" type="button">Cập nhật giá</button></div>
+  <div id="gkeybox"></div>
+  <div class="sbar">
+    <div class="sbox">
+      <input id="gq" type="search" autocomplete="off" placeholder="Tìm tên đá hoặc quy cách, VD: ong 30x60" aria-label="Tìm giá đá">
+      <button class="x" id="gclr" type="button" aria-label="Xoá tìm kiếm" hidden>×</button>
+    </div>
+  </div>
+  <div class="gseg" id="gcust" aria-label="Loại khách"></div>
+  <div class="chips" id="gcats" aria-label="Nhóm đá"></div>
+  <div id="gview"></div>
+  <p class="foot">Bấm vào một dòng để sao chép giá gửi khách. Giá chưa gồm cước vận chuyển. Đá bazan nguồn hàng ít, giá hay đổi: liên hệ trưởng phòng trước khi báo khách.</p>
   </section>
   <section id="pTD" role="tabpanel" aria-labelledby="tabTD" hidden><iframe id="tdf" title="Tạo đơn đặt hàng"></iframe></section>
   <section id="pTK" role="tabpanel" aria-labelledby="tabTK" hidden>
@@ -584,6 +639,7 @@ document.addEventListener('click',e=>{
   else if(t.id==='tabBG'){showTab('bg')}
   else if(t.id==='tabTK'||t.id==='goTK'){showTab('tk')}
   else if(t.id==='tabTD'){showTab('td')}
+  else if(t.id==='tabGD'){showTab('gd')}
   else if(t.id==='mkord'){toOrder()}
   else if(t.id==='reset'){ord=[];ordRender(false)}
   else if(t.id==='up'){$('file').click()}
@@ -617,13 +673,13 @@ $('file').addEventListener('change',async e=>{
   e.target.value='';
 });
 
-const HASH={tk:'#ton-kho',td:'#tao-don'};
+const HASH={tk:'#ton-kho',td:'#tao-don',gd:'#gia-da'};
 function showTab(k){
-  for(const [x,p,b] of [['bg','pBG','tabBG'],['tk','pTK','tabTK'],['td','pTD','tabTD']]){$(p).hidden=k!==x;$(b).setAttribute('aria-selected',k===x)}
+  for(const [x,p,b] of [['bg','pBG','tabBG'],['gd','pGD','tabGD'],['tk','pTK','tabTK'],['td','pTD','tabTD']]){$(p).hidden=k!==x;$(b).setAttribute('aria-selected',k===x)}
   if(k==='td'&&!$('tdf').src)$('tdf').src='tao-don.html?v='+Date.now();
   try{if(HASH[k]){if(location.hash!==HASH[k])location.hash=HASH[k].slice(1)}else if(location.hash)history.replaceState(null,'',location.pathname+location.search)}catch(_){}
   window.scrollTo(0,0)}
-window.addEventListener('hashchange',()=>showTab(location.hash==='#ton-kho'?'tk':location.hash==='#tao-don'?'td':'bg'));
+window.addEventListener('hashchange',()=>showTab(location.hash==='#ton-kho'?'tk':location.hash==='#tao-don'?'td':location.hash==='#gia-da'?'gd':'bg'));
 // ---- Nối với trình tạo đơn (trang con tao-don.html trong khung) ----
 let tdReady=false,tdPending=null;
 const tdSend=h=>{if(tdReady)$('tdf').contentWindow.postMessage({prefill:h},'*');else tdPending=h};
@@ -664,9 +720,228 @@ try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.data&&s.data.l
 if(!items.length)items=build(SEED);
 $('src').textContent=`${src} · ${items.length} mã hàng`;
 render();ordRender(ord.length>0);
-if(location.hash==='#ton-kho')showTab('tk');else if(location.hash==='#tao-don')showTab('td');
+if(location.hash==='#ton-kho')showTab('tk');else if(location.hash==='#tao-don')showTab('td');else if(location.hash==='#gia-da')showTab('gd');
 }
 </script>
 
+<script>
+// ---- Tab Giá đá: tra giá nhanh cho sale, trưởng phòng cập nhật giá cho cả đội ----
+{
+const GD_SEED={"ngay":"28/10/2026","nguon":"BẢNG GIÁ HỘ KINH DOANH 28.10.2026","nhom":[{"ten":"Đá ong","cot":["Khách lẻ","KTS","Cửa hàng"],"sp":[{"ten":"Đá ong 1,2 cm","qc":"10x20x1,2","dv":"m²","g":[117500,113750,106250]},{"ten":"Đá ong 1,2 cm","qc":"10x10x1,2","dv":"m²","g":[133500,128750,119250]},{"ten":"Đá ong 1,2 cm","qc":"10x30x1,2","dv":"m²","g":[114000,110000,102000]},{"ten":"Đá ong 1,2 cm","qc":"15x30x1,2","dv":"m²","g":[127000,122500,113500]},{"ten":"Đá ong 1,2 cm","qc":"20x20x1,2","dv":"m²","g":[146500,141250,130750]},{"ten":"Đá ong 1,2 cm","qc":"20x40x1,2","dv":"m²","g":[153000,147500,136500]},{"ten":"Đá ong 1,2 cm","qc":"10x60x1,2","dv":"m²","g":[156000,150000,138000],"gc":"Tỉ lệ 6/4"},{"ten":"Đá ong 1,2 cm","qc":"15x60x1,2","dv":"m²","g":[161000,155000,143000],"gc":"Tỉ lệ 8/2: +10k/m2"},{"ten":"Đá ong 1,2 cm","qc":"20x60x1,2","dv":"m²","g":[161000,155000,143000],"gc":"Tỉ lệ 100%: +20k/m2"},{"ten":"Đá ong 1,2 cm","qc":"30x60x1,2","dv":"m²","g":[182000,175000,161000]},{"ten":"Đá ong 2 cm","qc":"10x10x2","dv":"m²","g":[156000,150000,138000]},{"ten":"Đá ong 2 cm","qc":"10x20x2","dv":"m²","g":[156000,150000,138000]},{"ten":"Đá ong 2 cm","qc":"20x20x2","dv":"m²","g":[169000,162000,150000]},{"ten":"Đá ong 2 cm","qc":"15x15x2","dv":"m²","g":[169000,162000,150000]},{"ten":"Đá ong 2 cm","qc":"15x30x2","dv":"m²","g":[169000,162000,150000]},{"ten":"Đá ong 2 cm","qc":"10x60x2","dv":"m²","g":[227500,218750,201250],"gc":"Tỉ lệ 6/4"},{"ten":"Đá ong 2 cm","qc":"10x60x2","dv":"m²","g":[247500,238750,221250],"gc":"Tỉ lệ 8/2"},{"ten":"Đá ong 2 cm","qc":"10x60x2","dv":"m²","g":[267500,258750,241250],"gc":"Kiến 100%"},{"ten":"Đá ong 2 cm","qc":"15x60x2","dv":"m²","g":[227500,218750,201250],"gc":"Tỉ lệ 6/4"},{"ten":"Đá ong 2 cm","qc":"15x60x2","dv":"m²","g":[247500,238750,221250],"gc":"Tỉ lệ 8/2"},{"ten":"Đá ong 2 cm","qc":"15x60x2","dv":"m²","g":[267500,258750,241250],"gc":"Kiến 100%"},{"ten":"Đá ong 2 cm","qc":"20x60x2","dv":"m²","g":[227500,218750,201250],"gc":"Tỉ lệ 6/4"},{"ten":"Đá ong 2 cm","qc":"20x60x2","dv":"m²","g":[247500,238750,221250],"gc":"Tỉ lệ 8/2"},{"ten":"Đá ong 2 cm","qc":"20x60x2","dv":"m²","g":[267500,258750,241250],"gc":"Kiến 100%"},{"ten":"Đá ong 2 cm","qc":"30x30x2","dv":"m²","g":[216000,200000,184000],"gc":"Tỉ lệ 6/4"},{"ten":"Đá ong 2 cm","qc":"30x30x2","dv":"m²","g":[231000,215000,199000],"gc":"Tỉ lệ 8/2"},{"ten":"Đá ong 2 cm","qc":"30x30x2","dv":"m²","g":[246000,230000,214000],"gc":"Kiến 100%"},{"ten":"Đá ong 2 cm","qc":"30x60x2","dv":"m²","g":[211000,203000,188000],"gc":"Tỉ lệ 6/4"},{"ten":"Đá ong 2 cm","qc":"30x60x2","dv":"m²","g":[227000,218000,201000],"gc":"Tỉ lệ 8/2"},{"ten":"Đá ong 2 cm","qc":"30x60x2","dv":"m²","g":[240000,231000,212000],"gc":"Kiến 100%"},{"ten":"Đá ong 2 cm","qc":"60x120x2","dv":"m²","g":[292500,281250,258750],"gc":"Tỉ lệ 6/4"},{"ten":"Đá ong 2 cm","qc":"60x120x2","dv":"m²","g":[312500,301250,278750],"gc":"Tỉ lệ 8/2"},{"ten":"Đá ong 2 cm","qc":"60x120x2","dv":"m²","g":[332500,321250,298750],"gc":"Kiến 100%"},{"ten":"Đá ong 3 cm","qc":"10x10x3","dv":"m²","g":[153000,147500,136500]},{"ten":"Đá ong 3 cm","qc":"30x60x3","dv":"m²","g":[302500,301250,268750]},{"ten":"Đá ong 3 cm","qc":"30x90x3","dv":"m²","g":[328500,316250,291750]},{"ten":"Đá ong 3 cm","qc":"60x120x3","dv":"m²","g":[315500,303750,280250]},{"ten":"Đá ong quay","qc":"10x20x5","dv":"m²","g":[257000,247500,228500]},{"ten":"Modul đá ong quay 40x50","qc":"10x10, 10x20, 20x20 (2 cm)","dv":"m²","g":[290000,null,null]},{"ten":"Đá sân vườn gõ cạnh 3 cm","qc":"","dv":"Kiện 21 lớp","g":[2430000,2330000,2232000]},{"ten":"Đá sân vườn gõ cạnh 5 cm","qc":"","dv":"Kiện 13 lớp","g":[2325000,2225000,2125000]},{"ten":"Đá chẻ quay 15x30x15","qc":"","dv":"Kiện 90 viên","g":[2175000,2100000,1900000]},{"ten":"Đá sân vườn 5 cm quay","qc":"","dv":"Kiện 13 lớp","g":[2450000,2350000,2250000]}]},{"ten":"Đá granite hồng mận","cot":["Khách lẻ","KTS","Cửa hàng"],"sp":[{"ten":"Granite hồng mận thô","qc":"30x60x2","dv":"m²","g":[180000,null,null],"kho":"Tại soklu"},{"ten":"Granite hồng mận khò","qc":"30x60x2","dv":"m²","g":[195000,null,null],"kho":"Tại soklu"}]},{"ten":"Đá hoa sơn xanh (HSX)","cot":["Khách lẻ","KTS","Cửa hàng"],"sp":[{"ten":"Đá hoa sơn xanh","qc":"30x60x2","dv":"m²","g":[336000,326000,316000],"kho":"Kho"},{"ten":"Đá hoa sơn xanh","qc":"30x60x3","dv":"m²","g":[377000,367000,343000],"kho":"Kho"},{"ten":"Đá hoa sơn xanh","qc":"10x10x2","dv":"m²","g":[400000,390000,380000],"kho":"Kho"},{"ten":"Đá hoa sơn xanh","qc":"10x20x2","dv":"m²","g":[368500,358500,348500],"kho":"Kho"},{"ten":"Đá hoa sơn xanh","qc":"20x20x2","dv":"m²","g":[347500,337500,327500],"kho":"Kho"},{"ten":"Đá hoa sơn xanh","qc":"15x30x2","dv":"m²","g":[347500,337500,327500],"kho":"Kho"},{"ten":"Đá hoa sơn xanh","qc":"15x15x2","dv":"m²","g":[347500,337500,327500],"kho":"Kho"}]},{"ten":"Đá sọc dưa, thạch anh, đá bìa","cot":["Khách lẻ","KTS","Cửa hàng"],"sp":[{"ten":"Sọc xám đen","qc":"30x60x2","dv":"m²","g":[480000,470000,450000],"kho":"Kho"},{"ten":"Modul thạch anh vàng","qc":"10x10, 10x20, 20x20 (2 cm)","dv":"m²","g":[330000,320000,310000]},{"ten":"Modul thạch anh trắng","qc":"10x60, 20x60 (1 cm)","dv":"m²","g":[360000,350000,340000]},{"ten":"Thạch anh vàng mài","qc":"10x60x2","dv":"m²","g":[338000,328000,310000]},{"ten":"Thạch anh vàng mài","qc":"20x60x2","dv":"m²","g":[338000,328000,310000]},{"ten":"Thạch anh vàng mài","qc":"30x60x2","dv":"m²","g":[393000,383000,363000]},{"ten":"Đá bìa quay","qc":"","dv":"m²","g":[296000,286000,266000]},{"ten":"Đá bìa không quay","qc":"","dv":"m²","g":[195000,null,null]},{"ten":"Đá bìa đa sắc GH01","qc":"","dv":"","g":[539000,null,null]},{"ten":"Rối vàng cổ điển quay","qc":"2 cm","dv":"Kiện 40 lớp","g":[188000,null,null]}]},{"ten":"Đá vàng","cot":["Khách lẻ","KTS","Cửa hàng"],"sp":[{"ten":"Đá rối vàng chẻ tay","qc":"2–3 cm","dv":"Kiện 36–40 lớp","g":[280000,270000,260000],"kho":"Kho"},{"ten":"Đá rối vàng chẻ tay","qc":"3–5 cm","dv":"Kiện 20 lớp","g":[300000,290000,270000],"kho":"Kho"},{"ten":"Đá rối vàng băm","qc":"2 cm","dv":"Kiện 50 lớp","g":[335000,325000,298000],"kho":"Kho"},{"ten":"Vàng nhạt khò","qc":"30x60x2","dv":"m²","g":[385000,375000,365000],"kho":"Kho"},{"ten":"Vàng nhạt băm","qc":"30x60x2","dv":"m²","g":[385000,375000,365000],"kho":"Kho"},{"ten":"Cubic vàng chẻ tay","qc":"10x10x5","dv":"m²","g":[485000,475000,425000]},{"ten":"Cubic bazan chẻ tay","qc":"10x10x5","dv":"m²","g":[null,null,null],"lh":1}]},{"ten":"Đá rối chẻ tay","cot":["Khách lẻ","KTS","Cửa hàng"],"sp":[{"ten":"Đá bóc đen chẻ tay","qc":"10x20","dv":"","g":[229000,212000,195000],"kho":"Kho"},{"ten":"Đá rối xanh đen","qc":"","dv":"Kiện 22 lớp","g":[3700000,3400000,3100000],"kho":"Kho"},{"ten":"Đá rối ánh kim","qc":"","dv":"Kiện 22 lớp","g":[5200000,5000000,4800000],"kho":"Kho"},{"ten":"Đá rối vàng đa sắc","qc":"","dv":"Kiện 22 lớp","g":[3700000,3400000,3100000],"kho":"Kho"},{"ten":"Đá rối hướng dương ánh kim","qc":"","dv":"Kiện 22 lớp","g":[3700000,3400000,3100000],"kho":"Kho"}]},{"ten":"Đá bazan","cot":["Khách lẻ","KTS","Cửa hàng"],"sp":[{"ten":"Bazan bước dạo","qc":"D30–40, dày 3 cm","dv":"Viên (18 kg)","g":[null,null,null],"kho":"Kho","lh":1},{"ten":"Bazan bước dạo","qc":"D40–50, dày 3 cm","dv":"Viên (20 kg)","g":[null,null,null],"kho":"Kho","lh":1},{"ten":"Đá bazan","qc":"15x30x2","dv":"m²","g":[null,null,null],"kho":"Kho","lh":1},{"ten":"Đá bước dạo granite","qc":"30x60x6","dv":"Viên","g":[55000,52000,48000],"kho":"Kho"}]},{"ten":"Đá xanh Thanh Hóa","cot":["Khách lẻ","KTS","Cửa hàng"],"sp":[{"ten":"Xanh Thanh Hóa mài","qc":"30x30x2","dv":"m²","g":[424500,414500,404500],"kho":"Kho"},{"ten":"Xanh Thanh Hóa mài","qc":"30x60x2","dv":"m²","g":[490000,480000,470000],"kho":"Kho"},{"ten":"Xanh Thanh Hóa mài","qc":"30x50x2","dv":"m²","g":[445500,435000,425500],"kho":"Kho"},{"ten":"Xanh Thanh Hóa chẻ tay","qc":"10x20x1,5","dv":"m²","g":[145000,251750,241750],"kho":"Kho"},{"ten":"Xanh Thanh Hóa chẻ tay","qc":"15x30x1,5","dv":"m²","g":[160000,267500,257500],"kho":"Kho"},{"ten":"Xanh Thanh Hóa mài","qc":"15x15x2","dv":"m²","g":[357000,347000,327000],"kho":"Kho"},{"ten":"Xanh Thanh Hóa mài","qc":"20x20x2","dv":"m²","g":[367000,357000,337000],"kho":"Kho"},{"ten":"Xanh Thanh Hóa mài","qc":"10x20x1","dv":"m²","g":[null,null,null]},{"ten":"Xanh Thanh Hóa mài","qc":"15x30x1","dv":"m²","g":[null,null,null]}]},{"ten":"Đá sa thạch","cot":["Khách lẻ","KTS","Cửa hàng"],"sp":[{"ten":"Sa thạch khò","qc":"10x10x2","dv":"m²","g":[334000,310000,290000],"kho":"Xưởng"},{"ten":"Sa thạch khò","qc":"30x60x2","dv":"m²","g":[455000,422000,389000],"kho":"Xưởng"},{"ten":"Sa thạch khò","qc":"40x80x2","dv":"m²","g":[577000,535000,493000],"kho":"Xưởng"},{"ten":"Sa thạch khò","qc":"10x10x3","dv":"m²","g":[641000,595000,548000],"kho":"Xưởng"},{"ten":"Sa thạch khò","qc":"30x60x3","dv":"m²","g":[739000,685000,622000],"kho":"Xưởng"},{"ten":"Sa thạch mài","qc":"30x60x2","dv":"m²","g":[550000,510000,470000],"kho":"Xưởng"}]},{"ten":"Sỏi, cát, keo","cot":["Lẻ","Sỉ"],"sp":[{"ten":"Sỏi vàng","qc":"1–2 cm","dv":"kg","g":[2900,2600],"kho":"Kho","gc":"Bao 12 kg"},{"ten":"Sỏi vàng","qc":"2–3 cm","dv":"kg","g":[2900,2600],"kho":"Kho","gc":"Bao 12 kg"},{"ten":"Sỏi trắng","qc":"1–2 cm","dv":"kg","g":[2900,2600],"kho":"Kho","gc":"Bao 15 kg"},{"ten":"Sỏi trắng","qc":"2–3 cm","dv":"kg","g":[2900,2600],"kho":"Kho","gc":"Bao 15 kg"},{"ten":"Sỏi xám đen","qc":"1–2 cm","dv":"kg","g":[2900,2600],"kho":"Kho","gc":"Bao 12 kg"},{"ten":"Sỏi xám đen","qc":"2–3 cm","dv":"kg","g":[2900,2600],"kho":"Kho","gc":"Bao 12 kg"},{"ten":"Sỏi vò vàng","qc":"2–4 mm","dv":"kg","g":[3300,3100],"kho":"Kho","gc":"Bao 50 kg"},{"ten":"Sỏi cuội tự nhiên","qc":"2–7 cm","dv":"kg","g":[2200,1900],"kho":"Kho","gc":"Bán theo tấn"},{"ten":"Sỏi cuội tự nhiên","qc":"5–15 cm","dv":"kg","g":[2200,1900],"kho":"Kho","gc":"Bán theo tấn"},{"ten":"Sỏi cuội tự nhiên","qc":"20–40 cm","dv":"kg","g":[2200,1900],"kho":"Kho","gc":"Bán theo tấn"},{"ten":"Sỏi suối tự nhiên 3 màu","qc":"1–2 cm","dv":"kg","g":[2450,2050],"kho":"Kho","gc":"Bán theo tấn"},{"ten":"Sỏi suối tự nhiên 3 màu","qc":"2–3 cm","dv":"kg","g":[2450,2050],"kho":"Kho","gc":"Bán theo tấn"},{"ten":"Sỏi suối tự nhiên 3 màu","qc":"2–4 mm","dv":"kg","g":[2450,2050],"gc":"Bao 50 kg"},{"ten":"Cát","qc":"","dv":"kg","g":[null,null]},{"ten":"Sỏi nghiền","qc":"","dv":"Tấn","g":[2100000,null]},{"ten":"Keo dán đá C1 trắng","qc":"","dv":"Bao 25 kg","g":[140000,null]},{"ten":"Keo dán đá C1","qc":"","dv":"Bao 25 kg","g":[130000,null]},{"ten":"Keo dán đá C2","qc":"","dv":"Bao 25 kg","g":[230000,null]},{"ten":"Keo dán đá C2 trắng","qc":"","dv":"Bao 25 kg","g":[240000,null]}]}],"capNhat":"2026-12-21T04:30:00Z","nguoi":"Theo bảng giá hộ kinh doanh 28/10/2026"};
+const REPO='tanglinhdan578-debug/bao-gia-cuoc',FILE='bang-gia.json',API='https://api.github.com/repos/'+REPO;
+const LS='giada-cache-v1',LSK='giada-key',LSC='giada-cust';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
+const normQ=s=>fold(s).replace(/(\d)\s*[x*×]\s*(?=\d)/g,'$1x').replace(/,/g,'.');
+const low=s=>String(s||'').replace(/^./,c=>c.toLowerCase());
+const money=n=>n==null||n===''||isNaN(n)?'':Number(n).toLocaleString('vi-VN');
+const toast=t=>{const e=$('toast');if(!e)return;e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200)};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const valid=d=>d&&Array.isArray(d.nhom)&&d.nhom.length>0;
+const newer=(a,b)=>!valid(b)?a:!valid(a)?b:(Date.parse(b.capNhat||0)>Date.parse(a.capNhat||0)?b:a);
+const b64=s=>{const u=new TextEncoder().encode(s);let r='';for(let i=0;i<u.length;i+=8192)r+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(r)};
+const unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+
+let data=GD_SEED;
+try{data=newer(data,JSON.parse(localStorage.getItem(LS)||'null'))}catch(_){}
+const st={q:'',cat:'',cust:0,edit:false,draft:null,sha:null,keyOpen:false,busy:false};
+try{st.cust=+localStorage.getItem(LSC)||0}catch(_){}
+
+function srcLine(){
+  const d=data.capNhat?new Date(data.capNhat):null;
+  const when=d&&!isNaN(d)?d.toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'}):'';
+  const n=data.nhom.reduce((a,g)=>a+g.sp.length,0);
+  $('gsrc').textContent=(data.sua&&when?'Trưởng phòng cập nhật lúc '+when:(data.nguoi||'Bảng giá'))+' · '+n+' dòng giá';
+}
+function custLabels(){
+  // nhóm sỏi chỉ có 2 cột (Lẻ / Sỉ): cột 0 = khách lẻ, cột 1 = KTS/sỉ
+  return ['Khách lẻ','KTS','Cửa hàng'];
+}
+function renderCust(){
+  $('gcust').innerHTML=custLabels().map((l,i)=>`<button type="button" data-gcust="${i}" aria-pressed="${st.cust===i}">${l}</button>`).join('');
+}
+function renderCats(){
+  const src=st.edit?st.draft:data;
+  $('gcats').innerHTML=`<button class="chip" type="button" data-gcat="" aria-pressed="${!st.cat}">Tất cả</button>`+
+    src.nhom.map(g=>`<button class="chip" type="button" data-gcat="${esc(g.ten)}" aria-pressed="${st.cat===g.ten}">${esc(g.ten)}</button>`).join('');
+}
+function match(g,p,q){
+  if(!q)return true;
+  const hay=normQ([g.ten,p.ten,p.qc,p.gc,p.dv].join(' '));
+  return q.split(/\s+/).filter(Boolean).every(w=>hay.includes(w));
+}
+function colFor(g,i){return Math.min(i,g.cot.length-1)}
+function priceCell(g,p,i){
+  const v=p.g[i];
+  const on=colFor(g,st.cust)===i;
+  return `<td class="p${on?' on':''}">${v==null?'<span class="gna">–</span>':money(v)}</td>`;
+}
+function renderView(){
+  if(st.edit)return renderEdit();
+  const q=normQ(st.q.trim());let html='',hits=0;
+  data.nhom.forEach((g,gi)=>{
+    if(st.cat&&st.cat!==g.ten)return;
+    const rows=g.sp.map((p,pi)=>({p,pi})).filter(x=>match(g,x.p,q));
+    if(!rows.length)return;
+    hits+=rows.length;
+    html+=`<h3 class="ggr">${esc(g.ten)}</h3><table class="gtb"><thead><tr><th>Quy cách · đơn vị</th>${g.cot.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>`;
+    let last='';
+    for(const {p,pi} of rows){
+      if(p.ten!==last){html+=`<tr class="n"><td colspan="${g.cot.length+1}">${esc(p.ten)}</td></tr>`;last=p.ten}
+      const meta=[p.dv?'đ/'+low(p.dv):'',p.gc,p.kho].filter(Boolean).join(' · ');
+      html+=`<tr class="r" data-grow="${gi}.${pi}" tabindex="0"><td><span class="q">${esc(p.qc||p.ten)}</span>${meta?`<small>${esc(meta)}</small>`:''}</td>`;
+      if(p.lh)html+=`<td class="p" colspan="${g.cot.length}"><span class="glh">Liên hệ trưởng phòng</span></td>`;
+      else if(p.g.every(v=>v==null))html+=`<td class="p" colspan="${g.cot.length}"><span class="gna">Chưa có giá, hỏi trưởng phòng</span></td>`;
+      else html+=g.cot.map((_,i)=>priceCell(g,p,i)).join('');
+      html+='</tr>';
+    }
+    html+='</tbody></table>';
+  });
+  $('gview').innerHTML=hits?html:`<p class="gnote">Không thấy “${esc(st.q)}”. Thử gõ ngắn hơn, VD: “ong”, “30x60”, “sọc dưa”.</p>`;
+}
+function copyRow(gi,pi){
+  const g=data.nhom[gi],p=g&&g.sp[pi];if(!p)return;
+  const name=p.ten+(p.qc?' '+p.qc:'')+(p.gc&&!/^Bao|^Bán/.test(p.gc)?' ('+p.gc+')':'');
+  let m;
+  if(p.lh)m=name+': liên hệ trưởng phòng để có giá';
+  else{
+    const i=colFor(g,st.cust),v=p.g[i]!=null?p.g[i]:p.g.find(x=>x!=null);
+    if(v==null)m=name+': chưa có giá';
+    else m=`${name}: ${money(v)} đ${p.dv?'/'+low(p.dv):''}`+(p.gc&&/^Bao|^Bán/.test(p.gc)?' ('+p.gc.toLowerCase()+')':'');
+  }
+  try{navigator.clipboard.writeText(m).then(()=>toast('Đã sao chép: '+m),()=>toast(m))}catch(_){toast(m)}
+}
+
+// ---------- Cập nhật giá (trưởng phòng) ----------
+const getKey=()=>{try{return localStorage.getItem(LSK)||''}catch(_){return ''}};
+async function gh(path,opt={}){
+  const r=await fetch(API+path,{...opt,headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+getKey(),...(opt.headers||{})}});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error(j.message||('Lỗi '+r.status));e.status=r.status;throw e}
+  return j;
+}
+function renderKeyBox(msg){
+  if(!st.keyOpen){$('gkeybox').innerHTML='';return}
+  $('gkeybox').innerHTML=`<div class="gkey">
+    <b>Chỉ trưởng phòng cập nhật giá.</b> Lần đầu trên máy này cần dán khóa GitHub (chỉ lưu trên máy này, không gửi cho ai):
+    <ol>
+      <li>Mở <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">trang tạo khóa GitHub</a> (đăng nhập tài khoản chủ trang).</li>
+      <li>Đặt tên “Cập nhật giá đá”, thời hạn tùy chọn. Mục <i>Repository access</i> chọn <i>Only select repositories</i> → <b>bao-gia-cuoc</b>.</li>
+      <li>Mục <i>Permissions</i> → <i>Contents</i> chọn <b>Read and write</b>. Bấm <i>Generate token</i>, sao chép khóa.</li>
+    </ol>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><input id="gkeyin" type="password" autocomplete="off" placeholder="Dán khóa bắt đầu bằng github_pat_..." style="flex:1;min-width:220px;font-size:16px"><button class="kbtn" id="gkeyok" type="button">Xác nhận</button><button class="kbtn s" id="gkeyno" type="button">Đóng</button></div>
+    ${msg?`<p class="gnote">${esc(msg)}</p>`:''}
+  </div>`;
+}
+async function startEdit(){
+  if(st.busy)return;
+  if(!getKey()){st.keyOpen=true;renderKeyBox();$('gkeyin')&&$('gkeyin').focus();return}
+  st.busy=true;$('gedit').textContent='Đang mở…';
+  try{
+    // lấy bản mới nhất trên kho để không ghi đè thay đổi của người khác
+    const f=await gh('/contents/'+FILE+'?ref=main');
+    st.sha=f.sha;
+    let remote=null;try{remote=JSON.parse(unb64(f.content))}catch(_){}
+    st.draft=clone(valid(remote)?remote:data);
+    st.edit=true;st.keyOpen=false;renderKeyBox();
+  }catch(e){
+    if(e.status===401||e.status===403){try{localStorage.removeItem(LSK)}catch(_){}st.keyOpen=true;renderKeyBox('Khóa không dùng được hoặc đã hết hạn. Tạo khóa mới theo các bước trên.')}
+    else if(e.status===404){st.sha=null;st.draft=clone(data);st.edit=true}
+    else toast('Không kết nối được GitHub: '+e.message);
+  }finally{st.busy=false;$('gedit').textContent='Cập nhật giá'}
+  renderAll();
+}
+async function checkKey(){
+  const k=($('gkeyin').value||'').trim();if(!k)return;
+  try{localStorage.setItem(LSK,k)}catch(_){}
+  try{
+    const r=await gh('');
+    if(!(r.permissions&&r.permissions.push))throw Object.assign(new Error('no push'),{status:403});
+    toast('Khóa hợp lệ');startEdit();
+  }catch(e){try{localStorage.removeItem(LSK)}catch(_){}renderKeyBox(e.status===401?'Khóa sai. Kiểm tra lại đã sao chép đủ.':e.status===403||e.status===404?'Khóa chưa có quyền ghi vào bao-gia-cuoc (Contents: Read and write).':'Không kiểm tra được khóa: '+e.message)}
+}
+function renderEdit(){
+  const d=st.draft;let html='<p class="gnote">Đang sửa giá. Để trống ô giá nếu loại khách đó không bán. Tick “Liên hệ TP” để sale thấy “Liên hệ trưởng phòng” thay cho giá. Sửa xong bấm <b>Lưu cho cả đội</b> ở cuối trang.</p>';
+  d.nhom.forEach((g,gi)=>{
+    if(st.cat&&st.cat!==g.ten)return;
+    html+=`<h3 class="ggr">${esc(g.ten)}</h3><div class="ged">`;
+    g.sp.forEach((p,pi)=>{
+      const k=gi+'.'+pi;
+      html+=`<div class="gec"><div class="gl2"><input type="text" data-gf="${k}.ten" value="${esc(p.ten)}" placeholder="Tên đá" aria-label="Tên"><input type="text" data-gf="${k}.qc" value="${esc(p.qc)}" placeholder="Quy cách" aria-label="Quy cách"></div>`+
+        `<div class="gl2"><input type="text" data-gf="${k}.dv" value="${esc(p.dv)}" placeholder="Đơn vị (m², viên...)" aria-label="Đơn vị"><input type="text" data-gf="${k}.gc" value="${esc(p.gc)}" placeholder="Ghi chú" aria-label="Ghi chú"></div>`+
+        `<div class="gpr" style="grid-template-columns:repeat(${g.cot.length},1fr)">`+g.cot.map((c,i)=>`<label>${esc(c)}<input type="number" inputmode="numeric" min="0" step="500" data-gf="${k}.g${i}" value="${p.g[i]==null?'':p.g[i]}" ${p.lh?'disabled placeholder="Liên hệ TP"':''}></label>`).join('')+`</div>`+
+        `<div class="gft"><label class="glk"><input type="checkbox" data-gf="${k}.lh" ${p.lh?'checked':''}> Liên hệ trưởng phòng (ẩn giá)</label><button type="button" class="x" data-gdel="${k}" aria-label="Xóa dòng">×</button></div></div>`;
+    });
+    html+=`</div><button type="button" class="gadd" data-gaddrow="${gi}">+ Thêm dòng vào ${esc(g.ten)}</button>`;
+  });
+  html+=`<div class="gbar"><button class="btn" type="button" id="gsave">Lưu cho cả đội</button><button class="btn ghost" type="button" id="gcancel">Hủy</button><button class="linkb" type="button" id="gforget">Quên khóa trên máy này</button></div>`;
+  $('gview').innerHTML=html;
+}
+function setField(path,el){
+  const [gi,pi,f]=path.split('.');const p=st.draft.nhom[+gi].sp[+pi];
+  if(f==='lh'){if(el.checked){p.lh=1;p.g=p.g.map(()=>null)}else delete p.lh;renderEdit();return}
+  if(f[0]==='g'&&/^g\d$/.test(f)){const v=el.value.trim();p.g[+f[1]]=v===''?null:Math.max(0,Math.round(+v));return}
+  const v=el.value.trim();if(f==='ten'||f==='qc'||f==='dv')p[f]=v;else if(v)p[f]=v;else delete p[f];
+}
+async function save(){
+  if(st.busy)return;
+  const d=st.draft;
+  for(const g of d.nhom)g.sp=g.sp.filter(p=>p.ten||p.qc||p.g.some(v=>v!=null));
+  d.capNhat=new Date().toISOString();d.sua=1;
+  st.busy=true;$('gsave').textContent='Đang lưu…';
+  try{
+    const body={message:'Cập nhật bảng giá đá '+new Date().toLocaleString('vi-VN'),content:b64(JSON.stringify(d)),branch:'main'};
+    if(st.sha)body.sha=st.sha;
+    const r=await gh('/contents/'+FILE,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    st.sha=r.content&&r.content.sha;
+    data=d;try{localStorage.setItem(LS,JSON.stringify(d))}catch(_){}
+    st.edit=false;st.draft=null;renderAll();
+    toast('Đã lưu cho cả đội. Máy khác thấy giá mới sau khoảng 1–5 phút.');
+  }catch(e){
+    if(e.status===409||e.status===422)toast('Có người vừa sửa bảng giá. Bấm Hủy rồi mở lại để lấy bản mới nhất.');
+    else if(e.status===401||e.status===403)toast('Khóa hết hạn hoặc không có quyền ghi. Bấm “Quên khóa” rồi dán khóa mới.');
+    else toast('Chưa lưu được: '+e.message);
+    $('gsave').textContent='Lưu cho cả đội';
+  }finally{st.busy=false}
+}
+function renderAll(){srcLine();renderCust();renderCats();renderView();$('gedit').hidden=st.edit}
+
+$('pGD').addEventListener('click',e=>{
+  const t=e.target.closest('button,tr[data-grow]');if(!t)return;const d=t.dataset;
+  if(d.gcust!=null){st.cust=+d.gcust;try{localStorage.setItem(LSC,st.cust)}catch(_){}renderCust();renderView()}
+  else if(d.gcat!=null){st.cat=d.gcat;renderCats();renderView()}
+  else if(d.grow){const [a,b]=d.grow.split('.');copyRow(+a,+b)}
+  else if(d.gdel){const [a,b]=d.gdel.split('.');const p=st.draft.nhom[+a].sp[+b];if(p&&!confirmDel(p))return;st.draft.nhom[+a].sp.splice(+b,1);renderEdit()}
+  else if(d.gaddrow!=null){const g=st.draft.nhom[+d.gaddrow];g.sp.push({ten:'',qc:'',dv:'m²',g:g.cot.map(()=>null)});renderEdit();const ins=$('gview').querySelectorAll(`[data-gf^="${d.gaddrow}.${g.sp.length-1}.ten"]`);ins[0]&&ins[0].focus()}
+  else if(t.id==='gedit')startEdit();
+  else if(t.id==='gkeyok')checkKey();
+  else if(t.id==='gkeyno'){st.keyOpen=false;renderKeyBox()}
+  else if(t.id==='gsave')save();
+  else if(t.id==='gcancel'){st.edit=false;st.draft=null;renderAll()}
+  else if(t.id==='gforget'){try{localStorage.removeItem(LSK)}catch(_){}st.edit=false;st.draft=null;renderAll();toast('Đã xóa khóa trên máy này')}
+  else if(t.id==='gclr'){st.q='';$('gq').value='';$('gclr').hidden=true;renderView();$('gq').focus()}
+});
+// Xóa dòng: đánh dấu bằng cách bấm 2 lần (tránh hộp thoại chặn trang)
+let delArm=null;
+function confirmDel(p){if(delArm===p){delArm=null;return true}delArm=p;toast('Bấm × lần nữa để xóa dòng “'+(p.ten+' '+(p.qc||'')).trim()+'”');return false}
+$('pGD').addEventListener('keydown',e=>{const r=e.target.closest&&e.target.closest('tr[data-grow]');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const [a,b]=r.dataset.grow.split('.');copyRow(+a,+b)}
+  if(e.target.id==='gkeyin'&&e.key==='Enter')checkKey()});
+$('pGD').addEventListener('change',e=>{const f=e.target.dataset&&e.target.dataset.gf;if(f)setField(f,e.target)});
+$('pGD').addEventListener('input',e=>{
+  if(e.target.id==='gq'){st.q=e.target.value;$('gclr').hidden=!st.q;renderView();return}
+  const f=e.target.dataset&&e.target.dataset.gf;if(f&&!f.endsWith('.lh'))setField(f,e.target)});
+
+renderAll();
+// Lấy bảng giá mới nhất (trưởng phòng vừa cập nhật) từ kho; lỗi mạng thì dùng bản có sẵn
+(async()=>{
+  for(const u of ['https://raw.githubusercontent.com/'+REPO+'/main/'+FILE+'?v='+Date.now(),FILE+'?v='+Date.now()]){
+    try{const r=await fetch(u,{cache:'no-store'});if(!r.ok)continue;const j=await r.json();if(!valid(j))continue;
+      const n=newer(data,j);if(n===j||!data.capNhat){data=j;try{localStorage.setItem(LS,JSON.stringify(j))}catch(_){}}
+      if(!st.edit)renderAll();return}catch(_){}
+  }
+})();
+}
+</script>
 </body>
 </html>
