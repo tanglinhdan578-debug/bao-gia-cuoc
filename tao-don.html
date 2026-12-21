@@ -291,6 +291,8 @@ function fixG1(s, h) {
 }
 const savedTerms = h => { let t; try { t = { ...HO[h].terms, ...JSON.parse(localStorage.getItem(lsTerms(h)) || '{}') }; } catch (_) { t = { ...HO[h].terms }; } t.g1 = fixG1(t.g1, h); return t; };
 let sale = '';
+const SALE_PHONE = { 'Thảo': '0944.617.618', 'Tú': '0974.721.731', 'Hương': '0984.420.520', 'Maika': '0948.245.246', 'Phúc': '0985.241.251' };
+const hotlineOf = (o, h) => { const p = SALE_PHONE[o.sale]; if (!p) return HO[h].hotline; return h === 'mk' ? `Call/zalo: ${p} (${o.sale === 'Maika' ? 'Ms Mai Ka' : esc(o.sale)})` : p; };
 const saleOf = h => { const v = localStorage.getItem('don_sale_' + h); return HO[h].sales.includes(v) ? v : ''; };
 function renderSales() {
   $('sales').innerHTML = C().sales.map(n => `<label><input type="radio" name="sale" value="${n}"${n === sale ? ' checked' : ''}> ${n}</label>`).join('');
@@ -374,7 +376,7 @@ function renderSheet() {
       <div class="co"><div class="n">${CTY.ten}</div><div class="l">${CTY.diachi}</div><div class="l">MST: ${CTY.mst}</div></div>
     </div>
     <div class="meta">
-      <div>Số: ${esc(o.so)}/${m}/${y}</div><div class="hot">HOTLINE: ${CTY.hotline}</div>
+      <div>Số: ${esc(o.so)}/${m}/${y}</div><div class="hot">HOTLINE: ${hotlineOf(o, 'ts')}</div>
       <div style="white-space:nowrap">Mã ĐH: ${esc(o.ma)}<span style="margin-left:36px">Sale: <b>${esc(o.sale)}</b></span></div><div></div>
     </div>
     <div class="ttl">ĐƠN ĐẶT HÀNG</div>
@@ -422,7 +424,7 @@ function renderMaika(o, c, A, H, rows, tong, con, d, m, y) {
     <td>${esc(it.dvt.toLowerCase())}</td><td>${esc(it.sl)}</td><td class="r">${vnd(num(it.gia))}</td><td class="r">${vnd(lineTotal(it))}</td></tr>`).join('');
   $('sheet').innerHTML = `
     <div class="mhd"><div><img src="${A.logo}" alt=""></div>
-      <div class="co"><div class="n">${c.ten}</div><div>${c.diachi}</div><div>Mã số HKD: ${c.mst}</div><div>${c.hotline}</div></div></div>
+      <div class="co"><div class="n">${c.ten}</div><div>${c.diachi}</div><div>Mã số HKD: ${c.mst}</div><div>${hotlineOf(o, 'mk')}</div></div></div>
     <div class="mma">Mã: ${esc(String(o.ma).padStart(2, '0'))}<span style="margin-left:36px">Sale: ${esc(o.sale)}</span></div>
     <div class="ttl">ĐƠN ĐẶT HÀNG</div>
     <p class="kg">Kính gửi: KH- ${esc(o.kh.toUpperCase())}${o.sdt ? '-' + esc(o.sdt) : ''}</p>
