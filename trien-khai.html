@@ -941,6 +941,16 @@ go(v0);counts();
 try{const c=JSON.parse(localStorage.getItem('tk-cache')||'null');if(c){orders=c;renderList()}}catch(e){}
 (function(){let m='';try{m=localStorage.getItem('tk-ma')||''}catch(e){}if(!m||!dangNhap(m,false)){$('#login').hidden=false;setTimeout(()=>$('#ma').focus(),100)}})();
 load();setInterval(()=>{if(!document.hidden)load()},30000);
+/* ---------- Tự cập nhật bản web mới: điện thoại hay giữ bản cũ trong bộ nhớ ---------- */
+const BAN='2026-12-22b';
+try{const e=document.getElementById('tgst');if(e)e.title='Bản web '+BAN;const v=document.createElement('div');v.style.cssText='font-size:11px;opacity:.7;color:#fff;margin-top:2px';v.textContent='Bản web: '+BAN;e&&e.parentNode&&e.parentNode.insertBefore(v,e.nextSibling)}catch(e){}
+function kiemBan(){if(/^file:/.test(location.protocol))return;
+  fetch('trien-khai-ver.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===BAN||!/^[\w.-]{4,30}$/.test(v))return;
+    // Đang gửi ảnh / đang mở hộp thoại / đang gõ thì để lúc khác
+    if(document.querySelector('input[type=file]:disabled')||!$('#dlg').hidden||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))return;
+    let thu='';try{thu=sessionStorage.getItem('tk-thu-ban')||''}catch(e){}if(thu===v)return;try{sessionStorage.setItem('tk-thu-ban',v)}catch(e){}
+    location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash)}).catch(()=>{})}
+kiemBan();setInterval(()=>{if(!document.hidden)kiemBan()},5*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)kiemBan()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 })();
 </script>
