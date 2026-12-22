@@ -757,8 +757,13 @@ function hienAnhTg(el){if(!TG.token&&!SV)return;[].forEach.call(el.querySelector
   if(SV){a.removeAttribute('target');const ch=tgFile[f+'?']||(tgFile[f+'?']=cauNoi({a:'xemAnh',f:f}).then(j=>tgFile[f]=URL.createObjectURL(b64Blob(j.data))));ch.then(dat).catch(()=>{delete tgFile[f+'?']});return}
   fetch('https://api.telegram.org/bot'+TG.token+'/getFile',{method:'POST',body:new URLSearchParams({file_id:f})}).then(r=>r.json()).then(j=>{if(j.ok){tgFile[f]='https://api.telegram.org/file/bot'+TG.token+'/'+j.result.file_path;dat(tgFile[f])}}).catch(()=>{})})}
 function b64Blob(b){const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:'image/jpeg'})}
-async function guiTg(o,data,i,n,tr){const fd=new FormData(),k=/^anhXe\d+$/.test(tr)?+tr.slice(5):-1,x=k>=0&&nhieuXe(o)?o.xes[k]:(dsXe(o)[0]||{diem:diemDs(o)});
-  const cap=`📷 ${/^anhXe/.test(tr)?'Ảnh hàng trên xe '+(x.bs||'')+' (bốc '+(x.diem||[]).map(diemTen).join(' + ')+')':'Ảnh hàng đã giao'} – ${o.id} – ${o.kh||''}${n>1?` (${i+1}/${n})`:''}${String(o.gc||'').trim()?'\n📝 Ghi chú sale: '+String(o.gc).trim().slice(0,300):''}`;
+const xeAnh=(o,tr)=>{const k=/^anhXe\d+$/.test(tr)?+tr.slice(5):-1;return k>=0&&nhieuXe(o)?o.xes[k]:(dsXe(o)[0]||{diem:diemDs(o)})};
+const capAnh=(o,tr,dem)=>{const x=xeAnh(o,tr);return `📷 ${/^anhXe/.test(tr)?'Ảnh hàng trên xe '+(x.bs||'')+' (bốc '+(x.diem||[]).map(diemTen).join(' + ')+')':'Ảnh hàng đã giao'} – ${o.id} – ${o.kh||''}${dem||''}${String(o.gc||'').trim()?'\n📝 Ghi chú sale: '+String(o.gc).trim().slice(0,300):''}`};
+// Gửi nhiều ảnh thành 1 album (1 thông báo). Cầu nối cũ chưa có album thì trả null để gửi từng ảnh như trước
+async function guiAlbum(o,datas,tr){const x=xeAnh(o,tr),j=await cauNoi({a:'album',id:o.id,nhom:/^anhXe/.test(tr)?nhomXe(x):'sale',caption:capAnh(o,tr,` (${datas.length} ảnh)`),ds:datas.map((d,i)=>({data:d,mime:'image/jpeg',ten:`${o.id}-${Date.now()}-${i+1}.jpg`}))});
+  return Array.isArray(j.anh)&&j.anh.length===datas.length?j.anh:null}
+async function guiTg(o,data,i,n,tr){const fd=new FormData(),x=xeAnh(o,tr);
+  const cap=capAnh(o,tr,n>1?` (${i+1}/${n})`:'');
   if(SV)return (await cauNoi({a:'anh',id:o.id,data,mime:'image/jpeg',ten:`${o.id}-${Date.now()}-${i+1}.jpg`,nhom:/^anhXe/.test(tr)?nhomXe(x):'sale',caption:cap})).anh;
   fd.append('chat_id',/^anhXe/.test(tr)?(TG.nhom[nhomXe(x)]||nhomAnh()):nhomAnh());fd.append('caption',cap);fd.append('photo',b64Blob(data),o.id+'.jpg');
   const j=await fetch('https://api.telegram.org/bot'+TG.token+'/sendPhoto',{method:'POST',body:fd}).then(r=>r.json());
@@ -772,6 +777,13 @@ async function upAnh(inp){
   if(!myName()){inp.value='';$('#me').focus();return toast('Nhập tên của bạn ở ô "Bạn là" trước khi thêm ảnh.')}
   inp.disabled=true;const ids=[];
   try{
+    if(SV&&files.length>1){const datas=[];
+      for(let i=0;i<files.length;i++){lb.lastChild.textContent=` Đang nén ảnh ${i+1}/${files.length}…`;datas.push(await nen(files[i]))}
+      for(let a=0;a<datas.length;a+=10){const phan=datas.slice(a,a+10);lb.lastChild.textContent=` Đang gửi ${datas.length} ảnh…`;
+        let r=phan.length>1?await guiAlbum(find(id)||{id},phan,tr):null;
+        if(!r){r=[];for(let i=0;i<phan.length;i++)r.push(await guiTg(find(id)||{id},phan[i],a+i,datas.length,tr))}
+        ids.push(...r)}
+      files.length=0}
     for(let i=0;i<files.length;i++){
       lb.lastChild.textContent=` Đang gửi ảnh ${i+1}/${files.length}…`;
       const data=await nen(files[i]);
