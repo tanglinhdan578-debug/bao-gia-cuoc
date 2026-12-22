@@ -203,7 +203,7 @@ details[open] summary{margin-bottom:12px}
           <div class="f"><label for="ngay">Ngày lập đơn</label><input id="ngay" type="date"></div>
         </div>
         <div class="two">
-          <div class="f" id="soF"><label for="so">Số đơn</label><input id="so" inputmode="numeric"></div>
+          <div class="f" id="soF"><label for="so">Số đơn</label><input id="so" autocomplete="off" placeholder="VD: 05/HĐMB-TP"></div>
           <div class="f"><label for="ma">Mã ĐH</label><input id="ma" placeholder="Phân loại khách"></div>
         </div>
       </div>
@@ -348,7 +348,6 @@ const TP = {
   ten: 'CÔNG TY TNHH HPS THẠCH PHÁT',
   diachi: 'ĐỊA CHỈ: SỐ 34, ĐƯỜNG SỐ 5 - ẤP BÀU HÀM - XÃ BÀU HÀM - THÀNH PHỐ ĐỒNG NAI',
   mst: '3604094327',
-  hotline: '0974 721 731 Mr Tú (Call/Zalo)',
   nguoiKy: 'VÒNG VẢY MẰN',
   stk: 'STK: 611 93 96 - NH ACB - Chủ Tài Khoản: Công Ty TNHH HPS Thạch Phát',
   file: 'ThachPhat',
@@ -379,6 +378,9 @@ const savedTerms = h => { let t; try { t = { ...CT(h).terms, ...JSON.parse(local
 let sale = '';
 const SALE_PHONE = { 'Thảo': '0944.617.618', 'Tú': '0974.721.731', 'Hương': '0984.420.520', 'Maika': '0948.245.246', 'Phúc': '0985.241.251' };
 const hotlineOf = (o, h) => { const p = SALE_PHONE[o.sale]; if (!p) return HO[h].hotline; return h === 'mk' ? `Call/zalo: ${p} (${o.sale === 'Maika' ? 'Ms Mai Ka' : esc(o.sale)})` : p; };
+// Mẫu Thạch Phát: hotline của sale đang chọn, chưa chọn sale thì để trống
+const XUNG = { 'Tú': 'Mr Tú', 'Maika': 'Ms Mai Ka' };
+const hotlineTP = n => SALE_PHONE[n] ? `${SALE_PHONE[n].replace(/\./g, ' ')} ${XUNG[n] || esc(n)} (Call/Zalo)` : '';
 const saleOf = h => { const v = localStorage.getItem('don_sale_' + h); return HO[h].sales.includes(v) ? v : ''; };
 function renderSales() {
   $('sales').innerHTML = HO[ho].sales.map(n => `<label><input type="radio" name="sale" value="${n}"${n === sale ? ' checked' : ''}> ${n}</label>`).join('');
@@ -397,10 +399,8 @@ const blankItem = () => ({ ten: '', qc: '', vien: '', dvt: 'M2', sl: '', gia: ''
 // Mỗi đơn có id riêng: lưu đơn mới không ghi đè đơn cũ dù trùng Mã ĐH (Mã ĐH dùng để phân loại khách)
 const orders = () => JSON.parse(localStorage.getItem(LS_ORDERS) || '[]').map((o, i) => ({ ...o, id: o.id || o.luc || 'cu' + i }));
 const seri = o => o.mau === 'tp' ? 'tp' : o.ho || 'ts';
-const soMax = (list, h) => list.filter(o => seri(o) === h).reduce((m, o) => Math.max(m, +o.so || +o.ma || 0), 0);
-// Số đơn lớn nhất từng xóa được nhớ lại, để xóa đơn rồi vẫn không cấp trùng số cũ
-const lsSo = h => 'don_so_max_' + h;
-const nextSo = () => Math.max(soMax(orders(), key()), +localStorage.getItem(lsSo(key())) || 0) + 1;
+// Số đơn do sale tự ghi. Chỉ gõ số thì in kèm tháng/năm, có chữ hoặc dấu thì in đúng như đã gõ
+const soIn = (so, m, y) => /^\d+$/.test(so) ? `${so}/${m}/${y}` : esc(so);
 
 function today() { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }
 function lineTotal(it) { return Math.round(decimal(it.sl) * num(it.gia)); }
@@ -477,7 +477,7 @@ function renderSheet() {
       <div class="co"><div class="n">${CTY.ten}</div><div class="l">${CTY.diachi}</div><div class="l">MST: ${CTY.mst}</div></div>
     </div>
     <div class="meta">
-      <div>Số: ${esc(o.so)}/${m}/${y}</div><div class="hot">HOTLINE: ${hotlineOf(o, 'ts')}</div>
+      <div>Số: ${soIn(o.so, m, y)}</div><div class="hot">HOTLINE: ${hotlineOf(o, 'ts')}</div>
       <div style="white-space:nowrap">Mã ĐH: ${esc(o.ma)}<span style="margin-left:36px">Sale: <b>${esc(o.sale)}</b></span></div><div></div>
     </div>
     <div class="ttl">ĐƠN ĐẶT HÀNG</div>
@@ -569,7 +569,7 @@ function renderThachPhat(o, c, A, H, rows, tong, con, m, y) {
   $('sheet').innerHTML = `
     <div class="thd"><img src="${A.logo}" alt="">
       <div class="co"><div class="n">${c.ten}</div><div>${c.diachi}</div><div>MST: ${c.mst}</div></div></div>
-    <div class="meta"><div>Số: ${esc(o.so)}/${m}/${y}</div><div class="hot">HOTLINE: ${c.hotline}</div>
+    <div class="meta"><div>Số: ${soIn(o.so, m, y)}</div><div class="hot">HOTLINE: ${hotlineTP(o.sale)}</div>
       <div style="white-space:nowrap">Mã ĐH: ${esc(o.ma)}<span style="margin-left:36px">Sale: <b>${esc(o.sale)}</b></span></div><div></div></div>
     <div class="ttl">BẢNG BÁO GIÁ</div>
     <div class="kg">Kính gửi: KH - ${esc(o.kh)} ${esc(o.sdt)}</div>
@@ -747,15 +747,14 @@ function hoUI() {
 function switchHo() { // giữ khách và hàng, đổi mẫu, điều khoản và số đơn theo hộ
   const t = savedTerms(key());
   for (const k of TK) $(k).value = t[k];
-  $('so').value = String(nextSo());
   hoUI(); setPct(pct); renderHist();
 }
 addEventListener('resize', fitPreview);
 
 /* ---- Xuất file ---- */
 function fileBase(o) {
-  const slug = o.kh.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^\w]+/g, '_').replace(/^_|_$/g, '');
-  return `${o.mau === 'tp' ? 'BaoGia' : 'DonDatHang'}_${CT(seri(o)).file}_${o.so || 'x'}${slug ? '_' + slug : ''}`;
+  const slug = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^\w]+/g, '_').replace(/^_|_$/g, '');
+  return [o.mau === 'tp' ? 'BaoGia' : 'DonDatHang', CT(seri(o)).file, slug(o.so), slug(o.kh)].filter(Boolean).join('_');
 }
 async function capture() {
   await document.fonts.ready;
@@ -859,10 +858,6 @@ function xoaDon(ids) {
   const list = orders(), bo = new Set(ids);
   daXoa = list.map((o, i) => ({ o, i })).filter(x => bo.has(x.o.id));
   if (!daXoa.length) { $('xbox').hidden = true; renderHist(); return; }
-  for (const h of ['ts', 'mk', 'tp']) {
-    const m = soMax(daXoa.map(x => x.o), h);
-    if (m > (+localStorage.getItem(lsSo(h)) || 0)) localStorage.setItem(lsSo(h), String(m));
-  }
   localStorage.setItem(LS_ORDERS, JSON.stringify(list.filter(o => !bo.has(o.id))));
   const ten = daXoa.length === 1 ? `"${esc(daXoa[0].o.ten || tenGoc(daXoa[0].o))}"` : daXoa.length + ' đơn';
   $('xbox').innerHTML = `<p>Đã xóa ${ten}.</p><button type="button" class="btn ghost sm" data-x="undo">Hoàn tác</button>`;
@@ -928,7 +923,7 @@ function load(o) {
 function newOrder() {
   mau = 'ho'; // đơn mới luôn về mẫu của hộ, tránh gửi nhầm mẫu công ty
   const saved = savedTerms(ho);
-  load({ ngay: today(), so: String(nextSo()), ma: '', items: [blankItem()], tamung: 0, terms: saved });
+  load({ ngay: today(), ma: '', items: [blankItem()], tamung: 0, terms: saved });
 }
 $('moi').onclick = newOrder;
 
