@@ -160,7 +160,7 @@ details[open] summary{margin-bottom:12px}
 .tp .tft .dau{height:210px;display:flex;align-items:center;justify-content:center}
 .tp .tft .dau img{max-width:300px;max-height:206px}
 .tpf .notp,body:not(.tpf) .chitp{display:none!important}
-.dauxem{display:flex;gap:12px;align-items:center}
+.dauxem{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .dauxem img{width:84px;height:84px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:9px}
 </style>
 </head>
@@ -239,11 +239,15 @@ details[open] summary{margin-bottom:12px}
 
       <div class="card chitp">
         <h2>Dấu và chữ ký công ty</h2>
-        <p class="dhint">Chọn ảnh dấu một lần, các đơn sau tự in. Ảnh chỉ lưu trên máy này, không đưa lên trang web.</p>
-        <div class="dauxem">
+        <div class="choice" role="radiogroup" aria-label="Dấu và chữ ký công ty">
+          <label><input type="radio" name="dau" value="1"> Có dấu và chữ ký giám đốc</label>
+          <label><input type="radio" name="dau" value="0" checked> Để trống</label>
+        </div>
+        <p class="dhint codau">Chọn ảnh dấu một lần, các đơn sau tự in. Ảnh chỉ lưu trên máy này, không đưa lên trang web.</p>
+        <div class="dauxem codau">
           <img id="dauImg" alt="Dấu đang dùng" hidden>
           <button type="button" class="btn ghost sm" id="dauChon">Chọn ảnh dấu</button>
-          <button type="button" class="btn ghost sm del" id="dauBo" hidden>Bỏ dấu</button>
+          <button type="button" class="btn ghost sm del" id="dauBo" hidden>Xóa ảnh khỏi máy</button>
           <input type="file" id="dauFile" accept="image/*" hidden>
         </div>
       </div>
@@ -411,6 +415,7 @@ function today() { const d = new Date(); return new Date(d - d.getTimezoneOffset
 function lineTotal(it) { return Math.round(decimal(it.sl) * num(it.gia)); }
 function congHang() { return items.reduce((s, it) => s + lineTotal(it), 0) + num($('cuoc').value); }
 const vatPct = () => mau === 'tp' ? +document.querySelector('[name=vat]:checked').value : 0;
+const coDau = () => document.querySelector('[name=dau]:checked').value === '1';
 const vatTien = () => Math.round(congHang() * vatPct() / 100);
 function total() { return congHang() + vatTien(); }
 
@@ -437,7 +442,7 @@ function readForm() {
     kh: $('kh').value.trim(), sdt: $('sdt').value.trim(), diadiem: $('diadiem').value.trim(),
     tg: $('tg').value.trim(), ngay: $('ngay').value || today(), so: $('so').value.trim(), ma: $('ma').value.trim(),
     items: items.map(x => ({ ...x })), tamung: num($('tamung').value), cuoc: num($('cuoc').value), pct, terms,
-    ho, mau, vat: vatPct(), vatTien: vatTien(), sale, ha: document.querySelector('[name=ha]:checked').value === '1',
+    ho, mau, vat: vatPct(), vatTien: vatTien(), dau: mau === 'tp' && coDau(), sale, ha: document.querySelector('[name=ha]:checked').value === '1',
     vc: document.querySelector('[name=vc]:checked').value === '1'
   };
 }
@@ -564,7 +569,7 @@ function renderMaika(o, c, A, H, rows, tong, con, d, m, y) {
 }
 
 function renderThachPhat(o, c, A, H, rows, tong, con, m, y) {
-  const t = o.terms, dau = localStorage.getItem(LS_DAU);
+  const t = o.terms, dau = o.dau && localStorage.getItem(LS_DAU);
   const body = (rows.length ? rows : [blankItem()]).map((it, i) => `
     <tr><td>${rows.length ? i + 1 : ''}</td><td>${esc(it.ten.toUpperCase())}</td><td>${esc(it.qc.toUpperCase())}</td><td>${esc(it.dvt.toUpperCase())}</td>
     <td>${decimal(it.sl) ? decimal(it.sl).toLocaleString('vi-VN') : ''}</td><td class="r">${vnd(num(it.gia))}</td><td>${vnd(lineTotal(it))}</td></tr>`).join('');
@@ -604,6 +609,7 @@ function dauUI() {
   const d = localStorage.getItem(LS_DAU);
   $('dauImg').hidden = $('dauBo').hidden = !d;
   if (d) $('dauImg').src = d;
+  for (const el of document.querySelectorAll('.codau')) el.hidden = !coDau();
   $('dauChon').textContent = d ? 'Đổi ảnh dấu' : 'Chọn ảnh dấu';
 }
 $('dauChon').onclick = () => $('dauFile').click();
@@ -616,7 +622,7 @@ $('dauFile').onchange = async e => {
     const s = Math.min(1, 700 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
     c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
     c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-    localStorage.setItem(LS_DAU, c.toDataURL('image/png'));
+    localStorage.setItem(LS_DAU, c.toDataURL('image/png')); $('msg').hidden = true;
   } catch (_) { say('Không lưu được ảnh này. Hãy thử ảnh PNG hoặc JPG khác.'); }
   URL.revokeObjectURL(url); dauUI(); renderSheet();
 };
@@ -755,6 +761,7 @@ $('frm').addEventListener('change', e => {
   if (TK.includes(e.target.id)) { const t = {}; for (const k of TK) t[k] = $(k).value; localStorage.setItem(lsTerms(key()), JSON.stringify(t)); }
   if (e.target.name === 'ha' || e.target.name === 'vc') renderSheet();
   if (e.target.name === 'sale') { sale = e.target.value; localStorage.setItem('don_sale_' + ho, sale); renderSheet(); }
+  if (e.target.name === 'dau') { localStorage.setItem('don_dau_chon', e.target.value); $('msg').hidden = true; dauUI(); renderSheet(); }
   if (e.target.name === 'mau') { mau = e.target.value; switchHo(); }
   if (e.target.name === 'ho') { ho = e.target.value; localStorage.setItem('don_ho', ho); switchHo(); }
 });
@@ -816,6 +823,7 @@ function validate(o) {
   if (!o.sale) return 'Chưa chọn sale bán hàng.';
   if (!o.kh) return 'Chưa nhập tên khách.';
   if (!o.items.some(it => it.ten && decimal(it.sl) > 0 && num(it.gia) > 0)) return 'Cần ít nhất 1 dòng hàng có tên, số lượng và đơn giá.';
+  if (o.dau && !localStorage.getItem(LS_DAU)) return 'Chưa có ảnh dấu trên máy này. Hãy bấm "Chọn ảnh dấu" hoặc chọn "Để trống".';
   return '';
 }
 
@@ -937,6 +945,9 @@ function load(o) {
   if (o.ho) { ho = o.ho; localStorage.setItem('don_ho', ho); }
   mau = o.mau === 'tp' ? 'tp' : 'ho';
   document.querySelector(`[name=vat][value="${mau === 'tp' && o.vat != null ? o.vat : 10}"]`).checked = true;
+  // đơn cũ giữ đúng lựa chọn đã lưu; đơn mới theo lựa chọn gần nhất trên máy này
+  document.querySelector(`[name=dau][value="${(mau === 'tp' && o.dau != null ? o.dau : localStorage.getItem('don_dau_chon') === '1') ? 1 : 0}"]`).checked = true;
+  dauUI();
   sale = o.sale || saleOf(ho);
   const dt = savedTerms(key());
   for (const k of TK) $(k).value = o.terms?.[k] ?? dt[k];
@@ -955,7 +966,7 @@ function newOrder() {
 }
 $('moi').onclick = newOrder;
 
-newOrder(); renderHist(); dauUI();
+newOrder(); renderHist();
 document.fonts.ready.then(fitPreview);
 // Khi nằm trong trang báo giá: báo chiều cao cho khung và nhận đơn chuyển từ báo giá
 if (window.top !== window) {
