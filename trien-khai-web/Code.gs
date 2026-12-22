@@ -21,7 +21,7 @@ function doPost(e) { return out_(run_(JSON.parse(e.postData.contents))); }
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 function run_(p) {
-  if (p.a === 'tg' || p.a === 'anh' || p.a === 'xemAnh') {
+  if (p.a === 'tg' || p.a === 'anh' || p.a === 'album' || p.a === 'xemAnh') {
     if (!dungMa_(p.ma)) return { loi: 'Sai mã truy cập – đăng nhập lại trên web' };
     if (p.a === 'tg') {
       var kq = (p.ms || []).map(function (m) { return tgGui_(m.n, m.t + '\n👉 ' + WEB); });
@@ -29,6 +29,7 @@ function run_(p) {
       return { ok: kq.map(function (x) { return !!x; }) };
     }
     if (p.a === 'anh') return { anh: anh_(p) };
+    if (p.a === 'album') return { anh: album_(p) };
     return xemAnh_(p.f);
   }
   // Đọc / ghi / xoá đơn cũng phải có mã đăng nhập đúng (link cầu nối nằm công khai trong trang web)
@@ -177,6 +178,20 @@ function tin_(p, kq) {
   } finally { lock.releaseLock(); }
 }
 // Ảnh: gửi vào nhóm Telegram (trả về 'tg:<file_id>'), nếu chưa cài Telegram thì lưu Google Drive
+// Nhiều ảnh 1 lượt: gửi thành 1 album (1 thông báo) – Telegram cho tối đa 10 ảnh/album
+function album_(p) {
+  var ds = p.ds || [], c = TG_NHOM[p.nhom] || TG_NHOM.sale || TG_NHOM.xe || TG_NHOM.tp || TG_NHOM.kho;
+  if (ds.length < 2 || !coTG_() || !c) return ds.map(function (x, i) { return anh_({ id: p.id, data: x.data, mime: x.mime, ten: x.ten, nhom: p.nhom, caption: i ? '' : p.caption }); });
+  var payload = { chat_id: c }, media = [];
+  ds.forEach(function (x, i) {
+    payload['f' + i] = Utilities.newBlob(Utilities.base64Decode(x.data), x.mime || 'image/jpeg', x.ten || (p.id + '-' + i + '.jpg'));
+    var m = { type: 'photo', media: 'attach://f' + i }; if (i === 0) m.caption = p.caption || ''; media.push(m);
+  });
+  payload.media = JSON.stringify(media);
+  var j = tgApi_('sendMediaGroup', payload);
+  if (!j.ok) throw new Error('Telegram: ' + (j.description || 'không gửi được ảnh'));
+  return j.result.map(function (m) { var ph = m.photo; return 'tg:' + ph[ph.length - 1].file_id; });
+}
 function anh_(p) {
   var blob = Utilities.newBlob(Utilities.base64Decode(p.data), p.mime || 'image/jpeg', p.ten || (p.id + '.jpg'));
   var c = TG_NHOM[p.nhom] || TG_NHOM.sale || TG_NHOM.xe || TG_NHOM.tp || TG_NHOM.kho;
