@@ -263,7 +263,7 @@ const ngay=s=>s?dLocal(s).toLocaleDateString('vi-VN'):'';
 function dongXe(o){const L=dsXe(o);if(L.length<2){const X=o.xe||{};return `Xe: ${h(X.bs)}${X.tx?' · '+h(X.tx):''}${X.sdt?' · '+h(X.sdt):''}`}
   return `Xe (${L.length} xe):\n`+L.map((x,i)=>`  ${i+1}. <b>${h(x.bs)}</b>${x.tx?' · '+h(x.tx):''}${x.sdt?' · '+h(x.sdt):''} – bốc ${h(x.diem.map(diemTen).join(' + '))}`).join('\n')}
 const soAnhXe=o=>(o.anhXe||[]).length+(nhieuXe(o)?o.xes.reduce((a,x,i)=>a+(o['anhXe'+i]||[]).length,0):0);
-function bao(loai,id){const o=find(id);if(!o)return;const ms=[],tg=(n,t)=>ms.push({n:n,t:t,at:Date.now()});const its=o.items||[],D=o.duyet||{},dau=`Mã: <b>${h(o.id)}</b>${o.goc?' (gốc '+h(o.goc)+')':''}\nSale: ${h(o.sale)} · Khách: ${h(o.kh)} ${h(o.sdt)}`;
+function bao(loai,id){const o=find(id);if(!o)return;const ms=[],tg=(n,t)=>ms.push({n:n,t:t,at:Date.now()});const its=o.items||[],D=o.duyet||{},dau=`Mã: <b>${h(o.id)}</b>${o.goc?' (gốc '+h(o.goc)+')':''}\nSale: ${h(o.sale)} · Khách: ${h(o.kh)} ${h(o.sdt)}${String(o.gc||'').trim()?`\n📝 Ghi chú sale: <b>${h(String(o.gc).trim())}</b>`:''}`;
   const daTra=(o.su||[]).filter(x=>x.loai==='tra'&&x.den===NHAP),sua=loai==='moi'&&daTra.length?daTra[daTra.length-1]:null;let xoa=sua?{tatCa:1}:null;
   if(loai==='moi')tg('tp',`${sua?`✏️ <b>ĐƠN ĐÃ SỬA – CẦN DUYỆT LẠI</b>\nĐã sửa theo yêu cầu: ${h(sua.ly)}`:'🆕 <b>ĐƠN MỚI CẦN DUYỆT</b>'}\n${dau}\n${dongHang(o,its)}\nGiao: ${h(o.dc)}${dongDinhVi(o)}\nCước sale báo: ${h(cuocTxt(o))}`);
   if(loai==='duyet'){const k=its.filter(i=>itNoi(o,i)==='kho'),x=its.filter(i=>itNoi(o,i)==='xuong');
@@ -750,7 +750,7 @@ function hienAnhTg(el){if(!TG.token&&!SV)return;[].forEach.call(el.querySelector
   fetch('https://api.telegram.org/bot'+TG.token+'/getFile',{method:'POST',body:new URLSearchParams({file_id:f})}).then(r=>r.json()).then(j=>{if(j.ok){tgFile[f]='https://api.telegram.org/file/bot'+TG.token+'/'+j.result.file_path;dat(tgFile[f])}}).catch(()=>{})})}
 function b64Blob(b){const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:'image/jpeg'})}
 async function guiTg(o,data,i,n,tr){const fd=new FormData(),k=/^anhXe\d+$/.test(tr)?+tr.slice(5):-1,x=k>=0&&nhieuXe(o)?o.xes[k]:(dsXe(o)[0]||{diem:diemDs(o)});
-  const cap=`📷 ${/^anhXe/.test(tr)?'Ảnh hàng trên xe '+(x.bs||'')+' (bốc '+(x.diem||[]).map(diemTen).join(' + ')+')':'Ảnh hàng đã giao'} – ${o.id} – ${o.kh||''}${n>1?` (${i+1}/${n})`:''}`;
+  const cap=`📷 ${/^anhXe/.test(tr)?'Ảnh hàng trên xe '+(x.bs||'')+' (bốc '+(x.diem||[]).map(diemTen).join(' + ')+')':'Ảnh hàng đã giao'} – ${o.id} – ${o.kh||''}${n>1?` (${i+1}/${n})`:''}${String(o.gc||'').trim()?'\n📝 Ghi chú sale: '+String(o.gc).trim().slice(0,300):''}`;
   if(SV)return (await cauNoi({a:'anh',id:o.id,data,mime:'image/jpeg',ten:`${o.id}-${Date.now()}-${i+1}.jpg`,nhom:/^anhXe/.test(tr)?nhomXe(x):'sale',caption:cap})).anh;
   fd.append('chat_id',/^anhXe/.test(tr)?(TG.nhom[nhomXe(x)]||nhomAnh()):nhomAnh());fd.append('caption',cap);fd.append('photo',b64Blob(data),o.id+'.jpg');
   const j=await fetch('https://api.telegram.org/bot'+TG.token+'/sendPhoto',{method:'POST',body:fd}).then(r=>r.json());
