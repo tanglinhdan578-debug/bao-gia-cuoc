@@ -63,6 +63,16 @@ details[open] summary{margin-bottom:12px}
 .hist li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
 .hist li b{display:block}
 .hist .m{color:var(--mute)}
+.hist .bt{display:flex;gap:6px;flex:none}
+.btn.del{border-color:var(--red);color:var(--red)}
+.dhint{font-size:14px;color:var(--mute);margin:0 0 10px}
+.don{display:flex;gap:8px;align-items:center;margin-top:12px}
+.don label{margin:0;flex:none}
+.don select{flex:1}
+.don .btn{flex:none;min-height:44px}
+.xbox{border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px;margin-bottom:10px;font-size:14px}
+.xbox p{margin:0 0 8px}
+@media(max-width:520px){.don{flex-wrap:wrap}.don label{width:100%}}
 .ds{margin:0 0 10px;font-size:14px;line-height:1.6}
 .ds b{font-weight:700}
 .emb .wrap{padding:0 0 20px}.emb h1{display:none}.emb .side{position:static}
@@ -228,7 +238,19 @@ details[open] summary{margin-bottom:12px}
       <div class="card">
         <h2>Đơn đã lưu trên máy này</h2>
         <div id="dsales"></div>
+        <p class="dhint" id="dung" hidden></p>
+        <div class="xbox" id="xbox" role="status" hidden></div>
         <ul class="hist" id="hist"></ul>
+        <div class="don" id="don" hidden>
+          <label for="donMoc">Dọn đơn cũ</label>
+          <select id="donMoc">
+            <option value="1">Cũ hơn 1 tháng</option>
+            <option value="3" selected>Cũ hơn 3 tháng</option>
+            <option value="6">Cũ hơn 6 tháng</option>
+            <option value="0">Tất cả đơn</option>
+          </select>
+          <button type="button" class="btn ghost del" id="donXoa">Xóa…</button>
+        </div>
       </div>
     </div>
   </div>
@@ -309,7 +331,10 @@ let items = [];
 const blankItem = () => ({ ten: '', qc: '', vien: '', dvt: 'M2', sl: '', gia: '' });
 // Mỗi đơn có id riêng: lưu đơn mới không ghi đè đơn cũ dù trùng Mã ĐH (Mã ĐH dùng để phân loại khách)
 const orders = () => JSON.parse(localStorage.getItem(LS_ORDERS) || '[]').map((o, i) => ({ ...o, id: o.id || o.luc || 'cu' + i }));
-const nextSo = () => orders().filter(o => (o.ho || 'ts') === ho).reduce((m, o) => Math.max(m, +o.so || +o.ma || 0), 0) + 1;
+const soMax = (list, h) => list.filter(o => (o.ho || 'ts') === h).reduce((m, o) => Math.max(m, +o.so || +o.ma || 0), 0);
+// Số đơn lớn nhất từng xóa được nhớ lại, để xóa đơn rồi vẫn không cấp trùng số cũ
+const lsSo = h => 'don_so_max_' + h;
+const nextSo = () => Math.max(soMax(orders(), ho), +localStorage.getItem(lsSo(ho)) || 0) + 1;
 
 function today() { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }
 function lineTotal(it) { return Math.round(decimal(it.sl) * num(it.gia)); }
@@ -684,10 +709,13 @@ function saveOrder(o) {
   // Mỗi lần bấm lưu luôn tạo một mục mới "Tên khách - SĐT"; trùng thì thêm "(đơn 2)", "(đơn 3)"…
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const list = orders(), goc = tenGoc(o);
-  const n = list.filter(x => tenGoc(x) === goc).length;
+  // Lấy số "(đơn N)" lớn nhất đang có chứ không đếm, để xóa bớt đơn vẫn không trùng tên
+  const cung = list.filter(x => tenGoc(x) === goc);
+  const n = cung.reduce((m, x) => Math.max(m, +(/ \(đơn (\d+)\)$/.exec(x.ten || '') || [])[1] || 1), cung.length);
   list.unshift({ ...o, id, ten: n ? `${goc} (đơn ${n + 1})` : goc, tong: total(), trangthai: 'Đã báo khách', luc: new Date().toISOString() });
   try { localStorage.setItem(LS_ORDERS, JSON.stringify(list)); }
   catch (e) { throw new Error('Bộ nhớ trình duyệt đã đầy, không lưu thêm được đơn.'); }
+  daXoa = []; $('xbox').hidden = true;
   renderHist();
   return list[0].ten;
 }
@@ -700,10 +728,62 @@ function renderHist() {
   $('dsales').innerHTML = dsH;
   $('hist').innerHTML = list.length ? list.map(o => `
     <li><span><b>${esc(o.ten || tenGoc(o))}</b><span class="m">${(o.ho || 'ts') === 'mk' ? 'Maika' : 'Thảo Stone'} · ${esc(o.ngay.split('-').reverse().join('/'))}${o.sale ? ' · Sale ' + esc(o.sale) : ''} · ${vnd(o.tong)} đ · ${esc(o.trangthai)}</span></span>
-    <button type="button" class="btn ghost sm" data-open="${esc(o.id)}">Mở</button></li>`).join('')
+    <span class="bt"><button type="button" class="btn ghost sm" data-open="${esc(o.id)}">Mở</button><button type="button" class="btn ghost sm del" data-del="${esc(o.id)}" aria-label="Xóa đơn ${esc(o.ten || tenGoc(o))}">Xóa</button></span></li>`).join('')
     : '<li class="m">Chưa có đơn nào.</li>';
+  const kb = (localStorage.getItem(LS_ORDERS) || '').length / 1024;
+  $('dung').textContent = `${list.length} đơn, chiếm khoảng ${kb < 1024 ? Math.ceil(kb) + ' KB' : (kb / 1024).toFixed(1).replace('.', ',') + ' MB'} trong tối đa khoảng 5 MB.`;
+  $('dung').hidden = $('don').hidden = !list.length;
 }
+
+/* ---- Xóa đơn đã lưu ---- */
+let daXoa = []; // các đơn vừa xóa kèm vị trí cũ, để hoàn tác (mất khi tải lại trang hoặc lưu đơn mới)
+function xoaDon(ids) {
+  const list = orders(), bo = new Set(ids);
+  daXoa = list.map((o, i) => ({ o, i })).filter(x => bo.has(x.o.id));
+  if (!daXoa.length) { $('xbox').hidden = true; renderHist(); return; }
+  for (const h of ['ts', 'mk']) {
+    const m = soMax(daXoa.map(x => x.o), h);
+    if (m > (+localStorage.getItem(lsSo(h)) || 0)) localStorage.setItem(lsSo(h), String(m));
+  }
+  localStorage.setItem(LS_ORDERS, JSON.stringify(list.filter(o => !bo.has(o.id))));
+  const ten = daXoa.length === 1 ? `"${esc(daXoa[0].o.ten || tenGoc(daXoa[0].o))}"` : daXoa.length + ' đơn';
+  $('xbox').innerHTML = `<p>Đã xóa ${ten}.</p><button type="button" class="btn ghost sm" data-x="undo">Hoàn tác</button>`;
+  $('xbox').hidden = false;
+  renderHist();
+}
+function hoanTac() {
+  const list = orders();
+  for (const { o, i } of daXoa) list.splice(i, 0, o);
+  localStorage.setItem(LS_ORDERS, JSON.stringify(list));
+  daXoa = []; $('xbox').hidden = true; renderHist();
+}
+const ngayDon = o => o.ngay || (o.luc || '').slice(0, 10);
+function mocNgay(thang) { // ngày này của N tháng trước (31/5 lùi 3 tháng = 28/2)
+  const d = new Date(), ng = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() - thang);
+  d.setDate(Math.min(ng, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+  return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+}
+let choXoa = [];
+$('donXoa').onclick = () => {
+  const thang = +$('donMoc').value, moc = thang ? mocNgay(thang) : '';
+  const bo = orders().filter(o => !moc || (ngayDon(o) && ngayDon(o) < moc));
+  const truoc = moc ? ' trước ngày ' + moc.split('-').reverse().join('/') : '';
+  choXoa = bo.map(o => o.id); daXoa = [];
+  const giam = bo.reduce((s, o) => s + (o.sale ? o.tong || 0 : 0), 0);
+  $('xbox').innerHTML = bo.length
+    ? `<p>Xóa <b>${bo.length} đơn</b>${truoc}? Doanh số theo sale ở trên sẽ giảm ${vnd(giam) || '0'} đ.</p><div class="actions"><button type="button" class="btn ghost sm del" data-x="ok">Xóa ${bo.length} đơn</button><button type="button" class="btn ghost sm" data-x="no">Không xóa</button></div>`
+    : `<p>Không có đơn nào${truoc}.</p><button type="button" class="btn ghost sm" data-x="no">Đóng</button>`;
+  $('xbox').hidden = false;
+};
+$('donMoc').onchange = () => { if (!daXoa.length) $('xbox').hidden = true; };
+$('xbox').addEventListener('click', e => {
+  const x = e.target.dataset.x;
+  if (x === 'undo') hoanTac();
+  if (x === 'ok') xoaDon(choXoa);
+  if (x === 'no') $('xbox').hidden = true;
+});
 $('hist').addEventListener('click', e => {
+  if (e.target.dataset.del) { xoaDon([e.target.dataset.del]); return; }
   const id = e.target.dataset.open; if (!id) return;
   const o = orders().find(x => x.id === id); if (o) { load(o); scrollTo({ top: 0, behavior: 'smooth' }); }
 });
