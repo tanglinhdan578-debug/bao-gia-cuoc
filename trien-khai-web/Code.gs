@@ -31,6 +31,8 @@ function run_(p) {
     if (p.a === 'anh') return { anh: anh_(p) };
     return xemAnh_(p.f);
   }
+  // Đọc / ghi / xoá đơn cũng phải có mã đăng nhập đúng (link cầu nối nằm công khai trong trang web)
+  if (!dungMa_(p.ma)) return { loi: 'Sai mã truy cập – tải lại trang web rồi đăng nhập lại' };
   var lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
     if (p.a === 'save') ghi_(file_(thang_(p.don.id), true), p.don);
