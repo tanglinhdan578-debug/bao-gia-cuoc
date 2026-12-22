@@ -131,7 +131,12 @@ function ghi_(ss, o) {
   }
   row.push(JSON.stringify(o));
   var r = dong_(sh, o.id);
-  if (r < 0) r = Math.max(sh.getLastRow(), 1) + 1;
+  // Đơn mới: ghi ngay sau đơn cuối cùng ở cột A (bỏ qua dòng trống thừa phía dưới, không bị nhảy xuống xa)
+  if (r < 0) {
+    var n = sh.getLastRow(), k = 0;
+    if (n > 1) { var a = sh.getRange(2, 1, n - 1, 1).getValues(); k = a.length; while (k > 0 && String(a[k - 1][0]) === '') k--; }
+    r = k + 2;
+  }
   sh.getRange(r, 1, 1, 25).setValues([row]);
 }
 
