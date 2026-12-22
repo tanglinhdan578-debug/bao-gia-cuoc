@@ -237,7 +237,7 @@ const ask=m=>new Promise(r=>{const d=$('#dlg');$('#dlgMsg').textContent=m;d.hidd
 /* ---------- Gọi máy chủ Google Apps Script ---------- */
 const API='https://script.google.com/macros/s/AKfycbyCx6S3OWudfF4IL4me3W3pUAGKx0Bzq_FNLDyEnbFY-mx74sMNhNF83A3YWhtKXCH5/exec';
 let lastRaw='',soXong=30;
-function call(body){return fetch(API,{method:'POST',body:JSON.stringify(body)}).then(r=>r.json()).then(j=>{if(j.loi)throw new Error(j.loi);const raw=JSON.stringify(j.ds||[]);cuBan=!(j.v>=3);if(!!j.tg!==SV){SV=!!j.tg;try{document.getElementById('tgst').textContent=SV?'🔔 Telegram: Google gửi thông báo (không cần cài từng máy)':TGST}catch(e){}}if(raw===lastRaw&&!body.a.match(/save|patch|del/))return j;lastRaw=raw;orders=j.ds||[];try{localStorage.setItem('tk-cache',raw)}catch(e){}pending=false;renderList();if(!body.a.match(/patch/))setTimeout(guiCho,0);setTimeout(nhacThu,1500);return j})}
+function call(body){return fetch(API,{method:'POST',body:JSON.stringify(Object.assign({ma:MA},body))}).then(r=>r.json()).then(j=>{if(j.loi)throw new Error(j.loi);const raw=JSON.stringify(j.ds||[]);cuBan=!(j.v>=3);if(!!j.tg!==SV){SV=!!j.tg;try{document.getElementById('tgst').textContent=SV?'🔔 Telegram: Google gửi thông báo (không cần cài từng máy)':TGST}catch(e){}}if(raw===lastRaw&&!body.a.match(/save|patch|del/))return j;lastRaw=raw;orders=j.ds||[];try{localStorage.setItem('tk-cache',raw)}catch(e){}pending=false;renderList();if(!body.a.match(/patch/))setTimeout(guiCho,0);setTimeout(nhacThu,1500);return j})}
 function api(fn,a,b){
   if(fn==='save'&&!cuBan)a=Object.assign({},a,{_cot:cot(a)});
   if(fn==='patch'){const m=Object.assign({},find(a)||{},b);b=Object.assign({},b,cuBan?{_cot:null}:{_cot:cot(m)})}
@@ -292,9 +292,9 @@ function bao(loai,id){const o=find(id);if(!o)return;const ms=[],tg=(n,t)=>ms.pus
     if(coK&&['soan','xe',XUAT,GIAO].includes(st))ng.push('kho');if(['xe',XUAT,GIAO].includes(st))ng.push('xe');
     const t=`✖️ <b>ĐƠN ĐÃ HUỶ</b>\n${dau}\nĐang ở bước: ${h(TEN_BUOC[st]||st)}\nLý do: <b>${h(x.ly)}</b>\nNgười huỷ: ${h(x.by)}${[XUAT,GIAO].includes(st)?'\n⚠️ Hàng đã book xe/đã lên xe – báo tài xế, xử lý hàng':''}`;
     ng.forEach(n=>tg(n,t))}
-  if(loai==='khoiphuc'){const t=`↩️ <b>KHÔI PHỤC ĐƠN ĐÃ HUỶ</b> → ${h(TEN_BUOC[o.status]||o.status)}\n${dau}`;tg('sale',t);tg('tp',t)}
+  if(loai==='khoiphuc'){const st=o.status,t=`↩️ <b>KHÔI PHỤC ĐƠN ĐÃ HUỶ</b> → ${h(TEN_BUOC[st]||st)}\n${dau}\n${dongHang(o,its)}${['soan','xe',XUAT,GIAO].includes(st)?'\n👉 Đơn tiếp tục xử lý như trước khi huỷ':''}`;tg('sale',t);tg('tp',t);if(diemDs(o).includes('kho')&&['soan','xe',XUAT,GIAO].includes(st))tg('kho',t);if(['xe',XUAT,GIAO].includes(st))tg('xe',t)}
   if(loai==='motphan')tg('sale',`💵 <b>ĐÃ THU ĐƯỢC 1 PHẦN TIỀN</b> – còn chờ thu đủ\n${dau}\nNgười ghi: ${h(myName())}`);
-  ms.forEach(m=>{if(m.k==null)m.k=loai});guiBao(id,ms,xoa)}
+  ms.forEach(m=>{if(m.k==null)m.k=loai});if(!xoa&&['moi','duyet','xe','xuat'].includes(loai)&&ms.length)xoa={k:[loai]};guiBao(id,ms,xoa)}
 /* Máy chưa bật Telegram (hoặc thiếu nhóm): lưu tin chờ vào đơn, máy khác đã bật Telegram sẽ tự gửi giúp */
 const coNhom=n=>SV||!!(TG.token&&TG.nhom[n]);
 function guiBao(id,ms,xoa){if(SV){if(ms.length)cauNoi({a:'tg',ms:ms.map(m=>({n:m.n,t:m.t,k:m.k,x:m.x==null?null:m.x})),id,xoa}).catch(()=>{});return}
@@ -332,7 +332,7 @@ async function chuyenThang(){
     try{if(!find(moi.id))await api('save',moi);await api('del',o.id)}catch(e){}}
   dangChuyen=false;
 }
-function load(){if(/DAN_LINK_CAU_NOI/.test(API)){$('#st').hidden=false;$('#st').textContent='Trang đang chờ kết nối Google Sheet. Quản lý sẽ báo khi dùng được.';return}if(loading)return;loading=true;api('list').then(()=>{ready=true;$('#st').hidden=true;chuyenThang()},err=>{$('#st').hidden=false;$('#st').textContent='Lỗi tải dữ liệu: '+(err&&err.message||err)+'. Kiểm tra mạng rồi thử lại.'}).then(()=>{loading=false})}
+function load(){if(/DAN_LINK_CAU_NOI/.test(API)){$('#st').hidden=false;$('#st').textContent='Trang đang chờ kết nối Google Sheet. Quản lý sẽ báo khi dùng được.';return}if(loading||!MA)return;loading=true;api('list').then(()=>{ready=true;$('#st').hidden=true;chuyenThang()},err=>{$('#st').hidden=false;$('#st').textContent='Lỗi tải dữ liệu: '+(err&&err.message||err)+'. Kiểm tra mạng rồi thử lại.'}).then(()=>{loading=false})}
 function myName(){return $('#me').value.trim()}
 /* ---------- Mã truy cập 4 số: mỗi người 1 mã, mỗi bộ phận chỉ thấy tab của mình ---------- */
 const NGUOI={"81e5d2bf35fb9eeaad1a048c": ["Tú", "all"], "c9b605a77a776d9fcaa3d958": ["Văn", "all"], "5b80b3c6c0923a780d2ada6f": ["Thảo", "all"], "2723c7acc7993d34d5767971": ["Maika", "all"], "d7ddebfa0e57f14756b1456c": ["Phúc", "sale"], "631a0b749b8321d1dedb44b9": ["Hương", "sale"], "ed35b91e34c6a07739b620eb": ["Kho", "kho"]};
@@ -358,8 +358,8 @@ function dangNhap(ma,luu){const u=NGUOI[bam(String(ma).replace(/\D/g,''))];if(!u
   [].forEach.call(document.querySelectorAll('nav a'),a=>a.hidden=!duocXem(a.dataset.v));
   if(USER.q==='sale'&&SALES.includes(USER.ten)&&!saleVal())setSale(USER.ten);
   $('#login').hidden=true;go(duocXem(view)?view:QUYEN[USER.q][0]);counts();return true}
-$('#fLogin').addEventListener('submit',e=>{e.preventDefault();const m=$('#ma').value.trim();if(!dangNhap(m,true)){$('#maErr').textContent='Mã không đúng, nhập lại.';$('#ma').value='';$('#ma').focus()}});
-$('#ma').addEventListener('input',()=>{$('#maErr').textContent='';if($('#ma').value.length===4){const m=$('#ma').value;if(!dangNhap(m,true)){$('#maErr').textContent='Mã không đúng, nhập lại.';$('#ma').value=''}}});
+$('#fLogin').addEventListener('submit',e=>{e.preventDefault();const m=$('#ma').value.trim();if(!dangNhap(m,true)){$('#maErr').textContent='Mã không đúng, nhập lại.';$('#ma').value='';$('#ma').focus()}else load()});
+$('#ma').addEventListener('input',()=>{$('#maErr').textContent='';if($('#ma').value.length===4){const m=$('#ma').value;if(!dangNhap(m,true)){$('#maErr').textContent='Mã không đúng, nhập lại.';$('#ma').value=''}else load()}});
 $('#doiNguoi').onclick=()=>{try{localStorage.removeItem('tk-ma')}catch(e){}location.reload()};
 
 /* ---------- Tính số viên ---------- */
@@ -493,6 +493,7 @@ $('#f').addEventListener('submit',async e=>{
   if(!haVal()){toast('Chọn cước đã gồm phí hạ hàng hay chưa.');$('#haSeg').scrollIntoView({block:'center'});return}
   const data={sale:saleVal(),kh:$('#kh').value.trim(),sdt:$('#sdt').value.trim(),items:its,dc:$('#dc').value.trim(),map:$('#map').value.trim(),
     cuoc:Number($('#cuoc').value.replace(/\D/g,''))||0,tan:num($('#tan').value),gc:$('#gc').value.trim(),haHang:haVal()};
+  if(data.tan>40&&!await ask(`Số tấn đang là ${fmt(data.tan)} TẤN – lớn bất thường. Ô này tính bằng TẤN (120 kg = 0,12 tấn). Vẫn lưu đúng ${fmt(data.tan)} tấn?`)){$('#tan').focus();return}
   $('#sub').disabled=true;
   try{
     if(editing){const st=(find(editing)||{}).status,eid=editing;await api('patch',editing,data);toast('Đã lưu đơn '+eid);resetForm();if(st===NHAP)vuaTao=eid;go(st===NHAP?'cho-gui':'duyet')}
