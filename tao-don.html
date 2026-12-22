@@ -150,12 +150,11 @@ details[open] summary{margin-bottom:12px}
 .tp .ttl{font-size:32px;margin:12px 0 2px}
 .tp .kg{text-align:center;font-size:27px;margin:4px 0}
 .tp .intro{text-align:center;font-size:23px;margin:4px 0 20px}
-.tp .it th,.tp .it td{border-color:#222;padding:8px 6px;font-weight:700}
-.tp .it td.q{color:#000}
-.tp .it td.r{text-align:right;padding-right:8px}
+.tp .it th,.tp .it td{border-color:#222;padding:6px 5px}
+.tp .tng{text-align:right;font-weight:700;margin-top:10px;padding-right:30px}
 .tp .nt div{border-bottom:0;grid-template-columns:44px 1fr;padding:4px 0;min-height:0}
 .tp .nt div span:first-child{padding-left:16px}
-.tp .tft{display:grid;grid-template-columns:1fr 1fr;margin-top:18px;text-align:center;font-weight:700}
+.tp .tft{display:grid;grid-template-columns:1fr 1fr;margin-top:10px;text-align:center;font-weight:700}
 .tp .tft u{font-size:22px}
 .tp .tft .dau{height:210px;display:flex;align-items:center;justify-content:center}
 .tp .tft .dau img{max-width:300px;max-height:206px}
@@ -182,6 +181,13 @@ details[open] summary{margin-bottom:12px}
           <label><input type="radio" name="mau" value="ho" checked> <span id="mauHo">Thảo Stone</span></label>
           <label><input type="radio" name="mau" value="tp"> Công ty Thạch Phát</label>
         </div>
+        <div class="chitp">
+          <h2 style="margin-top:14px">Loại phiếu</h2>
+          <div class="choice" role="radiogroup" aria-label="Loại phiếu" style="margin:0">
+            <label><input type="radio" name="loai" value="dh" checked> Đơn đặt hàng</label>
+            <label><input type="radio" name="loai" value="bg"> Bảng báo giá</label>
+          </div>
+        </div>
       </div>
       <div class="card">
         <h2>Khách hàng</h2>
@@ -190,11 +196,11 @@ details[open] summary{margin-bottom:12px}
           <div class="f"><label for="sdt">Số điện thoại</label><input id="sdt" inputmode="tel" placeholder="VD: 0373088175"></div>
         </div>
         <div class="f"><label for="diadiem">Địa điểm giao hàng</label><input id="diadiem" placeholder="VD: Phù Mỹ, Bình Định"></div>
-        <div class="choice notp" role="radiogroup" aria-label="Phí vận chuyển">
+        <div class="choice" role="radiogroup" aria-label="Phí vận chuyển">
           <label><input type="radio" name="vc" value="1" checked> Đã gồm phí vận chuyển</label>
           <label><input type="radio" name="vc" value="0"> Chưa gồm phí vận chuyển</label>
         </div>
-        <div class="choice notp" role="radiogroup" aria-label="Phí hạ hàng">
+        <div class="choice" role="radiogroup" aria-label="Phí hạ hàng">
           <label><input type="radio" name="ha" value="0" checked> Chưa gồm phí hạ hàng</label>
           <label><input type="radio" name="ha" value="1"> Đã gồm phí hạ hàng</label>
         </div>
@@ -246,8 +252,8 @@ details[open] summary{margin-bottom:12px}
       <div class="card">
         <details>
           <summary>Điều khoản in trên đơn (ít khi sửa)</summary>
-          <p class="notp" style="font-size:14px;color:var(--mute);margin:0 0 10px">Điều khoản lưu riêng cho từng hộ. Chỗ ghi {VC} in chữ ĐÃ hoặc CHƯA theo ô phí vận chuyển, chỗ ghi {HA} theo ô phí hạ hàng (màu đỏ).</p>
-          <div class="f notp"><label for="g1">Ghi chú giá</label><textarea id="g1"></textarea></div>
+          <p style="font-size:14px;color:var(--mute);margin:0 0 10px">Điều khoản lưu riêng cho từng hộ. Chỗ ghi {VC} in chữ ĐÃ hoặc CHƯA theo ô phí vận chuyển, chỗ ghi {HA} theo ô phí hạ hàng<span class="notp"> (màu đỏ)</span>.</p>
+          <div class="f"><label for="g1">Ghi chú giá</label><textarea id="g1"></textarea></div>
           <div class="f notp"><label for="gd">Ghi chú sau địa điểm giao</label><input id="gd"></div>
           <div class="f"><label for="g2">Kiểm hàng</label><input id="g2"></div>
           <div class="f"><label for="g3">Phương thức thanh toán</label><textarea id="g3"></textarea></div>
@@ -350,12 +356,12 @@ const TP = {
   mst: '3604094327',
   nguoiKy: 'VÒNG VẢY MẰN',
   stk: 'STK: 611 93 96 - NH ACB - Chủ Tài Khoản: Công Ty TNHH HPS Thạch Phát',
-  file: 'ThachPhat',
+  noiKy: 'TP Đồng Nai', file: 'ThachPhat',
   terms: {
-    g1: '', gd: '',
+    g1: 'Giá trên {VC} bao gồm chi phí vận chuyển và {HA} bao gồm hạ hàng tại chỗ, đường không cấm tải xe lớn vào được', gd: '',
     g2: 'Hàng được kiểm đếm chất lượng và số lượng ngay tại thời điểm giao hàng.',
-    g3: 'Phương thức thanh toán: thanh toán đủ khi nhận hàng.',
-    g4: 'Sai số cho phép: +-2mm , vân đá tự nhiên tỉ lệ 7/3',
+    g3: 'Phương thức thanh toán: Tạm ứng giá trị đơn hàng. Số tiền còn lại thanh toán đủ khi nhận hàng.',
+    g4: 'Sai số cho phép: +-2mm , vân đá tự nhiên',
     g5: 'Lưu ý: Bảng báo giá có hiệu lực trong vòng 10 ngày.'
   }
 };
@@ -369,10 +375,10 @@ const C = () => CT(key());
 const lsTerms = h => 'don_terms_' + h;
 // Điều khoản cũ (trước khi có ô phí vận chuyển) chưa có {VC}: tự chèn vào dòng đầu
 function fixG1(s, h) {
-  if (h === 'tp' || s == null || s.includes('{VC}')) return s;
+  if (s == null || s.includes('{VC}')) return s;
   if (/(đã|chưa)\s+bao\s+gồm\s+(chi\s+)?phí\s+vận\s+chuyển/i.test(s)) return s.replace(/(đã|chưa)(\s+bao\s+gồm\s+(chi\s+)?phí\s+vận\s+chuyển)/i, '{VC}$2');
-  if (s.trim() === 'Giá trên chưa bao gồm thuế VAT') return HO[h].terms.g1;
-  return s.trim() ? s.trim() + ', {VC} bao gồm phí vận chuyển' : HO[h].terms.g1;
+  if (s.trim() === 'Giá trên chưa bao gồm thuế VAT') return CT(h).terms.g1;
+  return s.trim() ? s.trim() + ', {VC} bao gồm phí vận chuyển' : CT(h).terms.g1;
 }
 const savedTerms = h => { let t; try { t = { ...CT(h).terms, ...JSON.parse(localStorage.getItem(lsTerms(h)) || '{}') }; } catch (_) { t = { ...CT(h).terms }; } t.g1 = fixG1(t.g1, h); return t; };
 let sale = '';
@@ -406,6 +412,7 @@ function today() { const d = new Date(); return new Date(d - d.getTimezoneOffset
 function lineTotal(it) { return Math.round(decimal(it.sl) * num(it.gia)); }
 function congHang() { return items.reduce((s, it) => s + lineTotal(it), 0) + num($('cuoc').value); }
 const vatPct = () => mau === 'tp' ? +document.querySelector('[name=vat]:checked').value : 0;
+const loai = () => document.querySelector('[name=loai]:checked').value; // 'dh' = đơn đặt hàng, 'bg' = bảng báo giá
 const coDau = () => document.querySelector('[name=dau]:checked').value === '1';
 const vatTien = () => Math.round(congHang() * vatPct() / 100);
 function total() { return congHang() + vatTien(); }
@@ -417,8 +424,8 @@ function renderItems() {
       ${items.length > 1 ? `<button type="button" class="rm" data-rm="${i}" aria-label="Xóa dòng ${i + 1}">Xóa</button>` : ''}
       <div class="f"><label>Tên hàng</label><input data-k="ten" autocomplete="off" value="${esc(it.ten)}" placeholder="VD: Đá ghép xanh đen"></div>
       <div class="g">
-        <div class="w2"><label>Quy cách (W×L×H, cm)</label><input data-k="qc" autocomplete="off" value="${esc(it.qc)}" placeholder="10X50"></div>
-        <div class="notp"><label>Số viên</label><input data-k="vien" inputmode="numeric" value="${esc(it.vien)}"></div>
+        <div class="w2"><label>Quy cách (W×L×H<span class="notp">, cm</span>)</label><input data-k="qc" autocomplete="off" value="${esc(it.qc)}" placeholder="10X50"></div>
+        <div><label>Số viên</label><input data-k="vien" inputmode="numeric" value="${esc(it.vien)}"></div>
         <div><label>ĐVT</label><input data-k="dvt" value="${esc(it.dvt)}" list="dvts"></div>
         <div><label>Số lượng</label><input data-k="sl" inputmode="decimal" value="${esc(it.sl)}"></div>
         <div class="w2"><label>Đơn giá (đ)</label><input data-k="gia" inputmode="numeric" value="${esc(it.gia)}" placeholder="350.000"></div>
@@ -433,7 +440,7 @@ function readForm() {
     kh: $('kh').value.trim(), sdt: $('sdt').value.trim(), diadiem: $('diadiem').value.trim(),
     tg: $('tg').value.trim(), ngay: $('ngay').value || today(), so: $('so').value.trim(), ma: $('ma').value.trim(),
     items: items.map(x => ({ ...x })), tamung: num($('tamung').value), cuoc: num($('cuoc').value), pct, terms,
-    ho, mau, vat: vatPct(), vatTien: vatTien(), dau: mau === 'tp' && coDau(), sale, ha: document.querySelector('[name=ha]:checked').value === '1',
+    ho, mau, loai: mau === 'tp' ? loai() : undefined, vat: vatPct(), vatTien: vatTien(), dau: mau === 'tp' && coDau(), sale, ha: document.querySelector('[name=ha]:checked').value === '1',
     vc: document.querySelector('[name=vc]:checked').value === '1'
   };
 }
@@ -450,11 +457,8 @@ function syncPct() {
 function setPct(p) { // chọn mốc: tính tiền và sửa câu "Tạm ứng X%" trong điều khoản thanh toán của đơn này
   pct = p;
   if (p) $('g3').value = $('g3').value.replace(/(tạm ứng\s*)\d+\s*%/i, `$1${p}%`);
-  if (mau === 'tp') {
-    const co = /^Phương thức thanh toán: Tạm ứng \d+% giá trị đơn hàng, phần còn lại thanh toán đủ khi nhận hàng\.$/;
-    if (p && $('g3').value === TP.terms.g3) $('g3').value = `Phương thức thanh toán: Tạm ứng ${p}% giá trị đơn hàng, phần còn lại thanh toán đủ khi nhận hàng.`;
-    if (!p && co.test($('g3').value)) $('g3').value = TP.terms.g3;
-  }
+  // mẫu Thạch Phát mặc định chỉ ghi "Tạm ứng giá trị đơn hàng", chọn mốc thì chèn phần trăm vào
+  if (mau === 'tp') $('g3').value = $('g3').value.replace(/(tạm ứng )(\d+\s*% )?(giá trị đơn hàng)/i, (_, a, b, c) => a + (p ? p + '% ' : '') + c);
   renderSheet();
 }
 function renderSheet() {
@@ -469,7 +473,7 @@ function renderSheet() {
     <td>${esc(it.vien)}</td><td>${esc(it.dvt)}</td><td class="q">${esc(it.sl)}</td>
     <td>${vnd(num(it.gia))}</td><td>${vnd(lineTotal(it))}</td></tr>`).join('');
   const t = o.terms, H = x => haText(x, o.ha, o.vc);
-  if (mau === 'tp') return renderThachPhat(o, CTY, A, H, rows, tong, con, m, y);
+  if (mau === 'tp') return renderThachPhat(o, CTY, A, H, rows, tong, con, d, m, y);
   if (ho === 'mk') return renderMaika(o, CTY, A, H, rows, tong, con, d, m, y);
   $('sheet').innerHTML = `
     <div class="hd">
@@ -559,29 +563,34 @@ function renderMaika(o, c, A, H, rows, tong, con, d, m, y) {
   totals(tong, con);
 }
 
-function renderThachPhat(o, c, A, H, rows, tong, con, m, y) {
-  const t = o.terms;
+const loaiCua = o => o.loai === 'dh' ? 'Đơn đặt hàng' : 'Bảng báo giá'; // đơn lưu trước khi có ô chọn đều là báo giá
+function renderThachPhat(o, c, A, H, rows, tong, con, d, m, y) {
+  const t = o.terms, w = v => v ? 'đã' : 'chưa';
+  const g1 = esc(t.g1).replace(/\{HA\}/g, w(o.ha)).replace(/\{VC\}/g, w(o.vc));
+  // Quy cách đủ 3 số thì tách 3 ô W, L, H như form; còn lại in gộp một ô
+  const quyCach = q => { const k = /^\s*([\d.,]+)\s*[x×*]\s*([\d.,]+)\s*[x×*]\s*([\d.,]+)\s*$/i.exec(q); return k ? k.slice(1).map(v => `<td>${v}</td>`).join('') : `<td colspan="3">${esc(q.toUpperCase())}</td>`; };
   const body = (rows.length ? rows : [blankItem()]).map((it, i) => `
-    <tr><td>${rows.length ? i + 1 : ''}</td><td>${esc(it.ten.toUpperCase())}</td><td>${esc(it.qc.toUpperCase())}</td><td>${esc(it.dvt.toUpperCase())}</td>
-    <td>${decimal(it.sl) ? decimal(it.sl).toLocaleString('vi-VN') : ''}</td><td class="r">${vnd(num(it.gia))}</td><td>${vnd(lineTotal(it))}</td></tr>`).join('');
+    <tr><td><b>${rows.length ? i + 1 : ''}</b></td><td>${esc(it.ten.toUpperCase())}</td>${quyCach(it.qc)}<td class="q">${esc(it.vien)}</td><td><b>${esc(it.dvt.toUpperCase())}</b></td>
+    <td class="q">${decimal(it.sl) ? decimal(it.sl).toLocaleString('vi-VN') : ''}</td><td>${vnd(num(it.gia))}</td><td>${vnd(lineTotal(it))}</td></tr>`).join('');
   const dong = (ten, tien, cls = '') => `
-        <tr class="s${cls}"><td></td><td colspan="5" class="k">${ten}</td><td>${tien}</td></tr>`;
+        <tr class="s${cls}"><td></td><td colspan="8" class="k">${ten}</td><td>${tien}</td></tr>`;
   $('sheet').innerHTML = `
     <div class="thd"><img src="${A.logo}" alt="">
-      <div class="co"><div class="n">${c.ten}</div><div>${c.diachi}</div><div>MST: ${c.mst}</div></div></div>
+      <div class="co"><div class="n">${c.ten}</div><div>${c.diachi}</div><div><b><i>MST: ${c.mst}</i></b></div></div></div>
     <div class="meta"><div>Số: ${soIn(o.so, m, y)}</div><div class="hot">HOTLINE: ${hotlineTP(o.sale)}</div>
       <div style="white-space:nowrap">Mã ĐH: ${esc(o.ma)}<span style="margin-left:36px">Sale: <b>${esc(o.sale)}</b></span></div><div></div></div>
-    <div class="ttl">BẢNG BÁO GIÁ</div>
-    <div class="kg">Kính gửi: KH - ${esc(o.kh)} ${esc(o.sdt)}</div>
+    <div class="ttl">${loaiCua(o).toUpperCase()}</div>
+    <div class="kg">Kính gửi: KH ${esc(o.kh.toUpperCase())} ${esc(o.sdt)}</div>
     <p class="intro"><b>Công Ty TNHH HPS THẠCH PHÁT</b> kính gửi Quý khách hàng bảng báo giá như sau:</p>
     <table class="it">
-      <colgroup><col style="width:56px"><col style="width:226px"><col style="width:190px"><col style="width:80px"><col style="width:112px"><col style="width:136px"><col></colgroup>
-      <thead><tr><th rowspan="2">STT</th><th rowspan="2">TÊN HÀNG</th><th>Quy cách (cm)</th><th rowspan="2">ĐVT</th><th rowspan="2">Số lượng</th><th rowspan="2">ĐƠN GIÁ (VNĐ)</th><th rowspan="2">THÀNH TIỀN</th></tr>
-        <tr><th>(W x L x H)</th></tr></thead>
+      <colgroup><col style="width:56px"><col style="width:205px"><col style="width:58px"><col style="width:58px"><col style="width:58px"><col style="width:70px"><col style="width:66px"><col style="width:102px"><col style="width:122px"><col></colgroup>
+      <thead><tr><th rowspan="2">STT</th><th rowspan="2">TÊN HÀNG</th><th colspan="3">Quy cách</th><th rowspan="2">Số Viên</th><th rowspan="2">ĐVT</th><th rowspan="2">Số lượng</th><th rowspan="2">ĐƠN GIÁ (VNĐ)</th><th rowspan="2">THÀNH TIỀN</th></tr>
+        <tr><th colspan="3">(W x L x H)</th></tr></thead>
       <tbody>${body}${o.cuoc ? dong('Cước Vận Chuyển', vnd(o.cuoc)) : ''}${dong('Thành Tiền', vnd(tong - o.vatTien) || '0')}${o.vat ? dong(`Thuế VAT (${o.vat}%)`, vnd(o.vatTien) || '0') : ''}${dong('Tổng Tiền Đơn Hàng', vnd(tong) || '0', ' red')}${dong('Tạm Ứng' + (o.pct ? ` (${o.pct}%)` : ''), vnd(o.tamung) || '0')}${dong('Tổng Thanh Toán Còn Lại', con < 0 ? '-' + vnd(-con) : (vnd(con) || '0'))}
       </tbody>
     </table>
     <div class="nt">
+      ${g1 ? `<div><span></span><span class="i">${g1}</span></div>` : ''}
       <div><span>-</span><span>Địa điểm giao hàng tại: ${esc(o.diadiem.toUpperCase())}</span></div>
       <div><span>-</span><span>Thời gian giao hàng: ${esc(o.tg)}</span></div>
       <div><span>-</span><span>${H(t.g2)}</span></div>
@@ -590,6 +599,7 @@ function renderThachPhat(o, c, A, H, rows, tong, con, m, y) {
       <div><span></span><span>${H(t.g5)}</span></div>
       <div><span></span><span class="stk">${c.stk}</span></div>
     </div>
+    <div class="tng">${c.noiKy}, Ngày ${d} tháng ${m} năm ${y}</div>
     <div class="tft"><div><u>Xác nhận của bên mua:</u></div>
       <div><div>${c.ten}</div><div class="dau">${o.dau ? `<img src="${A.dau}" alt="">` : ''}</div><div>${c.nguoiKy}</div></div></div>`;
   totals(tong, con);
@@ -729,6 +739,7 @@ $('frm').addEventListener('change', e => {
   if (TK.includes(e.target.id)) { const t = {}; for (const k of TK) t[k] = $(k).value; localStorage.setItem(lsTerms(key()), JSON.stringify(t)); }
   if (e.target.name === 'ha' || e.target.name === 'vc') renderSheet();
   if (e.target.name === 'sale') { sale = e.target.value; localStorage.setItem('don_sale_' + ho, sale); renderSheet(); }
+  if (e.target.name === 'loai') renderSheet();
   if (e.target.name === 'dau') { localStorage.setItem('don_dau_chon', e.target.value); renderSheet(); }
   if (e.target.name === 'mau') { mau = e.target.value; switchHo(); }
   if (e.target.name === 'ho') { ho = e.target.value; localStorage.setItem('don_ho', ho); switchHo(); }
@@ -754,7 +765,7 @@ addEventListener('resize', fitPreview);
 /* ---- Xuất file ---- */
 function fileBase(o) {
   const slug = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^\w]+/g, '_').replace(/^_|_$/g, '');
-  return [o.mau === 'tp' ? 'BaoGia' : 'DonDatHang', CT(seri(o)).file, slug(o.so), slug(o.kh)].filter(Boolean).join('_');
+  return [o.mau === 'tp' && o.loai !== 'dh' ? 'BaoGia' : 'DonDatHang', CT(seri(o)).file, slug(o.so), slug(o.kh)].filter(Boolean).join('_');
 }
 async function capture() {
   await document.fonts.ready;
@@ -772,6 +783,9 @@ function toBlob(canvas, fmt) {
   const h = canvas.height / pxPerMm;
   if (h <= ph - mg * 2) {
     pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', mg, mg, w, h);
+  } else if (mau === 'tp' && h <= (ph - mg * 2) * 1.4) { // dài hơn trang một chút thì thu nhỏ cho vừa 1 trang, tránh cắt ngang con dấu
+    const k = (ph - mg * 2) / h;
+    pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', (pw - w * k) / 2, mg, w * k, h * k);
   } else {
     for (let y = 0, p = 0; y < canvas.height; y += pageH, p++) {
       const c = document.createElement('canvas'); c.width = canvas.width; c.height = Math.min(pageH, canvas.height - y);
@@ -844,7 +858,7 @@ function renderHist() {
   const dsH = Object.keys(ds).length ? '<p class="ds">Doanh số theo sale (đơn đã lưu trên máy này):<br>' + Object.entries(ds).map(([k, v]) => `<b>${esc(k)}</b>: ${vnd(v) || '0'} đ`).join('<br>') + '</p>' : '';
   $('dsales').innerHTML = dsH;
   $('hist').innerHTML = list.length ? list.map(o => `
-    <li><span><b>${esc(o.ten || tenGoc(o))}</b><span class="m">${(o.ho || 'ts') === 'mk' ? 'Maika' : 'Thảo Stone'}${o.mau === 'tp' ? ' · Mẫu Thạch Phát' : ''} · ${esc(o.ngay.split('-').reverse().join('/'))}${o.sale ? ' · Sale ' + esc(o.sale) : ''} · ${vnd(o.tong)} đ · ${esc(o.trangthai)}</span></span>
+    <li><span><b>${esc(o.ten || tenGoc(o))}</b><span class="m">${(o.ho || 'ts') === 'mk' ? 'Maika' : 'Thảo Stone'}${o.mau === 'tp' ? ` · ${loaiCua(o)} Thạch Phát` : ''} · ${esc(o.ngay.split('-').reverse().join('/'))}${o.sale ? ' · Sale ' + esc(o.sale) : ''} · ${vnd(o.tong)} đ · ${esc(o.trangthai)}</span></span>
     <span class="bt"><button type="button" class="btn ghost sm" data-open="${esc(o.id)}">Mở</button><button type="button" class="btn ghost sm del" data-del="${esc(o.id)}" aria-label="Xóa đơn ${esc(o.ten || tenGoc(o))}">Xóa</button></span></li>`).join('')
     : '<li class="m">Chưa có đơn nào.</li>';
   const kb = (localStorage.getItem(LS_ORDERS) || '').length / 1024;
@@ -909,6 +923,7 @@ function load(o) {
   document.querySelector(`[name=vat][value="${mau === 'tp' && o.vat != null ? o.vat : 10}"]`).checked = true;
   // đơn cũ giữ đúng lựa chọn đã lưu; đơn mới theo lựa chọn gần nhất trên máy này
   document.querySelector(`[name=dau][value="${(mau === 'tp' && o.dau != null ? o.dau : localStorage.getItem('don_dau_chon') === '1') ? 1 : 0}"]`).checked = true;
+  document.querySelector(`[name=loai][value=${mau === 'tp' && o.loai !== 'dh' ? 'bg' : 'dh'}]`).checked = true;
   sale = o.sale || saleOf(ho);
   const dt = savedTerms(key());
   for (const k of TK) $(k).value = o.terms?.[k] ?? dt[k];
