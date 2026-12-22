@@ -575,7 +575,7 @@ async function nhacThu(){if(dangNhac||SV||!coNhom('sale'))return; // SV: Google 
     tg('sale',`⏰ <b>NHẮC THU TIỀN</b> – ${L.length} đơn đã giao quá 1 ngày, chưa xác nhận thu đủ tiền\n`+Object.keys(g).map(sv=>`👤 <b>${h(sv)}</b>:\n`+g[sv].map(o=>`• ${h(o.id)} – ${h(o.kh)} ${h(o.sdt)} · giao ${h(dt(o.xe.giaoAt))} (${ngayChoThu(o)} ngày)`).join('\n')).join('\n')+`\nThu xong thì vào web, tab "7. Thu tiền", bấm "💰 Đã thu đủ tiền của khách".`)}
   catch(e){}finally{dangNhac=false}}
 /* Đơn của tôi: sale thấy đơn mình phụ trách; người toàn quyền không phải sale thì thấy tất cả */
-function cuaMinh(o){if(!USER)return true;if(USER.q==='all'&&!SALES.includes(USER.ten))return true;return o.sale===USER.ten||o.createdBy===USER.ten}
+function cuaMinh(o){if(!USER)return true;if(USER.q==='xem'||USER.q==='all'&&!SALES.includes(USER.ten))return true;return o.sale===USER.ten||o.createdBy===USER.ten}
 const traSale=o=>{const L=(o.su||[]).filter(x=>x.loai==='tra'),t=L[L.length-1];return t&&t.den===NHAP&&(!o.gui||o.gui.at<t.at)?t:null};
 function buocTxt(o){const st=o.status,D=o.duyet||{};
   if(st===NHAP){const t=traSale(o);return t?['TRẢ VỀ ĐỂ SỬA ('+t.by+'): '+t.ly,'tre']:['Chờ gửi duyệt – bạn chưa bấm gửi','gan']}
@@ -946,7 +946,7 @@ try{const c=JSON.parse(localStorage.getItem('tk-cache')||'null');if(c){orders=c;
 (function(){let m='';try{m=localStorage.getItem('tk-ma')||''}catch(e){}if(!m||!dangNhap(m,false)){$('#login').hidden=false;setTimeout(()=>$('#ma').focus(),100)}})();
 load();setInterval(()=>{if(!document.hidden)load()},30000);
 /* ---------- Tự cập nhật bản web mới: điện thoại hay giữ bản cũ trong bộ nhớ ---------- */
-const BAN='2026-12-22c';
+const BAN='2026-12-22d';
 try{const e=document.getElementById('tgst');if(e)e.title='Bản web '+BAN;const v=document.createElement('div');v.style.cssText='font-size:11px;opacity:.7;color:#fff;margin-top:2px';v.textContent='Bản web: '+BAN;e&&e.parentNode&&e.parentNode.insertBefore(v,e.nextSibling)}catch(e){}
 function kiemBan(){if(/^file:/.test(location.protocol))return;
   fetch('trien-khai-ver.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===BAN||!/^[\w.-]{4,30}$/.test(v))return;
