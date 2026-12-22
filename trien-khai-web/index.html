@@ -285,7 +285,7 @@ function bao(loai,id){const o=find(id);if(!o)return;const ms=[],tg=(n,t)=>ms.pus
     ng.filter((n,i)=>ng.indexOf(n)===i).forEach(n=>tg(n,t))}
   if(loai==='phuphi'){const L=o.phuPhi||[],x=L[L.length-1]||{};
     tg('sale',`➕ <b>PHÁT SINH PHỤ PHÍ VẬN CHUYỂN</b>\n${dau}\n${dongXe(o)}\nKhoản mới: <b>${h(x.ly)} ${h(money(x.tien))}</b>${L.length>1?`\nTất cả phụ phí: ${L.map(y=>h(y.ly)+' '+h(money(y.tien))).join('; ')}`:''}\nCước xe: ${h(money(cuocXe(o)))} + phụ phí ${h(money(tongPP(o)))} = <b>${h(money(o.xe&&o.xe.cuocTT))}</b>\nCước sale báo: ${h(cuocTxt(o))}\nChênh lệch (sale báo − thực tế): <b>${h((chenh(o)>0?'+':'')+(chenh(o)||0).toLocaleString('vi-VN'))} đ</b>\nNgười ghi: ${h(x.by)}`)}
-  if(loai==='doixe'){const x=(o.su||[])[o.su.length-1]||{},L=dsXe(o);xoa={k:['xuat','doixe'],x:x.n?x.n-1:null};const xe0=x.n?x.n-1:null,xe=L[x.n?x.n-1:0]||{diem:diemDs(o)},ng=[nhomXe(xe),'xe','sale'];
+  if(loai==='doixe'){const x=(o.su||[])[o.su.length-1]||{},L=dsXe(o);xoa={k:['xuat','doixe'],x:x.n?x.n-1:null};const xe0=x.n?x.n-1:null,xe=L[x.n?x.n-1:0]||{diem:diemDs(o)},ng=[nhomXe(xe)];
     const t=`🔄 <b>ĐỔI XE${L.length>1?` (XE ${x.n}/${L.length})`:''}</b> – ${h(x.ly)}\n${dau}\nXe cũ: <s>${h(x.cu)}</s>\nXe mới: <b>${h(x.moi)}</b>\nBốc ở: <b>${h((xe.diem||[]).map(diemTen).join(' + '))}</b>\n${dongHang(o,hangXe(o,xe))}\nNgười đổi: ${h(x.by)}\n📷 ${aiXuat(xe)} chờ xe mới tới bốc, xuất xong bấm xác nhận trên web như cũ`;
     ng.filter((n,i)=>ng.indexOf(n)===i).forEach(n=>ms.push({n,t,k:'doixe',x:xe0}))}
   if(loai==='huy'){const x=o.huy||{},st=x.tu,coK=diemDs(o).includes('kho'),ng=['sale','tp'];
