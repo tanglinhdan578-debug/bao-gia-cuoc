@@ -12,7 +12,7 @@ var NHAC_GIO = 8;
 var WEB = 'https://tanglinhdan578-debug.github.io/bao-gia-cuoc/trien-khai.html';
 var TZ = 'Asia/Ho_Chi_Minh';
 // Mã truy cập (đã băm, giống trang web) – chỉ người có mã mới gửi được tin/ảnh qua cầu nối
-var MA = ['81e5d2bf35fb9eeaad1a048c', 'c9b605a77a776d9fcaa3d958', '5b80b3c6c0923a780d2ada6f', '2723c7acc7993d34d5767971',
+var MA = ['24d17c29e37f3e1408717cd9', '81e5d2bf35fb9eeaad1a048c', 'c9b605a77a776d9fcaa3d958', '5b80b3c6c0923a780d2ada6f', '2723c7acc7993d34d5767971',
   'd7ddebfa0e57f14756b1456c', '631a0b749b8321d1dedb44b9', 'ed35b91e34c6a07739b620eb'];
 var ST = { duyet: 'Chờ duyệt', soan: 'Chờ soạn hàng', xe: 'Chờ điều xe', xong: 'Đã xong' };
 

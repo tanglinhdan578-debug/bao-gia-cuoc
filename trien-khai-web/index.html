@@ -239,6 +239,7 @@ const API='https://script.google.com/macros/s/AKfycbyCx6S3OWudfF4IL4me3W3pUAGKx0
 let lastRaw='',soXong=30;
 function call(body){return fetch(API,{method:'POST',body:JSON.stringify(Object.assign({ma:MA},body))}).then(r=>r.json()).then(j=>{if(j.loi)throw new Error(j.loi);const raw=JSON.stringify(j.ds||[]);cuBan=!(j.v>=3);if(!!j.tg!==SV){SV=!!j.tg;try{document.getElementById('tgst').textContent=SV?'🔔 Telegram: Google gửi thông báo (không cần cài từng máy)':TGST}catch(e){}}if(raw===lastRaw&&!body.a.match(/save|patch|del/))return j;lastRaw=raw;orders=j.ds||[];try{localStorage.setItem('tk-cache',raw)}catch(e){}pending=false;renderList();if(!body.a.match(/patch/))setTimeout(guiCho,0);setTimeout(nhacThu,1500);return j})}
 function api(fn,a,b){
+  if(fn!=='list'&&chiXemQ())return Promise.reject(new Error('Mã này chỉ để xem, không sửa được đơn'));
   if(fn==='save'&&!cuBan)a=Object.assign({},a,{_cot:cot(a)});
   if(fn==='patch'){const m=Object.assign({},find(a)||{},b);b=Object.assign({},b,cuBan?{_cot:null}:{_cot:cot(m)})}
   return fn==='list'?call({a:'list'}):fn==='save'?call({a:'save',don:a}):fn==='patch'?call({a:'patch',id:a,sua:b}):call({a:'del',id:a})}
@@ -335,8 +336,9 @@ async function chuyenThang(){
 function load(){if(/DAN_LINK_CAU_NOI/.test(API)){$('#st').hidden=false;$('#st').textContent='Trang đang chờ kết nối Google Sheet. Quản lý sẽ báo khi dùng được.';return}if(loading||!MA)return;loading=true;api('list').then(()=>{ready=true;$('#st').hidden=true;chuyenThang()},err=>{$('#st').hidden=false;$('#st').textContent='Lỗi tải dữ liệu: '+(err&&err.message||err)+'. Kiểm tra mạng rồi thử lại.'}).then(()=>{loading=false})}
 function myName(){return $('#me').value.trim()}
 /* ---------- Mã truy cập 4 số: mỗi người 1 mã, mỗi bộ phận chỉ thấy tab của mình ---------- */
-const NGUOI={"81e5d2bf35fb9eeaad1a048c": ["Tú", "all"], "c9b605a77a776d9fcaa3d958": ["Văn", "all"], "5b80b3c6c0923a780d2ada6f": ["Thảo", "all"], "2723c7acc7993d34d5767971": ["Maika", "all"], "d7ddebfa0e57f14756b1456c": ["Phúc", "sale"], "631a0b749b8321d1dedb44b9": ["Hương", "sale"], "ed35b91e34c6a07739b620eb": ["Kho", "kho"]};
-const QUYEN={all:null,sale:['tao-don','cho-gui','cua-toi','dang-giao','thu-tien','hoan-tat'],kho:['soan-hang','xuat-hang']};
+const NGUOI={"81e5d2bf35fb9eeaad1a048c": ["Tú", "all"], "c9b605a77a776d9fcaa3d958": ["Văn", "all"], "5b80b3c6c0923a780d2ada6f": ["Thảo", "all"], "2723c7acc7993d34d5767971": ["Maika", "all"], "d7ddebfa0e57f14756b1456c": ["Phúc", "sale"], "631a0b749b8321d1dedb44b9": ["Hương", "sale"], "ed35b91e34c6a07739b620eb": ["Kho", "kho"], "24d17c29e37f3e1408717cd9": ["Trường", "xem"]};
+const QUYEN={all:null,sale:['tao-don','cho-gui','cua-toi','dang-giao','thu-tien','hoan-tat'],kho:['soan-hang','xuat-hang'],xem:['duyet','soan-hang','dieu-xe','xuat-hang','dang-giao','thu-tien','hoan-tat','cho-gui','da-huy']};
+const chiXemQ=()=>!!USER&&USER.q==='xem'; // quản lý: xem toàn bộ đơn mọi bước, không thao tác
 let USER=null;
 const duocXem=v=>!USER||!QUYEN[USER.q]||QUYEN[USER.q].includes(v);
 const toanQuyen=()=>!!USER&&USER.q==='all';
@@ -587,7 +589,7 @@ function buocTxt(o){const st=o.status,D=o.duyet||{};
   if(st==='xong')return ['Hoàn tất – đã giao'+(o.xe&&o.xe.giaoAt?' '+dt(o.xe.giaoAt):'')+(o.thu?', đã thu tiền '+dt(o.thu.at):''),'ok'];
   return [st,'']}
 const suTxt=x=>x.loai==='doixe'?`🔄 Đổi xe${x.n?' '+x.n:''}: ${x.cu} → ${x.moi} (${x.ly}) ${dt(x.at)}${who(x.by)}`:x.loai==='huy'?`✖ Huỷ đơn (đang ở ${TEN_BUOC[x.tu]||x.tu}): ${x.ly} ${dt(x.at)}${who(x.by)}`:x.loai==='khoiphuc'?`↩ Khôi phục đơn về ${TEN_BUOC[x.den]||x.den} ${dt(x.at)}${who(x.by)}`:`↩ Trả về ${TEN_BUOC[x.den]||x.den} (từ ${TEN_BUOC[x.tu]||x.tu}): ${x.ly} ${dt(x.at)}${who(x.by)}`;
-function card(o){const chiXem=view==='cua-toi';
+function card(o){const chiXem=view==='cua-toi'||chiXemQ();
   const map=safeUrl(o.map);
   const han=o.duyet&&o.duyet.han,late=han&&o.status!=='xong'&&o.status!==THU&&o.status!==HUY&&dLocal(han)<dLocal(today());
   const log=[`Sale ${o.sale||''} tạo ${dt(o.createdAt)}${o.sale?'':who(o.createdBy)}`];
@@ -632,7 +634,7 @@ function card(o){const chiXem=view==='cua-toi';
     <div class="top"><div><div class="code">${esc(o.id)}</div><div class="when">${esc(dt(o.createdAt))}</div></div>
       ${o.status===NHAP&&traSale(o)?`<div class="status" style="margin:0;border-radius:0;font-weight:600">↩ ${esc(traSale(o).by||'')} trả về để sửa: ${esc(traSale(o).ly)}<br><span style="font-weight:400">Sửa xong bấm "Gửi Trưởng phòng duyệt" lại.</span></div>`:''}${o.status===HUY?`<div class="status" style="margin:0;border-radius:0;font-weight:600">✖ Đã huỷ${o.huy?' '+esc(dt(o.huy.at)+who(o.huy.by))+': '+esc(o.huy.ly):''}</div>`:''}${(o.su||[]).some(x=>x.loai==='doixe')&&[XUAT,GIAO].includes(o.status)?`<span class="tag">Đã đổi xe ${(o.su||[]).filter(x=>x.loai==='doixe').length} lần</span>`:''}${o.status===THU&&(o.thuMotPhan||[]).length?'<span class="tag">Đã thu 1 phần</span>':''}${o.status===THU&&ngayChoThu(o)>=1?`<span class="tag late">Chưa thu tiền ${ngayChoThu(o)} ngày</span>`:''}${cu?`<span class="tag late" style="background:#fff1e0;color:#f57c00">Chưa gửi duyệt ${Math.floor((Date.now()-o.createdAt)/3600e3)} giờ</span>`:''}${han?`<span class="tag${late?' late':''}">${late?'Trễ hạn':'Hạn'} ${esc(dLocal(han).toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit'}))}</span>`:''}</div>
     <div class="body">${itemsTable(o)}<dl class="kv">${kv}</dl><div class="log">${log.map(l=>`<span>${esc(l)}</span>`).join('')}</div></div>
-    ${chiXem?'':actionBox(o)}</article>`;
+    ${chiXem?anhChiXem(o):actionBox(o)}</article>`;
 }
 function actionBox(o){
   if(o.status===NHAP)return `<div class="act"><div class="actions"><button type="button" class="pri" data-gui>🚀 Gửi Trưởng phòng duyệt</button>
@@ -715,6 +717,8 @@ function doiXeBox(o,i,x){if(!toanQuyen()||x.xuat)return '';const nm='dx-'+o.id+'
     <div><label>Lý do đổi *</label><div class="seg">${LY_XE.map(t=>`<label><input type="radio" name="${esc(nm)}" value="${esc(t)}"><span>${esc(t)}</span></label>`).join('')}</div>
     <input data-dx="khac" placeholder="Lý do khác / ghi thêm (nếu có)" style="margin-top:6px"></div>
     <button type="button" class="pri" data-doi-xe="${i}">🔄 Lưu xe mới &amp; báo các nhóm</button></details>`}
+function anhChiXem(o){const ks=Object.keys(o).filter(k=>/^anh(Xe\d*)?$/.test(k)&&(o[k]||[]).length).sort();if(!ks.length)return '';
+  return `<div class="act">${ks.map(k=>khoiAnh(o,k,k==='anh'?'Ảnh hàng đã giao':'Ảnh hàng trên xe'+(/\d/.test(k)&&nhieuXe(o)&&o.xes[+k.slice(5)]?' '+o.xes[+k.slice(5)].bs:''),'')).join('')}</div>`}
 function khoiAnh(o,tr,nhan,nut){const ds=o[tr]||[],coUp=!cuBan||tgAnh();
   const anh=ds.map(a=>`<div>${/^tg:/.test(a)?`<a data-tg="${esc(a.slice(3))}" target="_blank" rel="noopener"><img alt="${esc(nhan)} (Telegram)"></a>`:`<a href="${esc(anhUrl(a))}" target="_blank" rel="noopener"><img src="${esc(anhNho(a))}" alt="${esc(nhan)}" loading="lazy"></a>`}${nut?`<button type="button" data-xa-anh="${esc(a)}" data-truong="${tr}" aria-label="Bỏ ảnh">×</button>`:''}</div>`).join('');
   return `<div><label>${esc(nhan)}${ds.length?` (${ds.length})`:''}</label>${anh?`<div class="anh">${anh}</div>`:''}
@@ -942,7 +946,7 @@ try{const c=JSON.parse(localStorage.getItem('tk-cache')||'null');if(c){orders=c;
 (function(){let m='';try{m=localStorage.getItem('tk-ma')||''}catch(e){}if(!m||!dangNhap(m,false)){$('#login').hidden=false;setTimeout(()=>$('#ma').focus(),100)}})();
 load();setInterval(()=>{if(!document.hidden)load()},30000);
 /* ---------- Tự cập nhật bản web mới: điện thoại hay giữ bản cũ trong bộ nhớ ---------- */
-const BAN='2026-12-22b';
+const BAN='2026-12-22c';
 try{const e=document.getElementById('tgst');if(e)e.title='Bản web '+BAN;const v=document.createElement('div');v.style.cssText='font-size:11px;opacity:.7;color:#fff;margin-top:2px';v.textContent='Bản web: '+BAN;e&&e.parentNode&&e.parentNode.insertBefore(v,e.nextSibling)}catch(e){}
 function kiemBan(){if(/^file:/.test(location.protocol))return;
   fetch('trien-khai-ver.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===BAN||!/^[\w.-]{4,30}$/.test(v))return;
