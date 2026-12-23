@@ -575,6 +575,9 @@ async function nhacThu(){if(dangNhac||SV||!coNhom('sale'))return; // SV: Google 
     tg('sale',`⏰ <b>NHẮC THU TIỀN</b> – ${L.length} đơn đã giao quá 1 ngày, chưa xác nhận thu đủ tiền\n`+Object.keys(g).map(sv=>`👤 <b>${h(sv)}</b>:\n`+g[sv].map(o=>`• ${h(o.id)} – ${h(o.kh)} ${h(o.sdt)} · giao ${h(dt(o.xe.giaoAt))} (${ngayChoThu(o)} ngày)`).join('\n')).join('\n')+`\nThu xong thì vào web, tab "7. Thu tiền", bấm "💰 Đã thu đủ tiền của khách".`)}
   catch(e){}finally{dangNhac=false}}
 /* Đơn của tôi: sale thấy đơn mình phụ trách; người toàn quyền không phải sale thì thấy tất cả */
+// Người toàn quyền được xem đơn Chờ thu tiền của mọi sale (để soát cước)
+const XEM_HET_THU=['Tú'];
+const thayDon=o=>o.status===NHAP?cuaMinh(o):o.status===THU?(cuaMinh(o)||toanQuyen()&&XEM_HET_THU.includes(USER.ten)):true;
 function cuaMinh(o){if(!USER)return true;if(USER.q==='xem'||USER.q==='all'&&!SALES.includes(USER.ten))return true;return o.sale===USER.ten||o.createdBy===USER.ten}
 const traSale=o=>{const L=(o.su||[]).filter(x=>x.loai==='tra'),t=L[L.length-1];return t&&t.den===NHAP&&(!o.gui||o.gui.at<t.at)?t:null};
 function buocTxt(o){const st=o.status,D=o.duyet||{};
@@ -724,7 +727,7 @@ function khoiAnh(o,tr,nhan,nut){const ds=o[tr]||[],coUp=!cuBan||tgAnh();
   return `<div><label>${esc(nhan)}${ds.length?` (${ds.length})`:''}</label>${anh?`<div class="anh">${anh}</div>`:''}
     ${!nut?'':coUp?`<label class="up" style="margin-top:6px"><input type="file" accept="image/*" multiple data-up-anh="${tr}">${nut}</label>`:`<div class="hint" style="margin:6px 0 0">Để thêm ảnh: mở link cài đặt Telegram (quản lý gửi trong nhóm) trên máy này một lần.</div>`}</div>`}
 function counts(){
-  const c={duyet:0,soan:0,xe:0,xong:0,[GIAO]:0,[XUAT]:0,[NHAP]:0,[THU]:0,[HUY]:0};orders.forEach(o=>c[o.status]!=null&&(o.status!==NHAP&&o.status!==THU||cuaMinh(o))&&c[o.status]++);
+  const c={duyet:0,soan:0,xe:0,xong:0,[GIAO]:0,[XUAT]:0,[NHAP]:0,[THU]:0,[HUY]:0};orders.forEach(o=>c[o.status]!=null&&thayDon(o)&&c[o.status]++);
   $('#c-thu-tien').textContent=c[THU];$('#c-da-huy').textContent=c[HUY];
   $('#c-cho-gui').textContent=c[NHAP];
   $('#c-dang-giao').textContent=c[GIAO];$('#c-xuat-hang').textContent=c[XUAT];$('#c-duyet').textContent=c.duyet;$('#c-soan-hang').textContent=c.soan;$('#c-dieu-xe').textContent=c.xe;$('#c-hoan-tat').textContent=c.xong;
@@ -733,7 +736,7 @@ function renderList(){
   counts();
   if(view==='tao-don')return;
   const v=VIEWS[view],q=$('#q').value.trim().toLowerCase();
-  let list=v.st==='*'?orders.filter(cuaMinh):orders.filter(o=>o.status===v.st&&(v.st!==NHAP&&v.st!==THU||cuaMinh(o)));
+  let list=v.st==='*'?orders.filter(cuaMinh):orders.filter(o=>o.status===v.st&&thayDon(o));
   if(q)list=list.filter(o=>[o.id,o.goc,o.sale,o.kh,o.sdt,o.dc,...(o.items||[]).map(i=>i.ten+' '+i.qc),o.xe&&o.xe.bs].join(' ').toLowerCase().includes(q));
   list.sort((a,b)=>v.st==='*'||v.st===NHAP?b.createdAt-a.createdAt:v.st==='soan'?ganNhat(a).localeCompare(ganNhat(b))||a.createdAt-b.createdAt:v.st==='xong'?((b.xe&&(b.xe.giaoAt||b.xe.at))||0)-((a.xe&&(a.xe.giaoAt||a.xe.at))||0):v.st===THU?((a.xe&&a.xe.giaoAt)||0)-((b.xe&&b.xe.giaoAt)||0):v.st===GIAO||v.st===XUAT?((a.xe&&a.xe.at)||0)-((b.xe&&b.xe.at)||0):((a.duyet&&a.duyet.han)||'9').localeCompare((b.duyet&&b.duyet.han)||'9')||a.createdAt-b.createdAt);
   const full=list,tong=list.length;if((v.st==='xong'||v.st==='*')&&!q)list=list.slice(0,soXong);
@@ -946,7 +949,7 @@ try{const c=JSON.parse(localStorage.getItem('tk-cache')||'null');if(c){orders=c;
 (function(){let m='';try{m=localStorage.getItem('tk-ma')||''}catch(e){}if(!m||!dangNhap(m,false)){$('#login').hidden=false;setTimeout(()=>$('#ma').focus(),100)}})();
 load();setInterval(()=>{if(!document.hidden)load()},30000);
 /* ---------- Tự cập nhật bản web mới: điện thoại hay giữ bản cũ trong bộ nhớ ---------- */
-const BAN='2026-12-22d';
+const BAN='2026-12-23a';
 try{const e=document.getElementById('tgst');if(e)e.title='Bản web '+BAN;const v=document.createElement('div');v.style.cssText='font-size:11px;opacity:.7;color:#fff;margin-top:2px';v.textContent='Bản web: '+BAN;e&&e.parentNode&&e.parentNode.insertBefore(v,e.nextSibling)}catch(e){}
 function kiemBan(){if(/^file:/.test(location.protocol))return;
   fetch('trien-khai-ver.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===BAN||!/^[\w.-]{4,30}$/.test(v))return;
