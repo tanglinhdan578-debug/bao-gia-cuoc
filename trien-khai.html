@@ -91,6 +91,18 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .xg td{background:#fff1e0}.xg td:first-child{border-left:4px solid #f57c00;font-weight:700}.xgt{display:inline-block;background:#f57c00;color:#fff;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:700;margin-left:4px;white-space:nowrap}
 .pick.xg{background:#fff1e0;border-color:#f57c00}
 nav a[hidden]{display:none!important}
+#bang{margin:4px 0 14px}
+.bg-canh{background:#fff3e0;color:#8a3b00;border-radius:10px;margin:0 0 10px;font-size:14px}
+.bg-canh summary{padding:10px 12px;font-weight:600;cursor:pointer;list-style:none}
+.bg-canh summary::-webkit-details-marker{display:none}
+.bg-canh ul{margin:0;padding:0 12px 10px 28px}.bg-canh li{margin:4px 0}
+.bg-canh a{color:#8a3b00;text-decoration:underline;cursor:pointer}
+.bg-o{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.bg-o button{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:10px;padding:8px 6px;text-align:center;font:inherit;font-size:13px;line-height:1.25;min-height:0;cursor:pointer}
+.bg-o button b{display:block;font-size:22px;font-weight:700}
+.bg-o button.co{background:#fff;color:var(--gd,#00663a)}
+.bg-o button.do{background:#ffe0d6;color:#a3260a}
+.bg-tt{font-size:13px;opacity:.95;margin-top:8px;line-height:1.5}
 .xeRow,.xeBox{border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px;background:var(--card)}
 .xeRow .xeHd,.xeBox .xeHd{display:flex;justify-content:space-between;align-items:center;font-weight:700}
 .xeBox.ok{border-color:var(--g)}.xeList{display:grid;gap:10px}
@@ -114,8 +126,9 @@ a{color:var(--gd)}
 <header>
   <div class="wrap">
     <h1>Triển khai đơn hàng</h1>
-    <p class="sub">Sale chốt đơn → Trưởng phòng duyệt → Kho / xưởng soạn hàng → Điều phối xe → Xuất hàng → Đang giao → Đã giao xong</p>
-    <div class="me" style="color:#fff">Bạn là: <b id="meTen"></b><input id="me" type="hidden"> <button type="button" class="link" id="doiNguoi" style="color:#fff;text-decoration:underline;min-height:0">Đổi người</button></div> <span id="tgst" style="color:#fff;font-size:14px;opacity:.9"></span>
+    <p class="sub" hidden>Sale chốt đơn → Trưởng phòng duyệt → Kho / xưởng soạn hàng → Điều phối xe → Xuất hàng → Đang giao → Đã giao xong</p>
+    <div class="me" style="color:#fff">Bạn là: <b id="meTen"></b><input id="me" type="hidden"> <button type="button" class="link" id="doiNguoi" style="color:#fff;text-decoration:underline;min-height:0">Đổi người</button></div> <span id="tgst" style="color:#fff;font-size:12px;opacity:.85"></span>
+    <div id="bang" aria-label="Tổng hợp"></div>
     <nav id="nav" aria-label="Các bước">
       <a href="#tao-don" data-v="tao-don">1. Tạo đơn triển khai</a>
       <a href="#cho-gui" data-v="cho-gui">1b. Chờ gửi duyệt <b id="c-cho-gui">0</b></a>
@@ -726,7 +739,58 @@ function khoiAnh(o,tr,nhan,nut){const ds=o[tr]||[],coUp=!cuBan||tgAnh();
   const anh=ds.map(a=>`<div>${/^tg:/.test(a)?`<a data-tg="${esc(a.slice(3))}" target="_blank" rel="noopener"><img alt="${esc(nhan)} (Telegram)"></a>`:`<a href="${esc(anhUrl(a))}" target="_blank" rel="noopener"><img src="${esc(anhNho(a))}" alt="${esc(nhan)}" loading="lazy"></a>`}${nut?`<button type="button" data-xa-anh="${esc(a)}" data-truong="${tr}" aria-label="Bỏ ảnh">×</button>`:''}</div>`).join('');
   return `<div><label>${esc(nhan)}${ds.length?` (${ds.length})`:''}</label>${anh?`<div class="anh">${anh}</div>`:''}
     ${!nut?'':coUp?`<label class="up" style="margin-top:6px"><input type="file" accept="image/*" multiple data-up-anh="${tr}">${nut}</label>`:`<div class="hint" style="margin:6px 0 0">Để thêm ảnh: mở link cài đặt Telegram (quản lý gửi trong nhóm) trên máy này một lần.</div>`}</div>`}
+/* ---------- Bảng tổng hợp đầu trang ---------- */
+// Lúc đơn vào bước hiện tại (để cảnh báo nằm lâu)
+function vaoBuoc(o){const st=o.status,X=o.xe||{},c=[];
+  if(st==='duyet')c.push(o.gui&&o.gui.at,o.createdAt);
+  if(st==='soan')c.push(o.duyet&&o.duyet.at);
+  if(st==='xe')c.push(o.soan&&o.soan.at);
+  if(st===XUAT)c.push(X.at);
+  if(st===GIAO)c.push(o.xuat&&o.xuat.at,...(o.xes||[]).map(x=>x.xuat&&x.xuat.at));
+  if(st===THU)c.push(X.giaoAt);
+  (o.su||[]).forEach(x=>{if(x&&x.den===st)c.push(x.at)});
+  const n=c.filter(t=>typeof t==='number'&&t>0);return n.length?Math.max(...n):(o.createdAt||0)}
+const DANG_LAM=['soan','xe',XUAT,GIAO];
+function veBang(){const el=$('#bang');if(!el||!USER)return;
+  const q=USER.q,now=Date.now(),hn=today(),thayTien=q==='all'||q==='xem';
+  const L=q==='sale'?orders.filter(o=>o.sale===USER.ten||o.createdBy===USER.ten)
+    :q==='kho'?orders.filter(o=>diemDs(o).includes('kho')&&(o.status==='soan'||o.status===XUAT))
+    :orders.filter(thayDon);
+  const dem=f=>L.filter(f).length,st=s=>o=>o.status===s;
+  const giaoHN=L.filter(o=>DANG_LAM.includes(o.status)&&o.duyet&&o.duyet.han===hn);
+  // Cảnh báo
+  const tre=L.filter(o=>DANG_LAM.includes(o.status)&&o.duyet&&o.duyet.han&&dLocal(o.duyet.han)<dLocal(hn));
+  const thuLau=L.filter(o=>o.status===THU&&o.xe&&o.xe.giaoAt&&now-o.xe.giaoAt>24*3600e3);
+  const lau=L.filter(o=>!tre.includes(o)&&(o.status==='duyet'?now-vaoBuoc(o)>4*3600e3:DANG_LAM.includes(o.status)&&now-vaoBuoc(o)>24*3600e3));
+  const gio=t=>{const h=Math.floor((now-t)/3600e3);return h>=24?Math.floor(h/24)+' ngày':h+' giờ'};
+  const dong=(o,ghi)=>`<li><a data-bg-don="${esc(o.id)}">${esc(o.id)}</a> · ${esc(o.kh||'')} · ${esc(TEN_BUOC[o.status]||o.status)}${ghi?' · '+esc(ghi):''}</li>`;
+  const nhom=[];
+  if(tre.length)nhom.push(`<b>⏰ ${tre.length} đơn trễ hạn giao</b><ul>${tre.map(o=>dong(o,'hạn '+o.duyet.han.split('-').reverse().join('/'))).join('')}</ul>`);
+  if(thuLau.length)nhom.push(`<b>💰 ${thuLau.length} đơn chờ thu tiền quá 1 ngày</b><ul>${thuLau.map(o=>dong(o,'giao '+gio(o.xe.giaoAt)+' trước')).join('')}</ul>`);
+  if(lau.length)nhom.push(`<b>🐢 ${lau.length} đơn nằm lâu ở 1 bước</b><ul>${lau.map(o=>dong(o,'đã '+gio(vaoBuoc(o)))).join('')}</ul>`);
+  const tom=[tre.length&&tre.length+' trễ hạn',thuLau.length&&thuLau.length+' chờ thu quá 1 ngày',lau.length&&lau.length+' nằm lâu'].filter(Boolean).join(' · ');
+  const canh=nhom.length?`<details class="bg-canh"><summary>⚠️ ${tom} <span style="font-weight:400">(bấm xem)</span></summary><div style="padding:0 12px 4px">${nhom.join('')}</div></details>`:'';
+  // Ô số
+  const o_=(nhan,n,v,cls)=>`<button type="button" class="${n?(cls||'co'):''}" data-bg-v="${v}"><b>${n}</b>${nhan}</button>`;
+  let o='';
+  if(q==='kho')o=o_('Cần soạn',dem(x=>x.status==='soan'&&!xongDiem(x,'kho')),'soan-hang')+o_('Cần xuất',dem(st(XUAT)),'xuat-hang')+o_('Hạn soạn hôm nay',dem(x=>x.status==='soan'&&x.duyet&&x.duyet.ngay&&x.duyet.ngay.kho===hn),'soan-hang','do');
+  else if(q==='sale')o=o_('Chờ gửi duyệt',dem(st(NHAP)),'cho-gui')+o_('Chờ duyệt',dem(st('duyet')),'cua-toi')+o_('Đang soạn / xe',dem(x=>['soan','xe',XUAT].includes(x.status)),'cua-toi')+o_('Đang giao',dem(st(GIAO)),'dang-giao')+o_('Chờ thu tiền',dem(st(THU)),'thu-tien')+o_('Giao hôm nay',giaoHN.length,'cua-toi','do');
+  else o=o_('Chờ duyệt',dem(st('duyet')),'duyet')+o_('Soạn hàng',dem(st('soan')),'soan-hang')+o_('Điều xe',dem(st('xe')),'dieu-xe')+o_('Xuất hàng',dem(st(XUAT)),'xuat-hang')+o_('Đang giao',dem(st(GIAO)),'dang-giao')+o_('Thu tiền',dem(st(THU)),'thu-tien')+o_('Giao hôm nay',giaoHN.length,'bg-hn','do');
+  const hnDs=giaoHN.length&&q!=='kho'?`<details class="bg-canh" id="bgHn" style="margin-top:8px;background:#fff;color:#1d2b24"><summary>📅 ${giaoHN.length} đơn giao hôm nay (bấm xem)</summary><ul>${giaoHN.map(x=>dong(x,'')).join('')}</ul></details>`:'';
+  // Tổng tháng
+  let tt='';
+  if(q!=='kho'){const T=L.filter(x=>x.status!==NHAP||q==='sale'),xong=T.filter(st('xong')).length,huy=T.filter(st(HUY)).length;
+    tt=`<div class="bg-tt">${q==='sale'?'Đơn của bạn tháng này':'Tháng này'}: <b>${T.length-huy}</b> đơn · <b>${xong}</b> hoàn tất${huy?` · ${huy} huỷ`:''}`;
+    if(thayTien){const C=T.filter(x=>x.status!==HUY&&coTT(x)),b=C.reduce((a,x)=>a+(+x.cuoc||0),0),t=C.reduce((a,x)=>a+(+x.xe.cuocTT||0),0),d=b-t;
+      if(C.length)tt+=`<br>Cước ${C.length} đơn đã có xe: sale báo <b>${esc(money(b))}</b> · thực tế <b>${esc(money(t))}</b> · chênh <b>${d>0?'+':d<0?'−':''}${esc(money(Math.abs(d))||'0 đ')}</b>`}
+    tt+='</div>'}
+  el.innerHTML=canh+`<div class="bg-o">${o}</div>`+hnDs+tt}
+$('#bang').addEventListener('click',e=>{const a=e.target.closest('[data-bg-don]'),b=e.target.closest('[data-bg-v]');
+  if(a){const o=find(a.dataset.bgDon);if(!o)return;const v=Object.keys(VIEWS).find(k=>VIEWS[k].st===o.status&&k!=='tao-don');go(v&&duocXem(v)?v:'cua-toi');$('#q').value=o.id;renderListForce();$('#v-list').scrollIntoView({behavior:'smooth'});return}
+  if(b){const v=b.dataset.bgV;if(v==='bg-hn'){const d=$('#bgHn');if(d){d.open=true;d.scrollIntoView({behavior:'smooth',block:'nearest'})}return}
+    $('#q').value='';go(duocXem(v)?v:'cua-toi');$('#v-list').scrollIntoView({behavior:'smooth'})}});
 function counts(){
+  try{veBang()}catch(e){}
   const c={duyet:0,soan:0,xe:0,xong:0,[GIAO]:0,[XUAT]:0,[NHAP]:0,[THU]:0,[HUY]:0};orders.forEach(o=>c[o.status]!=null&&thayDon(o)&&c[o.status]++);
   $('#c-thu-tien').textContent=c[THU];$('#c-da-huy').textContent=c[HUY];
   $('#c-cho-gui').textContent=c[NHAP];
@@ -949,7 +1013,7 @@ try{const c=JSON.parse(localStorage.getItem('tk-cache')||'null');if(c){orders=c;
 (function(){let m='';try{m=localStorage.getItem('tk-ma')||''}catch(e){}if(!m||!dangNhap(m,false)){$('#login').hidden=false;setTimeout(()=>$('#ma').focus(),100)}})();
 load();setInterval(()=>{if(!document.hidden)load()},30000);
 /* ---------- Tự cập nhật bản web mới: điện thoại hay giữ bản cũ trong bộ nhớ ---------- */
-const BAN='2026-12-23a';
+const BAN='2026-12-23b';
 try{const e=document.getElementById('tgst');if(e)e.title='Bản web '+BAN;const v=document.createElement('div');v.style.cssText='font-size:11px;opacity:.7;color:#fff;margin-top:2px';v.textContent='Bản web: '+BAN;e&&e.parentNode&&e.parentNode.insertBefore(v,e.nextSibling)}catch(e){}
 function kiemBan(){if(/^file:/.test(location.protocol))return;
   fetch('trien-khai-ver.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===BAN||!/^[\w.-]{4,30}$/.test(v))return;
