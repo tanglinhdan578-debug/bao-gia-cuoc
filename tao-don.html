@@ -252,7 +252,7 @@ details[open] summary{margin-bottom:12px}
       <div class="card">
         <details>
           <summary>Điều khoản in trên đơn (ít khi sửa)</summary>
-          <p style="font-size:14px;color:var(--mute);margin:0 0 10px">Điều khoản lưu riêng cho từng hộ. Chỗ ghi {VC} in chữ ĐÃ hoặc CHƯA theo ô phí vận chuyển, chỗ ghi {HA} theo ô phí hạ hàng<span class="notp"> (màu đỏ)</span>.</p>
+          <p style="font-size:14px;color:var(--mute);margin:0 0 10px">Sửa ở đây chỉ áp dụng cho đơn đang làm, bấm Đơn mới là về lại mặc định. Chỗ ghi {VC} in chữ ĐÃ hoặc CHƯA theo ô phí vận chuyển, chỗ ghi {HA} theo ô phí hạ hàng<span class="notp"> (màu đỏ)</span>.</p>
           <div class="f"><label for="g1">Ghi chú giá</label><textarea id="g1"></textarea></div>
           <div class="f notp"><label for="gd">Ghi chú sau địa điểm giao</label><input id="gd"></div>
           <div class="f"><label for="g2">Kiểm hàng</label><input id="g2"></div>
@@ -370,10 +370,10 @@ const TK = ['g1', 'gd', 'g2', 'g3', 'g4', 'g5'];
 let pct = 0; // mốc tạm ứng đang chọn (20/30/40/50), 0 = gõ tay
 let ho = localStorage.getItem('don_ho') === 'mk' ? 'mk' : 'ts';
 let mau = 'ho'; // 'ho' = mẫu của hộ, 'tp' = mẫu công ty Thạch Phát
-const key = () => mau === 'tp' ? 'tp' : ho; // khóa lưu điều khoản và số đơn
+const key = () => mau === 'tp' ? 'tp' : ho; // khóa điều khoản và số đơn
 const CT = k => k === 'tp' ? TP : HO[k];
 const C = () => CT(key());
-const lsTerms = h => 'don_terms_' + h;
+let suaDK = {}; // điều khoản đã sửa của đơn đang làm, theo từng mẫu; không lưu vào máy, đơn mới là về mặc định
 // Điều khoản cũ (trước khi có ô phí vận chuyển) chưa có {VC}: tự chèn vào dòng đầu
 function fixG1(s, h) {
   if (s == null || s.includes('{VC}')) return s;
@@ -381,7 +381,7 @@ function fixG1(s, h) {
   if (s.trim() === 'Giá trên chưa bao gồm thuế VAT') return CT(h).terms.g1;
   return s.trim() ? s.trim() + ', {VC} bao gồm phí vận chuyển' : CT(h).terms.g1;
 }
-const savedTerms = h => { let t; try { t = { ...CT(h).terms, ...JSON.parse(localStorage.getItem(lsTerms(h)) || '{}') }; } catch (_) { t = { ...CT(h).terms }; } t.g1 = fixG1(t.g1, h); return t; };
+const termsOf = h => ({ ...CT(h).terms, ...suaDK[h] });
 let sale = '';
 const SALE_PHONE = { 'Thảo': '0944.617.618', 'Tú': '0974.721.731', 'Hương': '0984.420.520', 'Maika': '0948.245.246', 'Phúc': '0985.241.251' };
 const hotlineOf = (o, h) => { const p = SALE_PHONE[o.sale]; if (!p) return HO[h].hotline; return h === 'mk' ? `Call/zalo: ${p} (${o.sale === 'Maika' ? 'Ms Mai Ka' : esc(o.sale)})` : p; };
@@ -734,7 +734,7 @@ $('tamung').addEventListener('focusout', e => { if (e.target.value) e.target.val
 $('cuoc').addEventListener('focusout', e => { if (e.target.value) e.target.value = vnd(num(e.target.value)) || ''; });
 $('frm').addEventListener('input', e => { if (!e.target.dataset.k) renderSheet(); });
 $('frm').addEventListener('change', e => {
-  if (TK.includes(e.target.id)) { const t = {}; for (const k of TK) t[k] = $(k).value; localStorage.setItem(lsTerms(key()), JSON.stringify(t)); }
+  if (TK.includes(e.target.id)) ghiDK();
   if (e.target.name === 'ha' || e.target.name === 'vc') renderSheet();
   if (e.target.name === 'sale') { sale = e.target.value; localStorage.setItem('don_sale_' + ho, sale); renderSheet(); }
   if (e.target.name === 'loai') renderSheet();
@@ -742,7 +742,8 @@ $('frm').addEventListener('change', e => {
   if (e.target.name === 'mau') { mau = e.target.value; switchHo(); }
   if (e.target.name === 'ho') { ho = e.target.value; localStorage.setItem('don_ho', ho); switchHo(); }
 });
-$('resetTerms').onclick = () => { for (const k of TK) $(k).value = C().terms[k]; localStorage.removeItem(lsTerms(key())); renderSheet(); };
+function ghiDK() { suaDK[key()] = Object.fromEntries(TK.map(k => [k, $(k).value])); }
+$('resetTerms').onclick = () => { delete suaDK[key()]; for (const k of TK) $(k).value = C().terms[k]; renderSheet(); };
 function hoUI() {
   document.querySelector(`[name=ho][value=${ho}]`).checked = true;
   document.querySelector(`[name=mau][value=${mau}]`).checked = true;
@@ -754,7 +755,7 @@ function hoUI() {
   renderSales();
 }
 function switchHo() { // giữ khách và hàng, đổi mẫu, điều khoản và số đơn theo hộ
-  const t = savedTerms(key());
+  const t = termsOf(key());
   for (const k of TK) $(k).value = t[k];
   hoUI(); setPct(pct); renderHist();
 }
@@ -923,9 +924,11 @@ function load(o) {
   document.querySelector(`[name=dau][value="${(mau === 'tp' && o.dau != null ? o.dau : localStorage.getItem('don_dau_chon') === '1') ? 1 : 0}"]`).checked = true;
   document.querySelector(`[name=loai][value=${mau === 'tp' && o.loai !== 'dh' ? 'bg' : 'dh'}]`).checked = true;
   sale = o.sale || saleOf(ho);
-  const dt = savedTerms(key());
+  suaDK = {};
+  const dt = termsOf(key());
   for (const k of TK) $(k).value = o.terms?.[k] ?? dt[k];
   $('g1').value = fixG1($('g1').value, key());
+  if (o.terms) ghiDK(); // mở đơn đã lưu: đổi mẫu qua lại vẫn giữ điều khoản của đơn đó
   document.querySelector(`[name=vc][value="${o.vc === false ? 0 : 1}"]`).checked = true;
   document.querySelector(`[name=ha][value="${o.ha ? 1 : 0}"]`).checked = true;
   hoUI();
@@ -935,8 +938,7 @@ function load(o) {
 }
 function newOrder() {
   mau = 'ho'; // đơn mới luôn về mẫu của hộ, tránh gửi nhầm mẫu công ty
-  const saved = savedTerms(ho);
-  load({ ngay: today(), ma: '', items: [blankItem()], tamung: 0, terms: saved });
+  load({ ngay: today(), ma: '', items: [blankItem()], tamung: 0 });
 }
 $('moi').onclick = newOrder;
 
