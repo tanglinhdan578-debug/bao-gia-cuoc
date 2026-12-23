@@ -354,6 +354,7 @@ const TP = {
   ten: 'CÔNG TY TNHH HPS THẠCH PHÁT',
   diachi: 'ĐỊA CHỈ: SỐ 34, ĐƯỜNG SỐ 5 - ẤP BÀU HÀM - XÃ BÀU HÀM - THÀNH PHỐ ĐỒNG NAI',
   mst: '3604094327',
+  hotline: '0946 252 253 (Call/Zalo)', // số giám đốc: đơn công ty không in số và tên sale
   nguoiKy: 'VÒNG VẢY MẰN',
   stk: 'STK: 611 93 96 - NH ACB - Chủ Tài Khoản: Công Ty TNHH HPS Thạch Phát',
   noiKy: 'TP Đồng Nai', file: 'ThachPhat',
@@ -384,9 +385,6 @@ const savedTerms = h => { let t; try { t = { ...CT(h).terms, ...JSON.parse(local
 let sale = '';
 const SALE_PHONE = { 'Thảo': '0944.617.618', 'Tú': '0974.721.731', 'Hương': '0984.420.520', 'Maika': '0948.245.246', 'Phúc': '0985.241.251' };
 const hotlineOf = (o, h) => { const p = SALE_PHONE[o.sale]; if (!p) return HO[h].hotline; return h === 'mk' ? `Call/zalo: ${p} (${o.sale === 'Maika' ? 'Ms Mai Ka' : esc(o.sale)})` : p; };
-// Mẫu Thạch Phát: hotline của sale đang chọn, chưa chọn sale thì để trống
-const XUNG = { 'Tú': 'Mr Tú', 'Maika': 'Ms Mai Ka' };
-const hotlineTP = n => SALE_PHONE[n] ? `${SALE_PHONE[n].replace(/\./g, ' ')} ${XUNG[n] || esc(n)} (Call/Zalo)` : '';
 const saleOf = h => { const v = localStorage.getItem('don_sale_' + h); return HO[h].sales.includes(v) ? v : ''; };
 function renderSales() {
   $('sales').innerHTML = HO[ho].sales.map(n => `<label><input type="radio" name="sale" value="${n}"${n === sale ? ' checked' : ''}> ${n}</label>`).join('');
@@ -577,8 +575,8 @@ function renderThachPhat(o, c, A, H, rows, tong, con, d, m, y) {
   $('sheet').innerHTML = `
     <div class="thd"><img src="${A.logo}" alt="">
       <div class="co"><div class="n">${c.ten}</div><div>${c.diachi}</div><div><b><i>MST: ${c.mst}</i></b></div></div></div>
-    <div class="meta"><div>Số: ${soIn(o.so, m, y)}</div><div class="hot">HOTLINE: ${hotlineTP(o.sale)}</div>
-      <div style="white-space:nowrap">Mã ĐH: ${esc(o.ma)}<span style="margin-left:36px">Sale: <b>${esc(o.sale)}</b></span></div><div></div></div>
+    <div class="meta"><div>Số: ${soIn(o.so, m, y)}</div><div class="hot">HOTLINE: ${c.hotline}</div>
+      <div>Mã ĐH: ${esc(o.ma)}</div><div></div></div>
     <div class="ttl">${loaiCua(o).toUpperCase()}</div>
     <div class="kg">Kính gửi: KH ${esc(o.kh.toUpperCase())} ${esc(o.sdt)}</div>
     <p class="intro"><b>Công Ty TNHH HPS THẠCH PHÁT</b> kính gửi Quý khách hàng bảng báo giá như sau:</p>
