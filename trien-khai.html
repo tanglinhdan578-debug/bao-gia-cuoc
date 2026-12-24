@@ -95,6 +95,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .dlg{border-radius:14px;padding:22px;max-width:420px;width:100%;background:var(--card);color:var(--ink)}
 .xg td{background:#fff1e0}.xg td:first-child{border-left:4px solid #f57c00;font-weight:700}.xgt{display:inline-block;background:#f57c00;color:#fff;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:700;margin-left:4px;white-space:nowrap}
 .pick.xg{background:#fff1e0;border-color:#f57c00}
+.kg td{background:#e6f0ff}.kg td:first-child{border-left:4px solid #1565c0;font-weight:700}.kgt{display:inline-block;background:#1565c0;color:#fff;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:700;margin-left:4px;white-space:nowrap}
 nav a[hidden]{display:none!important}
 #bang{margin:4px 0 14px}
 .bg-canh{background:#fff3e0;color:#8a3b00;border-radius:10px;margin:0 0 10px;font-size:14px}
@@ -588,7 +589,7 @@ function tuHan(f){const h=f.han;if(h.dataset.tay)return;const ds=[].map.call(f.q
 function needs(o){const ns=(o.items||[]).map(it=>itNoi(o,it));return{kho:ns.includes('kho'),xuong:ns.includes('xuong')}}
 function itemsTable(o){
   const sh=!!o.duyet&&o.status!=='duyet';
-  const rows=(o.items||[]).map(it=>`<tr${itNoi(o,it)==='xuong'?' class="xg"':''}><td>${esc(it.ten)}${itNoi(o,it)==='xuong'?' <span class="xgt">🏭 XƯỞNG</span>':''}</td><td>${esc(it.qc)}</td>${laM2(it)?`<td class="n">${fmt(it.m2)}</td><td class="n">${fmt(it.vien,0)}</td>`:`<td class="n" colspan="2">${esc(slTxt(it))}</td>`}${sh?`<td>${esc(noiItem(o,it))}</td>`:''}</tr>`).join('');
+  const rows=(o.items||[]).map(it=>{const xg=itNoi(o,it)==='xuong',kg=sh&&!xg;return `<tr${xg?' class="xg"':kg?' class="kg"':''}><td>${esc(it.ten)}${xg?' <span class="xgt">🏭 XƯỞNG</span>':kg?' <span class="kgt">🏬 KHO</span>':''}</td><td>${esc(it.qc)}</td>${laM2(it)?`<td class="n">${fmt(it.m2)}</td><td class="n">${fmt(it.vien,0)}</td>`:`<td class="n" colspan="2">${esc(slTxt(it))}</td>`}${sh?`<td>${esc(noiItem(o,it))}</td>`:''}</tr>`}).join('');
   const tm2=(o.items||[]).reduce((s,it)=>s+(laM2(it)?+it.m2||0:0),0),tv=(o.items||[]).reduce((s,it)=>s+(laM2(it)?+it.vien||0:0),0);
   return `<div class="scroll"><table><thead><tr><th>Sản phẩm</th><th>Quy cách</th><th class="n">${(o.items||[]).every(laM2)?'m²':'m² / SL'}</th><th class="n">Viên</th>${sh?'<th>Bốc ở</th>':''}</tr></thead><tbody>${rows}${(o.items||[]).filter(laM2).length>1?`<tr><th colspan="2">Tổng${(o.items||[]).every(laM2)?'':' (đá)'}</th><th class="n">${fmt(tm2)}</th><th class="n">${fmt(tv,0)}</th>${sh?'<th></th>':''}</tr>`:''}</tbody></table></div>`;
 }
@@ -1031,7 +1032,7 @@ try{const c=JSON.parse(localStorage.getItem('tk-cache')||'null');if(c){orders=c;
 (function(){let m='';try{m=localStorage.getItem('tk-ma')||''}catch(e){}if(!m||!dangNhap(m,false)){$('#login').hidden=false;setTimeout(()=>$('#ma').focus(),100)}})();
 load();setInterval(()=>{if(!document.hidden)load()},30000);
 /* ---------- Tự cập nhật bản web mới: điện thoại hay giữ bản cũ trong bộ nhớ ---------- */
-const BAN='2026-12-24c';
+const BAN='2026-12-24d';
 try{const e=document.getElementById('tgst');if(e)e.title='Bản web '+BAN;const v=document.createElement('div');v.style.cssText='font-size:11px;opacity:.7;color:#fff;margin-top:2px';v.textContent='Bản web: '+BAN;e&&e.parentNode&&e.parentNode.insertBefore(v,e.nextSibling)}catch(e){}
 function kiemBan(){if(/^file:/.test(location.protocol))return;
   fetch('trien-khai-ver.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===BAN||!/^[\w.-]{4,30}$/.test(v))return;
