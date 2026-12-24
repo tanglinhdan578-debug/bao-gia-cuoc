@@ -786,7 +786,7 @@ function veBang(){const el=$('#bang');if(!el||!USER)return;
   const hnDs=giaoHN.length&&q!=='kho'?`<details class="bg-canh" id="bgHn" style="margin-top:8px;background:#fff;color:#1d2b24"><summary>📅 ${giaoHN.length} đơn giao hôm nay (bấm xem)</summary><ul>${giaoHN.map(x=>dong(x,'')).join('')}</ul></details>`:'';
   // Tổng tháng
   let tt='';
-  if(q!=='kho'){const T=L.filter(x=>x.status!==NHAP||q==='sale'),xong=T.filter(st('xong')).length,huy=T.filter(st(HUY)).length;
+  if(q!=='kho'){const ym=maThang(),T=L.filter(x=>(x.status!==NHAP||q==='sale')&&String(x.id).slice(2,6)===ym),xong=T.filter(st('xong')).length,huy=T.filter(st(HUY)).length;
     tt=`<div class="bg-tt">${q==='sale'?'Đơn của bạn tháng này':'Tháng này'}: <b>${T.length-huy}</b> đơn · <b>${xong}</b> hoàn tất${huy?` · ${huy} huỷ`:''}`;
     if(thayTien){const C=T.filter(x=>x.status!==HUY&&coTT(x)),b=C.reduce((a,x)=>a+(+x.cuoc||0),0),t=C.reduce((a,x)=>a+(+x.xe.cuocTT||0),0),d=b-t;
       if(C.length)tt+=`<br>Cước ${C.length} đơn đã có xe: sale báo <b>${esc(money(b))}</b> · thực tế <b>${esc(money(t))}</b> · chênh <b>${d>0?'+':d<0?'−':''}${esc(money(Math.abs(d))||'0 đ')}</b>`}
@@ -1020,7 +1020,7 @@ try{const c=JSON.parse(localStorage.getItem('tk-cache')||'null');if(c){orders=c;
 (function(){let m='';try{m=localStorage.getItem('tk-ma')||''}catch(e){}if(!m||!dangNhap(m,false)){$('#login').hidden=false;setTimeout(()=>$('#ma').focus(),100)}})();
 load();setInterval(()=>{if(!document.hidden)load()},30000);
 /* ---------- Tự cập nhật bản web mới: điện thoại hay giữ bản cũ trong bộ nhớ ---------- */
-const BAN='2026-12-24a';
+const BAN='2026-12-24b';
 try{const e=document.getElementById('tgst');if(e)e.title='Bản web '+BAN;const v=document.createElement('div');v.style.cssText='font-size:11px;opacity:.7;color:#fff;margin-top:2px';v.textContent='Bản web: '+BAN;e&&e.parentNode&&e.parentNode.insertBefore(v,e.nextSibling)}catch(e){}
 function kiemBan(){if(/^file:/.test(location.protocol))return;
   fetch('trien-khai-ver.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===BAN||!/^[\w.-]{4,30}$/.test(v))return;
