@@ -70,6 +70,11 @@ th{color:var(--mute);font-weight:500}
 td.n,th.n{text-align:right;white-space:nowrap}
 .log{font-size:13px;color:var(--mute);display:grid;gap:2px;border-top:1px dashed var(--line);padding-top:8px}
 .log span::before{content:"✓ ";color:var(--g)}
+.logBox{border-top:1px dashed var(--line);padding-top:8px;font-size:13px;color:var(--mute)}
+.logBox summary{cursor:pointer;list-style:none;padding:4px 0;color:var(--mute);font-weight:400;min-height:0;background:none;border:0}.logBox summary::-webkit-details-marker{display:none}
+.logBox summary::after{content:" ▾ bấm xem";color:var(--g);font-weight:600}.logBox[open] summary::after{content:" ▴ thu gọn"}
+.logBox .log{border-top:0;padding-top:4px}
+.code{word-break:break-word;font-size:18px;line-height:1.3}
 .act{padding:14px 16px;background:var(--mist);display:grid;gap:12px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .picks{display:grid;gap:8px}.pick{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px}.pn span{color:var(--mute);font-size:14px}.done{color:var(--gd);font-weight:600;align-self:center}
@@ -277,7 +282,13 @@ const ngay=s=>s?dLocal(s).toLocaleDateString('vi-VN'):'';
 function dongXe(o){const L=dsXe(o);if(L.length<2){const X=o.xe||{};return `Xe: ${h(X.bs)}${X.tx?' · '+h(X.tx):''}${X.sdt?' · '+h(X.sdt):''}`}
   return `Xe (${L.length} xe):\n`+L.map((x,i)=>`  ${i+1}. <b>${h(x.bs)}</b>${x.tx?' · '+h(x.tx):''}${x.sdt?' · '+h(x.sdt):''} – bốc ${h(x.diem.map(diemTen).join(' + '))}`).join('\n')}
 const soAnhXe=o=>(o.anhXe||[]).length+(nhieuXe(o)?o.xes.reduce((a,x,i)=>a+(o['anhXe'+i]||[]).length,0):0);
-function bao(loai,id){const o=find(id);if(!o)return;const ms=[],tg=(n,t)=>ms.push({n:n,t:t,at:Date.now()});const its=o.items||[],D=o.duyet||{},dau=`Mã: <b>${h(o.id)}</b>${o.goc?' (gốc '+h(o.goc)+')':''}\nSale: ${h(o.sale)} · Khách: ${h(o.kh)} ${h(o.sdt)}${String(o.gc||'').trim()?`\n📝 Ghi chú sale: <b>${h(String(o.gc).trim())}</b>`:''}`;
+const khoaKhach=o=>{const d=String(o.sdt||'').replace(/\D/g,'');return d.length>=8?d.slice(-9):String(o.kh||'').trim().toLowerCase()};
+const thangTao=o=>{const d=new Date(o.createdAt||0);return d.getFullYear()*100+d.getMonth()};
+function soDon(o){const k=khoaKhach(o),m=thangTao(o);if(!k)return 0;
+  const L=orders.filter(x=>khoaKhach(x)===k&&thangTao(x)===m).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)||String(a.id).localeCompare(String(b.id)));
+  return L.length>1?L.findIndex(x=>x.id===o.id)+1:0}
+function tenDon(o){const n=soDon(o);return [String(o.kh||'').trim()||'(chưa có tên khách)',String(o.sdt||'').trim(),n?'Đơn '+n:''].filter(Boolean).join(' · ')}
+function bao(loai,id){const o=find(id);if(!o)return;const ms=[],tg=(n,t)=>ms.push({n:n,t:t,at:Date.now()});const its=o.items||[],D=o.duyet||{},dau=`📦 <b>${h(tenDon(o))}</b>\nSale: ${h(o.sale)} · Mã: ${h(o.id)}${o.goc?' (gốc '+h(o.goc)+')':''}${String(o.gc||'').trim()?`\n📝 Ghi chú sale: <b>${h(String(o.gc).trim())}</b>`:''}`;
   const daTra=(o.su||[]).filter(x=>x.loai==='tra'&&x.den===NHAP),sua=loai==='moi'&&daTra.length?daTra[daTra.length-1]:null;let xoa=sua?{tatCa:1}:null;
   if(loai==='moi')tg('tp',`${sua?`✏️ <b>ĐƠN ĐÃ SỬA – CẦN DUYỆT LẠI</b>\nĐã sửa theo yêu cầu: ${h(sua.ly)}`:'🆕 <b>ĐƠN MỚI CẦN DUYỆT</b>'}\n${dau}\n${dongHang(o,its)}\nGiao: ${h(o.dc)}${dongDinhVi(o)}\nCước sale báo: ${h(cuocTxt(o))}`);
   if(loai==='duyet'){const k=its.filter(i=>itNoi(o,i)==='kho'),x=its.filter(i=>itNoi(o,i)==='xuong');
@@ -654,9 +665,9 @@ function card(o){const chiXem=view==='cua-toi'||chiXemQ();
   ].filter(Boolean).map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('');
   const cu=o.status===NHAP&&Date.now()-o.createdAt>2*3600e3;
   return `<article class="card" data-id="${esc(o.id)}">${o.status===NHAP&&o.id===vuaTao&&!chiXem?`<div class="status" style="margin:0;border-radius:0;background:var(--mist);color:var(--gd);font-weight:600">✅ Đã tạo đơn thành công. Kiểm tra lại nội dung bên dưới rồi bấm "Gửi Trưởng phòng duyệt".</div>`:''}
-    <div class="top"><div><div class="code">${esc(o.id)}</div><div class="when">${esc(dt(o.createdAt))}</div></div>
+    <div class="top"><div><div class="code">${esc(tenDon(o))}</div><div class="when">Mã ${esc(o.id)} · ${esc(dt(o.createdAt))}</div></div>
       ${o.status===NHAP&&traSale(o)?`<div class="status" style="margin:0;border-radius:0;font-weight:600">↩ ${esc(traSale(o).by||'')} trả về để sửa: ${esc(traSale(o).ly)}<br><span style="font-weight:400">Sửa xong bấm "Gửi Trưởng phòng duyệt" lại.</span></div>`:''}${o.status===HUY?`<div class="status" style="margin:0;border-radius:0;font-weight:600">✖ Đã huỷ${o.huy?' '+esc(dt(o.huy.at)+who(o.huy.by))+': '+esc(o.huy.ly):''}</div>`:''}${(o.su||[]).some(x=>x.loai==='doixe')&&[XUAT,GIAO].includes(o.status)?`<span class="tag">Đã đổi xe ${(o.su||[]).filter(x=>x.loai==='doixe').length} lần</span>`:''}${o.status===THU&&(o.thuMotPhan||[]).length?'<span class="tag">Đã thu 1 phần</span>':''}${o.status===THU&&ngayChoThu(o)>=1?`<span class="tag late">Chưa thu tiền ${ngayChoThu(o)} ngày</span>`:''}${cu?`<span class="tag late" style="background:#fff1e0;color:#f57c00">Chưa gửi duyệt ${Math.floor((Date.now()-o.createdAt)/3600e3)} giờ</span>`:''}${han?`<span class="tag${late?' late':''}">${late?'Trễ hạn':'Hạn'} ${esc(dLocal(han).toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit'}))}</span>`:''}</div>
-    <div class="body">${itemsTable(o)}<dl class="kv">${kv}</dl><div class="log">${log.map(l=>`<span>${esc(l)}</span>`).join('')}</div></div>
+    <div class="body">${itemsTable(o)}<dl class="kv">${kv}</dl>${log.length>1?`<details class="logBox"><summary>📋 Nhật ký ${log.length} bước · mới nhất: ${esc(log[log.length-1])}</summary><div class="log">${log.map(l=>`<span>${esc(l)}</span>`).join('')}</div></details>`:`<div class="log">${log.map(l=>`<span>${esc(l)}</span>`).join('')}</div>`}</div>
     ${chiXem?anhChiXem(o):actionBox(o)}</article>`;
 }
 function actionBox(o){
@@ -770,7 +781,7 @@ function veBang(){const el=$('#bang');if(!el||!USER)return;
   const thuLau=L.filter(o=>o.status===THU&&o.xe&&o.xe.giaoAt&&now-o.xe.giaoAt>24*3600e3);
   const lau=L.filter(o=>!tre.includes(o)&&(o.status==='duyet'?now-vaoBuoc(o)>4*3600e3:DANG_LAM.includes(o.status)&&now-vaoBuoc(o)>24*3600e3));
   const gio=t=>{const h=Math.floor((now-t)/3600e3);return h>=24?Math.floor(h/24)+' ngày':h+' giờ'};
-  const dong=(o,ghi)=>`<li><a data-bg-don="${esc(o.id)}">${esc(o.id)}</a> · ${esc(o.kh||'')} · ${esc(TEN_BUOC[o.status]||o.status)}${ghi?' · '+esc(ghi):''}</li>`;
+  const dong=(o,ghi)=>`<li><a data-bg-don="${esc(o.id)}">${esc(tenDon(o))}</a> · ${esc(TEN_BUOC[o.status]||o.status)}${ghi?' · '+esc(ghi):''}</li>`;
   const nhom=[];
   if(tre.length)nhom.push(`<b>⏰ ${tre.length} đơn trễ hạn giao</b><ul>${tre.map(o=>dong(o,'hạn '+o.duyet.han.split('-').reverse().join('/'))).join('')}</ul>`);
   if(thuLau.length)nhom.push(`<b>💰 ${thuLau.length} đơn chờ thu tiền quá 1 ngày</b><ul>${thuLau.map(o=>dong(o,'giao '+gio(o.xe.giaoAt)+' trước')).join('')}</ul>`);
@@ -836,7 +847,7 @@ function hienAnhTg(el){if(!TG.token&&!SV)return;[].forEach.call(el.querySelector
   fetch('https://api.telegram.org/bot'+TG.token+'/getFile',{method:'POST',body:new URLSearchParams({file_id:f})}).then(r=>r.json()).then(j=>{if(j.ok){tgFile[f]='https://api.telegram.org/file/bot'+TG.token+'/'+j.result.file_path;dat(tgFile[f])}}).catch(()=>{})})}
 function b64Blob(b){const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:'image/jpeg'})}
 const xeAnh=(o,tr)=>{const k=/^anhXe\d+$/.test(tr)?+tr.slice(5):-1;return k>=0&&nhieuXe(o)?o.xes[k]:(dsXe(o)[0]||{diem:diemDs(o)})};
-const capAnh=(o,tr,dem)=>{const x=xeAnh(o,tr);return `📷 ${/^anhXe/.test(tr)?'Ảnh hàng trên xe '+(x.bs||'')+' (bốc '+(x.diem||[]).map(diemTen).join(' + ')+')':'Ảnh hàng đã giao'} – ${o.id} – ${o.kh||''}${dem||''}${String(o.gc||'').trim()?'\n📝 Ghi chú sale: '+String(o.gc).trim().slice(0,300):''}`};
+const capAnh=(o,tr,dem)=>{const x=xeAnh(o,tr);return `📷 ${/^anhXe/.test(tr)?'Ảnh hàng trên xe '+(x.bs||'')+' (bốc '+(x.diem||[]).map(diemTen).join(' + ')+')':'Ảnh hàng đã giao'} – ${tenDon(o)}${dem||''} (${o.id})${String(o.gc||'').trim()?'\n📝 Ghi chú sale: '+String(o.gc).trim().slice(0,300):''}`};
 // Gửi nhiều ảnh thành 1 album (1 thông báo). Cầu nối cũ chưa có album thì trả null để gửi từng ảnh như trước
 async function guiAlbum(o,datas,tr){const x=xeAnh(o,tr),j=await cauNoi({a:'album',id:o.id,nhom:/^anhXe/.test(tr)?nhomXe(x):'sale',caption:capAnh(o,tr,` (${datas.length} ảnh)`),ds:datas.map((d,i)=>({data:d,mime:'image/jpeg',ten:`${o.id}-${Date.now()}-${i+1}.jpg`}))});
   return Array.isArray(j.anh)&&j.anh.length===datas.length?j.anh:null}
@@ -1020,7 +1031,7 @@ try{const c=JSON.parse(localStorage.getItem('tk-cache')||'null');if(c){orders=c;
 (function(){let m='';try{m=localStorage.getItem('tk-ma')||''}catch(e){}if(!m||!dangNhap(m,false)){$('#login').hidden=false;setTimeout(()=>$('#ma').focus(),100)}})();
 load();setInterval(()=>{if(!document.hidden)load()},30000);
 /* ---------- Tự cập nhật bản web mới: điện thoại hay giữ bản cũ trong bộ nhớ ---------- */
-const BAN='2026-12-24b';
+const BAN='2026-12-24c';
 try{const e=document.getElementById('tgst');if(e)e.title='Bản web '+BAN;const v=document.createElement('div');v.style.cssText='font-size:11px;opacity:.7;color:#fff;margin-top:2px';v.textContent='Bản web: '+BAN;e&&e.parentNode&&e.parentNode.insertBefore(v,e.nextSibling)}catch(e){}
 function kiemBan(){if(/^file:/.test(location.protocol))return;
   fetch('trien-khai-ver.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===BAN||!/^[\w.-]{4,30}$/.test(v))return;
