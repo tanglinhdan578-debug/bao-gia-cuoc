@@ -176,11 +176,14 @@ a{color:var(--gd)}
       <fieldset>
         <legend>Giao hàng</legend>
         <div class="grid">
-          <div style="grid-column:1/-1"><label for="dc">Địa chỉ nhận hàng *</label><input id="dc" required></div>
-          <div style="grid-column:1/-1"><label for="map">Link Google Map địa chỉ khách</label><input id="map" inputmode="url" placeholder="https://maps.app.goo.gl/…">
+          <div style="grid-column:1/-1"><label>Cách nhận hàng *</label>
+            <div class="seg" id="laySeg"><label><input type="radio" name="layKho" value="" checked><span>🚚 Giao tới khách</span></label><label><input type="radio" name="layKho" value="1"><span>🏬 Khách lấy tại kho</span></label></div>
+            <div class="hint" id="layHint" hidden>Khách tự đến kho lấy: không cần địa chỉ, định vị, cước. Bỏ qua bước Điều phối xe — soạn xong thì chờ khách đến, Kho xác nhận khách đã nhận hàng.</div></div>
+          <div style="grid-column:1/-1" class="chiGiao"><label for="dc">Địa chỉ nhận hàng *</label><input id="dc" required></div>
+          <div style="grid-column:1/-1" class="chiGiao"><label for="map">Link Google Map địa chỉ khách</label><input id="map" inputmode="url" placeholder="https://maps.app.goo.gl/…">
             <div class="hint">Chưa có link? <a id="mapq" href="https://www.google.com/maps" target="_blank" rel="noopener">Tìm địa chỉ trên Google Maps</a> rồi dán link vào đây.</div></div>
-          <div><label for="cuoc">Cước vận chuyển (đ) *</label><input id="cuoc" inputmode="numeric"></div>
-          <div style="grid-column:1/-1"><label>Cước đã gồm phí hạ hàng chưa? *</label>
+          <div class="chiGiao"><label for="cuoc">Cước vận chuyển (đ) *</label><input id="cuoc" inputmode="numeric"></div>
+          <div style="grid-column:1/-1" class="chiGiao"><label>Cước đã gồm phí hạ hàng chưa? *</label>
             <div class="seg" id="haSeg"><label><input type="radio" name="haHang" value="co" required><span>Đã gồm</span></label><label><input type="radio" name="haHang" value="chua"><span>Chưa gồm</span></label></div></div>
           <div><label for="tan">Số tấn của đơn *</label><input id="tan" inputmode="decimal">
             <div class="hint" id="tanhint" hidden></div></div>
@@ -289,7 +292,7 @@ function soDon(o){const k=khoaKhach(o),m=thangTao(o);if(!k)return 0;
   const L=orders.filter(x=>khoaKhach(x)===k&&thangTao(x)===m).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)||String(a.id).localeCompare(String(b.id)));
   return L.length>1?L.findIndex(x=>x.id===o.id)+1:0}
 function tenDon(o){const n=soDon(o);return [String(o.kh||'').trim()||'(chưa có tên khách)',String(o.sdt||'').trim(),n?'Đơn '+n:''].filter(Boolean).join(' · ')}
-function bao(loai,id){const o=find(id);if(!o)return;const ms=[],tg=(n,t)=>ms.push({n:n,t:t,at:Date.now()});const its=o.items||[],D=o.duyet||{},dau=`📦 <b>${h(tenDon(o))}</b>\nSale: ${h(o.sale)} · Mã: ${h(o.id)}${o.goc?' (gốc '+h(o.goc)+')':''}${String(o.gc||'').trim()?`\n📝 Ghi chú sale: <b>${h(String(o.gc).trim())}</b>`:''}`;
+function bao(loai,id){const o=find(id);if(!o)return;const ms=[],tg=(n,t)=>ms.push({n:n,t:t,at:Date.now()});const its=o.items||[],D=o.duyet||{},dau=`📦 <b>${h(tenDon(o))}</b>${layKho(o)?'\n🏬 <b>KHÁCH TỰ LẤY TẠI KHO</b>':''}\nSale: ${h(o.sale)} · Mã: ${h(o.id)}${o.goc?' (gốc '+h(o.goc)+')':''}${String(o.gc||'').trim()?`\n📝 Ghi chú sale: <b>${h(String(o.gc).trim())}</b>`:''}`;
   const daTra=(o.su||[]).filter(x=>x.loai==='tra'&&x.den===NHAP),sua=loai==='moi'&&daTra.length?daTra[daTra.length-1]:null;let xoa=sua?{tatCa:1}:null;
   if(loai==='moi')tg('tp',`${sua?`✏️ <b>ĐƠN ĐÃ SỬA – CẦN DUYỆT LẠI</b>\nĐã sửa theo yêu cầu: ${h(sua.ly)}`:'🆕 <b>ĐƠN MỚI CẦN DUYỆT</b>'}\n${dau}\n${dongHang(o,its)}\nGiao: ${h(o.dc)}${dongDinhVi(o)}\nCước sale báo: ${h(cuocTxt(o))}`);
   if(loai==='duyet'){const k=its.filter(i=>itNoi(o,i)==='kho'),x=its.filter(i=>itNoi(o,i)==='xuong');
@@ -299,10 +302,11 @@ function bao(loai,id){const o=find(id);if(!o)return;const ms=[],tg=(n,t)=>ms.pus
     const t=`📅 <b>${c.k==='han'?'ĐỔI HẠN GIAO KHÁCH':'ĐỔI NGÀY XONG – '+h(diemTen(c.k).toUpperCase())}</b>\n${dau}\n${c.tu?h(ngay(c.tu)):'—'} → <b>${h(ngay(c.den))}</b>${c.tu&&lech?` (${lech>0?'trễ '+lech:'sớm '+(-lech)} ngày)`:''}${c.ly?'\nLý do: '+h(c.ly):''}${c.k!=='han'?'\n'+diemDs(o).map(k=>`• ${h(diemTen(k))}: ${xongDiem(o,k)?'✓ đã xong':'dự kiến '+h(dm(ngayDiem(o,k)))}`).join('\n'):''}\nHạn giao khách: <b>${h(ngay(D.han))}</b>${tre?'\n⚠️ <b>TRỄ HẠN GIAO KHÁCH</b> – Sale báo khách, hoặc trưởng phòng đổi hạn giao':''}\nNgười đổi: ${h(c.by)}`;
     tg('sale',t);if(c.k==='kho')tg('kho',t)}}
   if(loai==='tach'){const t=(o.tach||[])[o.tach.length-1];if(t)tg('sale',`✂️ <b>ĐƠN TÁCH GIAO 2 ĐỢT</b>\n${dau}\nĐợt giao trước: <b>${h(t.id)}</b> – ${h(t.diem.map(diemTen).join(' + '))} · cước ${h(money(t.cuoc))} (đã chuyển điều xe)\nCòn lại: <b>${h(o.id)}</b> – ${h(diemDs(o).map(k=>diemTen(k)+' dự kiến '+dm(ngayDiem(o,k))).join(', '))} · cước ${h(money(o.cuoc))}`)}
+  if(loai==='layhang'){const t=`🏬 <b>ĐÃ SOẠN XONG – CHỜ KHÁCH ĐẾN KHO LẤY</b>\n${dau}\n${dongHang(o,its)}\nSố tấn: ${h(o.tan?fmt(o.tan)+' tấn':'—')}\n👉 Khách nhận xong: ${diemDs(o).includes('kho')?'Kho':'Trưởng phòng'} chụp ảnh hàng và bấm "Khách đã nhận hàng"`;tg(diemDs(o).includes('kho')?'kho':'tp',t);tg('sale',t)}
   if(loai==='xe')tg('xe',`🚚 <b>ĐƠN CẦN ĐIỀU XE</b>\n${dau}\nBốc ở: ${h(noiText(o))}\nGiao: ${h(o.dc)}${dongDinhVi(o)}\nSố tấn: ${h(o.tan?fmt(o.tan)+' tấn':'—')}\nCước sale báo: ${h(cuocTxt(o))}\nHạn: ${h(ngay(D.han))}`);
   if(loai==='xuat'){const L=dsXe(o);L.forEach((x,i)=>((n,t)=>{ms.push({n,t,x:L.length>1?i:null});if(n==='kho'&&x.diem.length>1)ms.push({n:'tp',t,x:L.length>1?i:null})})(nhomXe(x),`🚛 <b>${L.length>1?`XE ${i+1}/${L.length} `:'XE '}ĐÃ BOOK – ${coKho(x)?(x.diem.length>1?'KHO + XƯỞNG':'KHO'):'XƯỞNG'} CHUẨN BỊ XUẤT HÀNG</b>\n${dau}\nXe: <b>${h(x.bs)}</b>${x.tx?' · '+h(x.tx):''}${x.sdt?' · '+h(x.sdt):''}\nBốc ở: <b>${h(x.diem.map(diemTen).join(' + '))}</b>\n${dongHang(o,hangXe(o,x))}${L.length>1?`\n(Đơn này đi ${L.length} xe, giao chung 1 điểm: ${h(o.dc)})`:''}\n📷 Bốc xong: ${x.diem.length>1&&coKho(x)?'Kho xác nhận phần hàng kho, người điều xe xác nhận phần hàng xưởng':aiXuat(x)+' chụp ảnh hàng trên xe và bấm xác nhận xuất hàng'} trên web`))}
   if(loai==='giao'||loai==='xong'||loai==='cuoc'||loai==='thu'){const X=o.xe||{};
-    tg('sale',`${loai==='giao'?'🚛 <b>HÀNG ĐANG GIAO</b>'+(soAnhXe(o)?` (đã gửi ${soAnhXe(o)} ảnh hàng trên xe)`:''):loai==='xong'?'✅ <b>ĐÃ GIAO XONG TỚI KHÁCH – CHỜ THU TIỀN</b>'+((o.anh||[]).length?` (${o.anh.length} ảnh trong nhóm)`:''):loai==='thu'?'💰 <b>ĐÃ THU ĐỦ TIỀN – HOÀN TẤT ĐƠN</b>':'💰 <b>CẬP NHẬT CƯỚC THỰC TẾ</b>'}\n${dau}${loai==='giao'?`\nGiao: ${h(o.dc)}${dongDinhVi(o)}`:''}\n${dongXe(o)}\nCước sale báo: ${h(cuocTxt(o))}${coTT(o)?`\nCước thực tế: ${h(money(X.cuocTT))}${tongPP(o)?` (xe ${h(money(cuocXe(o)))} + phụ phí ${h(money(tongPP(o)))})`:''}\nChênh lệch (sale báo − thực tế): <b>${h((chenh(o)>0?'+':'')+chenh(o).toLocaleString('vi-VN'))} đ</b>`:''}${loai==='xong'?`\n👉 Sale ${h(o.sale||'')} thu đủ tiền thì vào web bấm "💰 Đã thu đủ tiền của khách"`:loai==='thu'?`\nNgười xác nhận: ${h((o.thu&&o.thu.by)||'')}`:''}`)}
+    tg('sale',`${loai==='giao'?'🚛 <b>HÀNG ĐANG GIAO</b>'+(soAnhXe(o)?` (đã gửi ${soAnhXe(o)} ảnh hàng trên xe)`:''):loai==='xong'?(layKho(o)?'✅ <b>KHÁCH ĐÃ NHẬN HÀNG TẠI KHO – CHỜ THU TIỀN</b>':'✅ <b>ĐÃ GIAO XONG TỚI KHÁCH – CHỜ THU TIỀN</b>')+((o.anh||[]).length?` (${o.anh.length} ảnh trong nhóm)`:''):loai==='thu'?'💰 <b>ĐÃ THU ĐỦ TIỀN – HOÀN TẤT ĐƠN</b>':'💰 <b>CẬP NHẬT CƯỚC THỰC TẾ</b>'}\n${dau}${loai==='giao'?`\nGiao: ${h(o.dc)}${dongDinhVi(o)}`:''}\n${dongXe(o)}\nCước sale báo: ${h(cuocTxt(o))}${coTT(o)?`\nCước thực tế: ${h(money(X.cuocTT))}${tongPP(o)?` (xe ${h(money(cuocXe(o)))} + phụ phí ${h(money(tongPP(o)))})`:''}\nChênh lệch (sale báo − thực tế): <b>${h((chenh(o)>0?'+':'')+chenh(o).toLocaleString('vi-VN'))} đ</b>`:''}${loai==='xong'?`\n👉 Sale ${h(o.sale||'')} thu đủ tiền thì vào web bấm "💰 Đã thu đủ tiền của khách"`:loai==='thu'?`\nNgười xác nhận: ${h((o.thu&&o.thu.by)||'')}`:''}`)}
   if(loai==='tra'){const x=(o.su||[])[o.su.length-1]||{},to=x.den,coK=diemDs(o).includes('kho'),ng=[];
     if(to===NHAP){ng.push('sale');if(x.tu!=='duyet')ng.push('tp');if(coK&&['soan','xe',XUAT,GIAO].includes(x.tu))ng.push('kho');if(['xe',XUAT,GIAO].includes(x.tu))ng.push('xe')}
     else if(to===GIAO||to===THU)ng.push('sale');else{if(to==='duyet'||to==='soan'&&diemDs(o).some(k=>k!=='kho')||to===XUAT&&!coK)ng.push('tp');if(coK&&(to==='soan'||to===XUAT))ng.push('kho');if(to==='xe')ng.push('xe');ng.push('sale')}
@@ -498,14 +502,19 @@ $('#saleSeg').addEventListener('change',()=>{try{localStorage.setItem('tk-sale',
 const FIELDS=['kh','sdt','dc','map','cuoc','tan','gc'];
 const haVal=()=>{const x=document.querySelector('input[name=haHang]:checked');return x?x.value:''};
 const setHa=v=>document.querySelectorAll('input[name=haHang]').forEach(x=>x.checked=x.value===v);
+const layVal=()=>{const x=document.querySelector('input[name=layKho]:checked');return !!(x&&x.value)};
+function setLay(v){document.querySelectorAll('input[name=layKho]').forEach(x=>x.checked=(x.value==='1')===!!v);veLay()}
+function veLay(){const l=layVal();document.querySelectorAll('#f .chiGiao').forEach(d=>d.hidden=l);$('#dc').required=!l;document.querySelectorAll('input[name=haHang]').forEach(x=>x.required=!l);$('#layHint').hidden=!l}
+const layKho=o=>!!(o&&o.layKho);
 const haTxt=o=>o.haHang==='co'?'đã gồm phí hạ hàng':o.haHang==='chua'?'CHƯA gồm phí hạ hàng':'';
 const cuocTxt=o=>money(o.cuoc)+(haTxt(o)?' ('+haTxt(o)+')':'');
-function saveDraft(){if(editing)return;try{const o={items,haHang:haVal()};FIELDS.forEach(f=>o[f]=$('#'+f).value);localStorage.setItem('tk-draft',JSON.stringify(o))}catch(e){}}
+function saveDraft(){if(editing)return;try{const o={items,haHang:haVal(),layKho:layVal()};FIELDS.forEach(f=>o[f]=$('#'+f).value);localStorage.setItem('tk-draft',JSON.stringify(o))}catch(e){}}
 $('#f').addEventListener('input',e=>{if(FIELDS.includes(e.target.id))saveDraft()});
 $('#haSeg').addEventListener('change',saveDraft);
+$('#laySeg').addEventListener('change',()=>{veLay();saveDraft()});
 function fillForm(o){
   let sv=o.sale;if(sv==null){try{sv=localStorage.getItem('tk-sale')||''}catch(e){sv=''}}setSale(sv);
-  FIELDS.forEach(f=>$('#'+f).value=o[f]==null?'':o[f]);setHa(o.haHang||'');delete $('#tan').dataset.tu;
+  FIELDS.forEach(f=>$('#'+f).value=o[f]==null?'':o[f]);setHa(o.haHang||'');setLay(o.layKho);delete $('#tan').dataset.tu;
   items=(o.items&&o.items.length?o.items:[blank()]).map(x=>({...blank(),...x,m2:laM2(x)?String(x.m2==null?'':x.m2):'',vien:laM2(x)?String(x.vien==null?'':x.vien):'',sl:String(x.sl==null?'':x.sl).replace('.',',')}));
   $('#dc').dispatchEvent(new Event('input'));renderItems();
 }
@@ -524,10 +533,12 @@ $('#f').addEventListener('submit',async e=>{
   if(its.some(it=>!it.ten))return toast('Mỗi dòng hàng cần có tên sản phẩm.');
   if(its.some(it=>!laM2(it)&&!it.sl))return toast('Nhập số lượng cho hàng tính theo tấn/kg/lít/bao.');
   if(!saleVal())return toast('Chọn sale phụ trách đơn.');
-  if(!haVal()){toast('Chọn cước đã gồm phí hạ hàng hay chưa.');$('#haSeg').scrollIntoView({block:'center'});return}
+  const lay=layVal();
+  if(!lay&&!haVal()){toast('Chọn cước đã gồm phí hạ hàng hay chưa.');$('#haSeg').scrollIntoView({block:'center'});return}
   const data={sale:saleVal(),kh:$('#kh').value.trim(),sdt:$('#sdt').value.trim(),items:its,dc:$('#dc').value.trim(),map:$('#map').value.trim(),
-    cuoc:Number($('#cuoc').value.replace(/\D/g,''))||0,tan:num($('#tan').value),gc:$('#gc').value.trim(),haHang:haVal()};
-  if(!(data.cuoc>0)){toast('Nhập cước vận chuyển (không được để trống).');$('#cuoc').scrollIntoView({block:'center'});$('#cuoc').focus();return}
+    cuoc:Number($('#cuoc').value.replace(/\D/g,''))||0,tan:num($('#tan').value),gc:$('#gc').value.trim(),haHang:haVal(),layKho:lay};
+  if(lay)Object.assign(data,{dc:'Khách tự lấy tại kho',map:'',cuoc:0,haHang:''});
+  if(!lay&&!(data.cuoc>0)){toast('Nhập cước vận chuyển (không được để trống).');$('#cuoc').scrollIntoView({block:'center'});$('#cuoc').focus();return}
   if(!(data.tan>0)){toast('Nhập số tấn của đơn (không được để trống).');$('#tan').scrollIntoView({block:'center'});$('#tan').focus();return}
   if(data.tan>40&&!await ask(`Số tấn đang là ${fmt(data.tan)} TẤN – lớn bất thường. Ô này tính bằng TẤN (120 kg = 0,12 tấn). Vẫn lưu đúng ${fmt(data.tan)} tấn?`)){$('#tan').focus();return}
   $('#sub').disabled=true;
@@ -654,8 +665,8 @@ function card(o){const chiXem=view==='cua-toi'||chiXemQ();
     (o.tach||[]).length?['Đợt giao','<b>Phần còn lại</b> – đã giao trước: '+o.tach.map(t=>esc(t.id)).join(', ')]:null,
     o.sale?['Sale',esc(o.sale)]:null,
     ['Khách',`${esc(o.kh)} · ${esc(o.sdt)}`],
-    ['Địa chỉ',esc(o.dc)+(map?` · <a href="${esc(map)}" target="_blank" rel="noopener">Mở Google Map</a>`:'')],
-    [coTT(o)?'Cước sale báo':'Cước',esc(money(o.cuoc))+(o.haHang==='co'?' <span style="color:#5d6d64">· đã gồm phí hạ hàng</span>':o.haHang==='chua'?' <b style="color:#c62828">· chưa gồm phí hạ hàng</b>':'')],
+    layKho(o)?['Nhận hàng','<b style="color:#1565c0">🏬 Khách tự lấy tại kho</b>']:['Địa chỉ',esc(o.dc)+(map?` · <a href="${esc(map)}" target="_blank" rel="noopener">Mở Google Map</a>`:'')],
+    layKho(o)?null:[coTT(o)?'Cước sale báo':'Cước',esc(money(o.cuoc))+(o.haHang==='co'?' <span style="color:#5d6d64">· đã gồm phí hạ hàng</span>':o.haHang==='chua'?' <b style="color:#c62828">· chưa gồm phí hạ hàng</b>':'')],
     coTT(o)?['Cước thực tế',esc(money(o.xe.cuocTT))+(tongPP(o)?` <span style="color:#5d6d64">(xe ${esc(money(cuocXe(o)))} + phụ phí ${esc(money(tongPP(o)))})</span>`:'')+(nhieuXe(o)?` <span style="color:#5d6d64">(tổng ${o.xes.length} xe)</span>`:'')]:null,
     (o.phuPhi||[]).length?['Phụ phí',o.phuPhi.map(x=>`${esc(x.ly)}: <b>${esc(money(x.tien))}</b>`).join('<br>')]:null,
     coTT(o)?['Chênh lệch',chenhHtml(chenh(o))]:null,
@@ -713,7 +724,7 @@ function actionBox(o){
   if(o.status===XUAT){
     if(!nhieuXe(o)){const x=dsXe(o)[0]||{diem:diemDs(o)};
       return `<div class="act">${duocXuat(x)?khoiAnh(o,'anhXe','Ảnh hàng hoá trên xe','📷 Chụp ảnh hàng trên xe'):khoiAnh(o,'anhXe','Ảnh hàng hoá trên xe','')}
-      ${doiXeBox(o,0,x)}${(x.diem||[]).length>1?xuatDiemHtml(o,0,x):''}<div class="actions">${(x.diem||[]).length>1?'':duocXuat(x)?`<button type="button" class="pri" data-xuat>✅ ${aiXuat(x)} xác nhận đã xuất hàng → Đang giao</button>`:`<span class="cho">⏳ Chờ ${aiXuat(x)} xác nhận xuất hàng</span>`}${back}</div></div>`}
+      ${layKho(o)?'<div class="hint" style="margin:0;color:#1565c0;font-weight:600">🏬 Khách tự đến kho lấy hàng – không cần xe. Khách nhận xong thì bấm xác nhận.</div>':doiXeBox(o,0,x)}${(x.diem||[]).length>1?xuatDiemHtml(o,0,x):''}<div class="actions">${(x.diem||[]).length>1?'':duocXuat(x)?`<button type="button" class="pri" data-xuat>✅ ${layKho(o)?'Khách đã nhận hàng → Thu tiền':aiXuat(x)+' xác nhận đã xuất hàng → Đang giao'}</button>`:`<span class="cho">⏳ Chờ ${aiXuat(x)} xác nhận xuất hàng</span>`}${back}</div></div>`}
     return `<div class="act"><div class="xeList">${o.xes.map((x,i)=>`<div class="xeBox${x.xuat?' ok':''}"><div class="xeHd"><span>Xe ${i+1}/${o.xes.length}: ${esc(x.bs)}</span><span style="font-weight:400">bốc ${esc(x.diem.map(diemTen).join(' + '))}</span></div>
         <div class="hint" style="margin:0">${esc(hangXe(o,x).map(it=>it.ten+' '+slTxt(it)).join(' · '))}</div>
         ${khoiAnh(o,'anhXe'+i,'Ảnh hàng trên xe '+x.bs,duocXuat(x)?'📷 Chụp ảnh hàng trên xe này':'')}
@@ -933,7 +944,8 @@ $('#list').addEventListener('click',async e=>{
     if(b.dataset.soan){if(xongDiem(o,b.dataset.soan))return toast(diemTen(b.dataset.soan)+' đã được xác nhận rồi.');b.disabled=true;const k=b.dataset.soan,S=Object.assign({},o.soan||{}),now=Date.now();S[k]={by:myName(),at:now};
       const L=diemDs(o),xong=L.every(x=>xongDiem({soan:S},x));
       if(xong){S.at=now;S.by=L.map(x=>xongDiem({soan:S},x).by).filter((v,i,a)=>v&&a.indexOf(v)===i).join(', ');S.role=[L.includes('kho')&&'Kho',L.some(x=>x!=='kho')&&'Trưởng phòng'].filter(Boolean).join(' + ')}
-      await api('patch',id,{status:xong?'xe':'soan',soan:S});if(xong)bao('xe',id);
+      if(xong&&layKho(o)){await api('patch',id,{status:XUAT,soan:S,xes:null,xuatDiem:null,xe:{bs:'KHÁCH TỰ LẤY',tuLay:1,cuocTT:0,cuocXe:0,by:myName(),at:now}});bao('layhang',id)}
+      else{await api('patch',id,{status:xong?'xe':'soan',soan:S});if(xong)bao('xe',id);}
       toast(xong?`${id} đã soạn đủ → Điều phối xe`:`Đã ghi nhận ${diemTen(k)}. Còn chờ: ${L.filter(x=>!xongDiem({soan:S},x)).map(diemTen).join(', ')}`)}
     else if('thu' in b.dataset){if(await ask(`Xác nhận đã thu ĐỦ tiền của khách ${o.kh||''} cho đơn ${id}?`)){b.disabled=true;await api('patch',id,{status:'xong',thu:{by:myName(),at:Date.now()}});bao('thu',id);toast(`💰 Đơn ${id} đã thu đủ tiền → Hoàn tất`)}}
     else if('gui' in b.dataset){b.disabled=true;await api('patch',id,{status:'duyet',gui:{by:myName(),at:Date.now()}});bao('moi',id);if(vuaTao===id)vuaTao='';toast('🚀 Đã gửi đơn '+id+' cho Trưởng phòng duyệt')}
@@ -962,10 +974,10 @@ $('#list').addEventListener('click',async e=>{
       const tr=nx?'anhXe'+i:'anhXe';
       if(await ask(`${(o[tr]||[]).length?'':'Xe chưa có ảnh hàng. '}Xác nhận hàng ${diemTen(k)} (${hangXe(o,x).filter(it=>diemKey(o,it)===k).map(it=>it.ten+' '+slTxt(it)).join(', ')}) đã xuất lên xe ${x.bs}?`)){
         b.disabled=true;const now=Date.now(),me=myName(),d=Object.assign({},d0,{[k]:{by:me,at:now}}),xong=x.diem.every(z=>d[z]),con=x.diem.filter(z=>!d[z]).map(diemTen).join(', ');let p,het=false;
-        if(!nx){p=xong?{xuatDiem:d,status:GIAO,xuat:{by:me,at:now}}:{xuatDiem:d};het=xong}
+        if(!nx){p=xong?(layKho(o)?{xuatDiem:d,status:THU,xuat:{by:me,at:now},xe:Object.assign({},o.xe||{},{giaoAt:now,giaoBy:me})}:{xuatDiem:d,status:GIAO,xuat:{by:me,at:now}}):{xuatDiem:d};het=xong}
         else{const xes=o.xes.map((y,j)=>j===i?Object.assign({},y,{xuatDiem:d},xong?{xuat:{by:me,at:now}}:{}):y);het=xes.every(y=>y.xuat);p=het?{xes,status:GIAO,xuat:{by:me,at:now}}:{xes}}
-        await api('patch',id,p);if(het)bao('giao',id);
-        toast(het?`Đã xuất đủ hàng → Đang giao`:xong?`Xe ${x.bs} đã xuất đủ. Còn xe khác chưa xuất`:`Đã ghi nhận hàng ${diemTen(k)}. Còn chờ: ${con}`)}}
+        await api('patch',id,p);if(het)bao(!nx&&layKho(o)?'xong':'giao',id);
+        toast(het?(!nx&&layKho(o)?`Khách đã nhận đủ hàng → Thu tiền`:`Đã xuất đủ hàng → Đang giao`):xong?`Xe ${x.bs} đã xuất đủ. Còn xe khác chưa xuất`:`Đã ghi nhận hàng ${diemTen(k)}. Còn chờ: ${con}`)}}
     else if(b.dataset.xuatXe!=null){const i=+b.dataset.xuatXe,x=o.xes[i];
       if(await ask((o['anhXe'+i]||[]).length?`Xác nhận xe ${x.bs} đã xuất hàng (bốc ${x.diem.map(diemTen).join(' + ')})?`:`Xe ${x.bs} chưa có ảnh hàng trên xe. Vẫn xác nhận đã xuất hàng?`)){
         b.disabled=true;const now=Date.now(),xes=o.xes.map((y,j)=>j===i?Object.assign({},y,{xuat:{by:myName(),at:now}}):y),het=xes.every(y=>y.xuat);
@@ -998,13 +1010,14 @@ $('#list').addEventListener('click',async e=>{
         datTT(X,cos.length?cos.reduce((a,y)=>a+y.tien,0):null,tongPP(o));p={xes,xe:X,su}}
       b.disabled=true;await api('patch',id,p);bao('doixe',id);toast(`Đã đổi xe đơn ${id} → ${bs}`)}
     else if('traSale' in b.dataset){const ly=await askLy(`Trả đơn ${id} về cho sale ${o.sale||''} sửa (đang ở bước "${TEN_BUOC[o.status]}"). Sale sửa xong phải gửi Trưởng phòng duyệt lại từ đầu. Ghi cần sửa gì:`);if(ly){await api('patch',id,{status:NHAP,soan:null,xe:null,xes:null,xuat:null,xuatDiem:null,thu:null,su:(o.su||[]).concat({loai:'tra',tu:o.status,den:NHAP,ly,by:myName(),at:Date.now()})});bao('tra',id);toast(`Đã trả đơn ${id} về sale ${o.sale||''} sửa`)}}
-    else if('back' in b.dataset){const i=STEP_ORDER.indexOf(o.status),to0=STEP_ORDER[i-1],ly=i>0?await askLy(to0===NHAP?`Trả đơn ${id} về cho sale ${o.sale||''} sửa. Ghi cần sửa gì:`:`Trả đơn ${id} về bước "${TEN_BUOC[to0]}"? Ghi lý do:`):null;if(ly){const to=to0,p={status:to,su:(o.su||[]).concat({loai:'tra',tu:o.status,den:to,ly,by:myName(),at:Date.now()})};if(to==='soan')p.soan=null;if(to==='xe'){p.xe=null;p.xes=null;p.xuatDiem=null}if(to===XUAT){p.xuat=null;p.xuatDiem=null;if(nhieuXe(o))p.xes=o.xes.map(y=>Object.assign({},y,{xuat:null,giao:null,xuatDiem:null}))}if(to===THU)p.thu=null;if(to===GIAO&&o.xe){p.xe=Object.assign({},o.xe);delete p.xe.giaoAt;delete p.xe.giaoBy;if(nhieuXe(o))p.xes=o.xes.map(y=>Object.assign({},y,{giao:null}))}await api('patch',id,p);bao('tra',id);toast(to===NHAP?`Đã trả đơn ${id} về sale sửa`:`Đã trả đơn ${id} về ${TEN_BUOC[to]}`)}}
+    else if('back' in b.dataset){const i=STEP_ORDER.indexOf(o.status),to0=(t=>layKho(o)&&t==='xe'?'soan':layKho(o)&&t===GIAO?XUAT:t)(STEP_ORDER[i-1]),ly=i>0?await askLy(to0===NHAP?`Trả đơn ${id} về cho sale ${o.sale||''} sửa. Ghi cần sửa gì:`:`Trả đơn ${id} về bước "${TEN_BUOC[to0]}"? Ghi lý do:`):null;if(ly){const to=to0,p={status:to,su:(o.su||[]).concat({loai:'tra',tu:o.status,den:to,ly,by:myName(),at:Date.now()})};if(to==='soan')p.soan=null;if(to==='xe'){p.xe=null;p.xes=null;p.xuatDiem=null}if(to===XUAT){p.xuat=null;p.xuatDiem=null;if(nhieuXe(o))p.xes=o.xes.map(y=>Object.assign({},y,{xuat:null,giao:null,xuatDiem:null}))}if(to===THU)p.thu=null;if(to===GIAO&&o.xe){p.xe=Object.assign({},o.xe);delete p.xe.giaoAt;delete p.xe.giaoBy;if(nhieuXe(o))p.xes=o.xes.map(y=>Object.assign({},y,{giao:null}))}await api('patch',id,p);bao('tra',id);toast(to===NHAP?`Đã trả đơn ${id} về sale sửa`:`Đã trả đơn ${id} về ${TEN_BUOC[to]}`)}}
     else if('giaoXong' in b.dataset){if(!myName()){$('#me').focus();return toast('Nhập tên của bạn ở ô "Bạn là" trước khi xác nhận.')}
       if(await ask((o.anh||[]).length?`Xác nhận đơn ${id} đã giao tới tay khách?`:`Đơn ${id} chưa có ảnh hàng đã giao. Vẫn xác nhận đã giao xong?`)){
         b.disabled=true;await api('patch',id,{status:THU,xe:Object.assign({},o.xe||{},{giaoAt:Date.now(),giaoBy:myName()})});bao('xong',id);toast(`Đơn ${id} đã giao xong → Thu tiền`)}}
     else if('xuat' in b.dataset){if(!myName()){$('#me').focus();return toast('Nhập tên của bạn ở ô "Bạn là" trước khi xác nhận.')}
       if(await ask((o.anhXe||[]).length?`Xác nhận đã xuất hàng đơn ${id} lên xe ${(o.xe&&o.xe.bs)||''}?`:`Đơn ${id} chưa có ảnh hàng trên xe. Vẫn xác nhận đã xuất hàng?`)){
-        b.disabled=true;await api('patch',id,{status:GIAO,xuat:{by:myName(),at:Date.now()}});bao('giao',id);toast(`Đơn ${id} đã xuất hàng → Đang giao`)}}
+        b.disabled=true;if(layKho(o)){const now=Date.now();await api('patch',id,{status:THU,xuat:{by:myName(),at:now},xe:Object.assign({},o.xe||{},{giaoAt:now,giaoBy:myName()})});bao('xong',id);toast(`Đơn ${id}: khách đã nhận hàng → Thu tiền`)}
+        else{await api('patch',id,{status:GIAO,xuat:{by:myName(),at:Date.now()}});bao('giao',id);toast(`Đơn ${id} đã xuất hàng → Đang giao`)}}}
     else if(b.dataset.xaAnh){const tr=b.dataset.truong||'anh';if(await ask('Bỏ ảnh này khỏi đơn '+id+'?')){await api('patch',id,{[tr]:(o[tr]||[]).filter(a=>a!==b.dataset.xaAnh)});toast('Đã bỏ ảnh')}}
     else if('rm' in b.dataset){if(await ask(`Xoá hẳn đơn ${id} của ${o.kh}?`)){await api('del',id);toast('Đã xoá '+id)}}
     else if('edit' in b.dataset){editing=id;editTu=view;fillForm({...o,cuoc:o.cuoc?Number(o.cuoc).toLocaleString('vi-VN'):'',tan:o.tan?String(o.tan).replace('.',','):''});$('#f-title').textContent='Sửa đơn '+id;$('#sub').textContent='Lưu thay đổi';$('#cancelEdit').hidden=false;go('tao-don')}
@@ -1034,7 +1047,7 @@ try{const c=JSON.parse(localStorage.getItem('tk-cache')||'null');if(c){orders=c;
 (function(){let m='';try{m=localStorage.getItem('tk-ma')||''}catch(e){}if(!m||!dangNhap(m,false)){$('#login').hidden=false;setTimeout(()=>$('#ma').focus(),100)}})();
 load();setInterval(()=>{if(!document.hidden)load()},30000);
 /* ---------- Tự cập nhật bản web mới: điện thoại hay giữ bản cũ trong bộ nhớ ---------- */
-const BAN='2026-12-24e';
+const BAN='2026-12-24f';
 try{const e=document.getElementById('tgst');if(e)e.title='Bản web '+BAN;const v=document.createElement('div');v.style.cssText='font-size:11px;opacity:.7;color:#fff;margin-top:2px';v.textContent='Bản web: '+BAN;e&&e.parentNode&&e.parentNode.insertBefore(v,e.nextSibling)}catch(e){}
 function kiemBan(){if(/^file:/.test(location.protocol))return;
   fetch('trien-khai-ver.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===BAN||!/^[\w.-]{4,30}$/.test(v))return;
