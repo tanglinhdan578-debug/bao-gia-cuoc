@@ -34,8 +34,11 @@ function run_(p) {
   }
   // Đọc / ghi / xoá đơn cũng phải có mã đăng nhập đúng (link cầu nối nằm công khai trong trang web)
   if (!dungMa_(p.ma)) return { loi: 'Sai mã truy cập – tải lại trang web rồi đăng nhập lại' };
-  var lock = LockService.getScriptLock(); lock.waitLock(25000);
-  try {
+  // Chỉ lúc GHI mới cần khoá (để 2 người ghi cùng lúc không đè nhau). Đọc danh sách không khoá -> không phải xếp hàng chờ.
+  if (p.a === 'save' || p.a === 'patch' || p.a === 'del') {
+    var lock = LockService.getScriptLock();
+    if (!lock.tryLock(20000)) return { loi: 'Máy chủ Google đang bận, bấm lại sau vài giây' };
+    try {
     if (p.a === 'save') ghi_(file_(thang_(p.don.id), true), p.don);
     if (p.a === 'patch' || p.a === 'del') {
       var ss = file_(thang_(p.id), false), sh = ss && ss.getSheetByName('Đơn hàng');
@@ -48,11 +51,13 @@ function run_(p) {
         ghi_(ss, o);
       }
     }
-    // Trang web hiện đơn của tháng này và tháng trước
-    var now = homNay_(), ds = [];
-    [truoc_(now), now].forEach(function (k) { var f = file_(k, false); if (f) ds = ds.concat(ds_(f.getSheetByName('Đơn hàng'))); });
-    return { ds: ds, v: 3, tg: coTG_() ? 1 : 0 };
-  } finally { lock.releaseLock(); }
+    SpreadsheetApp.flush();
+    } finally { lock.releaseLock(); }
+  }
+  // Trang web hiện đơn của tháng này và tháng trước
+  var now = homNay_(), ds = [];
+  [truoc_(now), now].forEach(function (k) { var f = file_(k, false); if (f) ds = ds.concat(ds_(f.getSheetByName('Đơn hàng'))); });
+  return { ds: ds, v: 3, tg: coTG_() ? 1 : 0 };
 }
 
 function homNay_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM'); }
@@ -161,7 +166,8 @@ function tgGui_(nhom, txt) {
 }
 // Nhớ tin đã gửi của từng đơn (để xoá tin cũ khi sửa đơn / đổi xe cho nhóm đỡ loãng). Telegram chỉ cho xoá tin dưới 48 giờ.
 function tin_(p, kq) {
-  var lock = LockService.getScriptLock(); lock.waitLock(25000);
+  var lock = LockService.getScriptLock(), xoa = [];
+  if (!lock.tryLock(20000)) return;
   try {
     var ss = file_(thang_(p.id), false), sh = ss && ss.getSheetByName('Đơn hàng'), r = sh ? dong_(sh, p.id) : -1;
     if (r < 0) return;
@@ -169,13 +175,16 @@ function tin_(p, kq) {
     var L = (o.tin || []).filter(function (e) { return now - e.at < 47 * 3600000; });
     if (x) L = L.filter(function (e) {
       var bo = x.tatCa || ((x.k || []).indexOf(e.k) >= 0 && (x.x == null || e.x == null || e.x === x.x));
-      if (bo && TG_NHOM[e.n]) try { tgApi_('deleteMessage', { chat_id: TG_NHOM[e.n], message_id: String(e.m) }); } catch (er) {}
+      if (bo && TG_NHOM[e.n]) xoa.push(e);
       return !bo;
     });
     (p.ms || []).forEach(function (m, i) { if (kq[i]) L.push({ k: m.k || p.k || '', x: m.x == null ? null : m.x, n: m.n, m: kq[i], at: now }); });
     o.tin = L;
     sh.getRange(r, 25).setValue(JSON.stringify(o));
+    SpreadsheetApp.flush();
   } finally { lock.releaseLock(); }
+  // Xoá tin cũ trên Telegram SAU khi mở khoá (xoá nhiều tin mất vài giây, không bắt người khác chờ)
+  xoa.forEach(function (e) { try { tgApi_('deleteMessage', { chat_id: TG_NHOM[e.n], message_id: String(e.m) }); } catch (er) {} });
 }
 // Ảnh: gửi vào nhóm Telegram (trả về 'tg:<file_id>'), nếu chưa cài Telegram thì lưu Google Drive
 // Nhiều ảnh 1 lượt: gửi thành 1 album (1 thông báo) – Telegram cho tối đa 10 ảnh/album

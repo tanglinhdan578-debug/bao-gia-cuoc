@@ -250,7 +250,7 @@ const ask=m=>new Promise(r=>{const d=$('#dlg');$('#dlgMsg').textContent=m;d.hidd
 /* ---------- Gọi máy chủ Google Apps Script ---------- */
 const API='https://script.google.com/macros/s/AKfycbyCx6S3OWudfF4IL4me3W3pUAGKx0Bzq_FNLDyEnbFY-mx74sMNhNF83A3YWhtKXCH5/exec';
 let lastRaw='',soXong=30;
-function call(body){return fetch(API,{method:'POST',body:JSON.stringify(Object.assign({ma:MA},body))}).then(r=>r.json()).then(j=>{if(j.loi)throw new Error(j.loi);const raw=JSON.stringify(j.ds||[]);cuBan=!(j.v>=3);if(!!j.tg!==SV){SV=!!j.tg;try{document.getElementById('tgst').textContent=SV?'🔔 Telegram: Google gửi thông báo (không cần cài từng máy)':TGST}catch(e){}}if(raw===lastRaw&&!body.a.match(/save|patch|del/))return j;lastRaw=raw;orders=j.ds||[];try{localStorage.setItem('tk-cache',raw)}catch(e){}pending=false;renderList();if(!body.a.match(/patch/))setTimeout(guiCho,0);setTimeout(nhacThu,1500);return j})}
+function call(body){return fetch(API,{method:'POST',body:JSON.stringify(Object.assign({ma:MA},body))}).then(r=>r.text()).then(t=>{try{return JSON.parse(t)}catch(e){throw new Error('Máy chủ Google đang chậm')}}).then(j=>{if(j.loi)throw new Error(j.loi);const raw=JSON.stringify(j.ds||[]);cuBan=!(j.v>=3);if(!!j.tg!==SV){SV=!!j.tg;try{document.getElementById('tgst').textContent=SV?'🔔 Telegram: Google gửi thông báo (không cần cài từng máy)':TGST}catch(e){}}if(raw===lastRaw&&!body.a.match(/save|patch|del/))return j;lastRaw=raw;orders=j.ds||[];try{localStorage.setItem('tk-cache',raw)}catch(e){}pending=false;renderList();if(!body.a.match(/patch/))setTimeout(guiCho,0);setTimeout(nhacThu,1500);return j})}
 function api(fn,a,b){
   if(fn!=='list'&&chiXemQ())return Promise.reject(new Error('Mã này chỉ để xem, không sửa được đơn'));
   if(fn==='save'&&!cuBan)a=Object.assign({},a,{_cot:cot(a)});
@@ -346,7 +346,14 @@ async function chuyenThang(){
     try{if(!find(moi.id))await api('save',moi);await api('del',o.id)}catch(e){}}
   dangChuyen=false;
 }
-function load(){if(/DAN_LINK_CAU_NOI/.test(API)){$('#st').hidden=false;$('#st').textContent='Trang đang chờ kết nối Google Sheet. Quản lý sẽ báo khi dùng được.';return}if(loading||!MA)return;loading=true;api('list').then(()=>{ready=true;$('#st').hidden=true;chuyenThang()},err=>{$('#st').hidden=false;$('#st').textContent='Lỗi tải dữ liệu: '+(err&&err.message||err)+'. Kiểm tra mạng rồi thử lại.'}).then(()=>{loading=false})}
+function load(){if(/DAN_LINK_CAU_NOI/.test(API)){$('#st').hidden=false;$('#st').textContent='Trang đang chờ kết nối Google Sheet. Quản lý sẽ báo khi dùng được.';return}if(loading||!MA)return;loading=true;
+  const cham=setTimeout(()=>{if(!ready){$('#st').hidden=false;$('#st').textContent='Google đang phản hồi chậm, vui lòng chờ thêm chút…'}},8000);
+  api('list').then(()=>{ready=true;loiLien=0;$('#st').hidden=true;chuyenThang()},err=>{loiLien++;
+    // Đã có dữ liệu rồi thì chỉ báo nhẹ, tự thử lại sau 5 giây; chưa có thì báo rõ
+    if(ready&&loiLien<3){$('#st').hidden=false;$('#st').textContent='Đang tải lại dữ liệu mới…'}
+    else{$('#st').hidden=false;$('#st').textContent='Chưa tải được dữ liệu ('+(err&&err.message||err)+'). Trang đang tự thử lại…'}
+    setTimeout(load,5000)}).then(()=>{clearTimeout(cham);loading=false})}
+let loiLien=0;
 function myName(){return $('#me').value.trim()}
 /* ---------- Mã truy cập 4 số: mỗi người 1 mã, mỗi bộ phận chỉ thấy tab của mình ---------- */
 const NGUOI={"81e5d2bf35fb9eeaad1a048c": ["Tú", "all"], "c9b605a77a776d9fcaa3d958": ["Văn", "all"], "5b80b3c6c0923a780d2ada6f": ["Thảo", "all"], "2723c7acc7993d34d5767971": ["Maika", "all"], "d7ddebfa0e57f14756b1456c": ["Phúc", "sale"], "631a0b749b8321d1dedb44b9": ["Hương", "sale"], "ed35b91e34c6a07739b620eb": ["Kho", "kho"], "24d17c29e37f3e1408717cd9": ["Trường", "xem"]};
@@ -1013,7 +1020,7 @@ try{const c=JSON.parse(localStorage.getItem('tk-cache')||'null');if(c){orders=c;
 (function(){let m='';try{m=localStorage.getItem('tk-ma')||''}catch(e){}if(!m||!dangNhap(m,false)){$('#login').hidden=false;setTimeout(()=>$('#ma').focus(),100)}})();
 load();setInterval(()=>{if(!document.hidden)load()},30000);
 /* ---------- Tự cập nhật bản web mới: điện thoại hay giữ bản cũ trong bộ nhớ ---------- */
-const BAN='2026-12-23b';
+const BAN='2026-12-24a';
 try{const e=document.getElementById('tgst');if(e)e.title='Bản web '+BAN;const v=document.createElement('div');v.style.cssText='font-size:11px;opacity:.7;color:#fff;margin-top:2px';v.textContent='Bản web: '+BAN;e&&e.parentNode&&e.parentNode.insertBefore(v,e.nextSibling)}catch(e){}
 function kiemBan(){if(/^file:/.test(location.protocol))return;
   fetch('trien-khai-ver.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===BAN||!/^[\w.-]{4,30}$/.test(v))return;
