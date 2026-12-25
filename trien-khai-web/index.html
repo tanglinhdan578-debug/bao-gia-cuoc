@@ -678,7 +678,8 @@ function card(o){const chiXem=view==='cua-toi'||chiXemQ();
     o.gc?['Ghi chú',esc(o.gc)]:null
   ].filter(Boolean).map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('');
   const cu=o.status===NHAP&&Date.now()-o.createdAt>2*3600e3;
-  return `<article class="card" data-id="${esc(o.id)}">${o.status===NHAP&&o.id===vuaTao&&!chiXem?`<div class="status" style="margin:0;border-radius:0;background:var(--mist);color:var(--gd);font-weight:600">✅ Đã tạo đơn thành công. Kiểm tra lại nội dung bên dưới rồi bấm "Gửi Trưởng phòng duyệt".</div>`:''}
+  const vc=viewCua(o),dauTim=timTatCa?`<div class="status" style="margin:0;border-radius:0;background:#e6f0ff;color:#0d47a1;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">📍 Đang ở: ${esc(TEN_BUOC[o.status]||o.status)}${vc&&vc!==view&&duocXem(vc)?`<button type="button" class="link" data-mo-tab="${vc}" style="min-height:0;color:#0d47a1;text-decoration:underline">Mở tab này →</button>`:''}</div>`:'';
+  return `<article class="card" data-id="${esc(o.id)}">${dauTim}${o.status===NHAP&&o.id===vuaTao&&!chiXem?`<div class="status" style="margin:0;border-radius:0;background:var(--mist);color:var(--gd);font-weight:600">✅ Đã tạo đơn thành công. Kiểm tra lại nội dung bên dưới rồi bấm "Gửi Trưởng phòng duyệt".</div>`:''}
     <div class="top"><div><div class="code">${esc(tenDon(o))}</div><div class="when">Mã ${esc(o.id)} · ${esc(dt(o.createdAt))}</div></div>
       ${o.status===NHAP&&traSale(o)?`<div class="status" style="margin:0;border-radius:0;font-weight:600">↩ ${esc(traSale(o).by||'')} trả về để sửa: ${esc(traSale(o).ly)}<br><span style="font-weight:400">Sửa xong bấm "Gửi Trưởng phòng duyệt" lại.</span></div>`:''}${o.status===HUY?`<div class="status" style="margin:0;border-radius:0;font-weight:600">✖ Đã huỷ${o.huy?' '+esc(dt(o.huy.at)+who(o.huy.by))+': '+esc(o.huy.ly):''}</div>`:''}${(o.su||[]).some(x=>x.loai==='doixe')&&[XUAT,GIAO].includes(o.status)?`<span class="tag">Đã đổi xe ${(o.su||[]).filter(x=>x.loai==='doixe').length} lần</span>`:''}${o.status===THU&&(o.thuMotPhan||[]).length?'<span class="tag">Đã thu 1 phần</span>':''}${o.status===THU&&ngayChoThu(o)>=1?`<span class="tag late">Chưa thu tiền ${ngayChoThu(o)} ngày</span>`:''}${cu?`<span class="tag late" style="background:#fff1e0;color:#f57c00">Chưa gửi duyệt ${Math.floor((Date.now()-o.createdAt)/3600e3)} giờ</span>`:''}${han?`<span class="tag${late?' late':''}">${late?'Trễ hạn':'Hạn'} ${esc(dLocal(han).toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit'}))}</span>`:''}</div>
     <div class="body">${itemsTable(o)}<dl class="kv">${kv}</dl>${log.length>1?`<details class="logBox"><summary>📋 Nhật ký ${log.length} bước · mới nhất: ${esc(log[log.length-1])}</summary><div class="log">${log.map(l=>`<span>${esc(l)}</span>`).join('')}</div></details>`:`<div class="log">${log.map(l=>`<span>${esc(l)}</span>`).join('')}</div>`}</div>
@@ -828,19 +829,25 @@ function counts(){
   $('#c-cho-gui').textContent=c[NHAP];
   $('#c-dang-giao').textContent=c[GIAO];$('#c-xuat-hang').textContent=c[XUAT];$('#c-duyet').textContent=c.duyet;$('#c-soan-hang').textContent=c.soan;$('#c-dieu-xe').textContent=c.xe;$('#c-hoan-tat').textContent=c.xong;
 }
+let timTatCa=false;
+const viewCua=o=>Object.keys(VIEWS).find(k=>VIEWS[k].st===o.status&&k!=='tao-don');
 function renderList(){
   counts();
   if(view==='tao-don')return;
   const v=VIEWS[view],q=$('#q').value.trim().toLowerCase();
-  let list=v.st==='*'?orders.filter(cuaMinh):orders.filter(o=>o.status===v.st&&thayDon(o));
-  if(q)list=list.filter(o=>[o.id,o.goc,o.sale,o.kh,o.sdt,o.dc,...(o.items||[]).map(i=>i.ten+' '+i.qc),o.xe&&o.xe.bs].join(' ').toLowerCase().includes(q));
-  list.sort((a,b)=>v.st==='*'||v.st===NHAP?b.createdAt-a.createdAt:v.st==='soan'?ganNhat(a).localeCompare(ganNhat(b))||a.createdAt-b.createdAt:v.st==='xong'?((b.xe&&(b.xe.giaoAt||b.xe.at))||0)-((a.xe&&(a.xe.giaoAt||a.xe.at))||0):v.st===THU?((a.xe&&a.xe.giaoAt)||0)-((b.xe&&b.xe.giaoAt)||0):v.st===GIAO||v.st===XUAT?((a.xe&&a.xe.at)||0)-((b.xe&&b.xe.at)||0):((a.duyet&&a.duyet.han)||'9').localeCompare((b.duyet&&b.duyet.han)||'9')||a.createdAt-b.createdAt);
+  // Có chữ tìm: tìm ở TẤT CẢ các bước mình được xem, mỗi đơn ghi rõ đang ở bước nào
+  timTatCa=!!q;
+  let list=q?orders.filter(o=>USER&&USER.q==='sale'?cuaMinh(o):thayDon(o)&&duocXem(viewCua(o)||'cua-toi'))
+    :v.st==='*'?orders.filter(cuaMinh):orders.filter(o=>o.status===v.st&&thayDon(o));
+  if(q)list=list.filter(o=>[o.id,o.goc,o.sale,o.kh,o.sdt,o.dc,tenDon(o),...(o.items||[]).map(i=>i.ten+' '+i.qc),o.xe&&o.xe.bs].join(' ').toLowerCase().includes(q));
+  $('#l-title').textContent=q?`🔎 Kết quả tìm ở tất cả các bước: ${list.length} đơn`:v.t;$('#l-desc').textContent=q?'Mỗi đơn ghi rõ đang ở bước nào. Xoá chữ trong ô tìm để quay lại tab '+(v.t||'')+'.':v.d;
+  list.sort((a,b)=>q||v.st==='*'||v.st===NHAP?b.createdAt-a.createdAt:v.st==='soan'?ganNhat(a).localeCompare(ganNhat(b))||a.createdAt-b.createdAt:v.st==='xong'?((b.xe&&(b.xe.giaoAt||b.xe.at))||0)-((a.xe&&(a.xe.giaoAt||a.xe.at))||0):v.st===THU?((a.xe&&a.xe.giaoAt)||0)-((b.xe&&b.xe.giaoAt)||0):v.st===GIAO||v.st===XUAT?((a.xe&&a.xe.at)||0)-((b.xe&&b.xe.at)||0):((a.duyet&&a.duyet.han)||'9').localeCompare((b.duyet&&b.duyet.han)||'9')||a.createdAt-b.createdAt);
   const full=list,tong=list.length;if((v.st==='xong'||v.st==='*')&&!q)list=list.slice(0,soXong);
   const el=$('#list');
   if(el.contains(document.activeElement)&&document.activeElement.matches('input,select,textarea')){pending=true;return} // không làm mất ô đang gõ
   pending=false;
   let sum='';
-  if(v.st==='xong'){const L=full.filter(coTT);if(L.length){const b=L.reduce((a,o)=>a+(+o.cuoc||0),0),t=L.reduce((a,o)=>a+(+o.xe.cuocTT||0),0);
+  if(v.st==='xong'&&!q){const L=full.filter(coTT);if(L.length){const b=L.reduce((a,o)=>a+(+o.cuoc||0),0),t=L.reduce((a,o)=>a+(+o.xe.cuocTT||0),0);
     sum=`<div class="sum"><b>Tổng ${L.length} đơn đã có cước thực tế</b><span>Sale báo: ${esc(money(b))} · Thực tế: ${esc(money(t))}</span><span>Chênh lệch (sale báo − thực tế): ${chenhHtml(b-t)}</span></div>`}}
   el.innerHTML=list.length?sum+list.map(card).join('')+(list.length<tong?`<button type="button" class="link" id="xemThem" style="grid-column:1/-1;justify-self:center">Xem thêm đơn cũ hơn (còn ${tong-list.length} đơn)</button>`:''):`<div class="empty">${q?'Không có đơn khớp tìm kiếm.':'Chưa có đơn nào ở bước này.'}</div>`;
   hienAnhTg(el);[].forEach.call(el.querySelectorAll('form[data-act=duyet]'),veNgay);
@@ -1024,7 +1031,7 @@ $('#list').addEventListener('click',async e=>{
   }catch(err){toast('Lưu không được: '+(err&&err.message||err));b.disabled=false}
 });
 $('#q').addEventListener('input',renderListForce);
-$('#list').addEventListener('click',e=>{if(e.target.id==='xemThem'){soXong+=30;renderList()}});
+$('#list').addEventListener('click',e=>{if(e.target.id==='xemThem'){soXong+=30;renderList()}const m=e.target.closest('[data-mo-tab]');if(m){const id=m.closest('.card').dataset.id;go(m.dataset.moTab);$('#q').value=id;renderListForce();window.scrollTo({top:$('#v-list').offsetTop-10,behavior:'smooth'})}});
 $('#list').addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!$('#list').contains(document.activeElement))renderList()},0));
 function renderListForce(){const el=$('#list');const keep=document.activeElement;el.innerHTML='';renderList();if(keep&&keep.id==='q')keep.focus()}
 
@@ -1047,7 +1054,7 @@ try{const c=JSON.parse(localStorage.getItem('tk-cache')||'null');if(c){orders=c;
 (function(){let m='';try{m=localStorage.getItem('tk-ma')||''}catch(e){}if(!m||!dangNhap(m,false)){$('#login').hidden=false;setTimeout(()=>$('#ma').focus(),100)}})();
 load();setInterval(()=>{if(!document.hidden)load()},30000);
 /* ---------- Tự cập nhật bản web mới: điện thoại hay giữ bản cũ trong bộ nhớ ---------- */
-const BAN='2026-12-24f';
+const BAN='2026-12-25a';
 try{const e=document.getElementById('tgst');if(e)e.title='Bản web '+BAN;const v=document.createElement('div');v.style.cssText='font-size:11px;opacity:.7;color:#fff;margin-top:2px';v.textContent='Bản web: '+BAN;e&&e.parentNode&&e.parentNode.insertBefore(v,e.nextSibling)}catch(e){}
 function kiemBan(){if(/^file:/.test(location.protocol))return;
   fetch('trien-khai-ver.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===BAN||!/^[\w.-]{4,30}$/.test(v))return;
