@@ -74,6 +74,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .logBox summary{cursor:pointer;list-style:none;padding:4px 0;color:var(--mute);font-weight:400;min-height:0;background:none;border:0}.logBox summary::-webkit-details-marker{display:none}
 .logBox summary::after{content:" ▾ bấm xem";color:var(--g);font-weight:600}.logBox[open] summary::after{content:" ▴ thu gọn"}
 .logBox .log{border-top:0;padding-top:4px}
+.ghep{background:#fffbe6;border:1px solid #f0d58a;border-radius:12px;padding:12px 14px;margin:0 0 12px;font-size:14px;grid-column:1/-1}.ghep ol{margin:6px 0;padding-left:22px}.ghep li{margin:3px 0}.ghepF summary{margin-top:8px;font-weight:700;color:var(--g);cursor:pointer}
 .gcBox{margin-top:6px}.gcBox summary{color:var(--g);font-weight:600;cursor:pointer;min-height:0;padding:2px 0}.gcBox textarea{width:100%;margin-top:6px}
 .code{word-break:break-word;font-size:18px;line-height:1.3}
 .act{padding:14px 16px;background:var(--mist);display:grid;gap:12px}
@@ -685,6 +686,7 @@ function card(o){const chiXem=view==='cua-toi'||chiXemQ();
     han?['Hạn giao khách',esc(dLocal(han).toLocaleDateString('vi-VN'))]:null,
     nhieuXe(o)?[o.xes.length+' xe',o.xes.map((x,i)=>`${i+1}. <b>${esc(x.bs)}</b>${x.tx?` · ${esc(x.tx)}`:''}${x.sdt?` · ${esc(x.sdt)}`:''} · bốc ${esc(x.diem.map(diemTen).join(' + '))}${x.tien!=null&&x.tien!==''?` · ${esc(money(x.tien))}`:''}`).join('<br>')]
     :o.xe?['Xe',esc(o.xe.bs)+(o.xe.tx?` · ${esc(o.xe.tx)}`:'')+(o.xe.sdt?` · ${esc(o.xe.sdt)}`:'')]:null,
+    o.xe&&o.xe.ghep?['Ghép xe',`🔗 Điểm giao <b>${o.xe.ghep.thu}/${o.xe.ghep.tong}</b> – cùng xe với ${(o.xe.ghep.ds||[]).filter(x=>x!==o.id).map(x=>{const y=find(x);return esc(y?tenDon(y):x)}).join('; ')}${o.xe.ghep.link?` · <a href="${esc(o.xe.ghep.link)}" target="_blank" rel="noopener">Lộ trình</a>`:''}`]:null,
     o.gc||duocSuaGc(o)?['Ghi chú',(o.gc?`<span style="white-space:pre-wrap">${esc(o.gc)}</span>`:'<span style="color:#8a958f">(chưa có)</span>')+(duocSuaGc(o)?`<details class="gcBox"><summary>✏️ Sửa ghi chú</summary><textarea data-gc-moi rows="3" placeholder="Ghi chú mới (khách đổi ý, dặn thêm…)">${esc(o.gc||'')}</textarea><button type="button" class="pri" data-luu-gc style="margin-top:6px">💾 Lưu ghi chú &amp; báo các nhóm</button></details>`:'')]:null
   ].filter(Boolean).map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('');
   const cu=o.status===NHAP&&Date.now()-o.createdAt>2*3600e3;
@@ -840,6 +842,36 @@ function counts(){
   $('#c-dang-giao').textContent=c[GIAO];$('#c-xuat-hang').textContent=c[XUAT];$('#c-duyet').textContent=c.duyet;$('#c-soan-hang').textContent=c.soan;$('#c-dieu-xe').textContent=c.xe;$('#c-hoan-tat').textContent=c.xong;
 }
 let timTatCa=false;
+/* ---------- Gợi ý ghép xe tiện đường (cầu nối tính tuyến bằng Google Maps) ---------- */
+const ghep={key:'',at:0,kq:null,dang:false,loi:'',mo:{},val:{}};
+const gocCua=o=>{const L=diemDs(o);if(L.length!==1||layKho(o))return null;return L[0]==='kho'?'kho':/sok/i.test(L[0])?'soklu':null};
+const GOC_TEN={kho:'Kho',soklu:'Xưởng Soklu'};
+function dsGhep(){return orders.filter(o=>o.status==='xe'&&gocCua(o)).map(o=>({id:o.id,goc:gocCua(o),map:o.map||'',dc:o.dc||''})).sort((a,b)=>a.id<b.id?-1:1)}
+function taiGhep(ep){if(!SV||!toanQuyen()||ghep.dang)return;const ds=dsGhep();if(ds.length<2){ghep.kq={nhom:[]};return}
+  const key=JSON.stringify(ds);if(!ep&&key===ghep.key&&Date.now()-ghep.at<10*60e3)return;
+  ghep.dang=true;ghep.key=key;ghep.loi='';cauNoi({a:'tuyen',ds}).then(kq=>{if(!kq||!kq.nhom)throw new Error('cầu nối Google chưa cập nhật bản 11');ghep.kq=kq;ghep.at=Date.now()}).catch(e=>{ghep.loi=e&&e.message||String(e);ghep.at=Date.now()}).then(()=>{ghep.dang=false;if(view==='dieu-xe')renderList()})}
+function chiaCuoc(os,tong){const w=os.map(o=>+o.tan||0),sw=w.reduce((a,b)=>a+b,0);let con=tong;return os.map((o,i)=>{if(i===os.length-1)return con;const v=Math.round(tong*(sw?w[i]/sw:1/os.length)/1000)*1000;con-=v;return v})}
+function ghepHtml(){if(!SV||!toanQuyen())return '';const ds=dsGhep();if(ds.length<2)return '';
+  const G=((ghep.kq&&ghep.kq.nhom)||[]).map(g=>Object.assign({},g,{os:g.ids.map(find).filter(o=>o&&o.status==='xe')})).filter(g=>g.os.length>=2);
+  const loi=((ghep.kq&&ghep.kq.hong)||[]).map(find).filter(o=>o&&o.status==='xe');
+  let h0='';
+  if(ghep.dang&&!G.length)h0=`<div class="ghep">💡 Đang tính tuyến đường để gợi ý ghép xe… (lần đầu có thể mất 10–30 giây)</div>`;
+  else if(ghep.loi&&!G.length)h0=`<div class="ghep">💡 Chưa tính được tuyến ghép xe (${esc(ghep.loi)}). <button type="button" class="link" data-ghep-lai>Thử lại</button></div>`;
+  else if(!G.length&&ghep.kq)h0=`<div class="ghep" style="opacity:.85">💡 Đã xét ${ds.length} đơn chờ xe: chưa có đơn nào tiện đường để ghép. <button type="button" class="link" data-ghep-lai>Tính lại</button></div>`;
+  h0+=G.map(g=>{const k=g.ids.join(','),tan=g.os.reduce((a,o)=>a+(+o.tan||0),0),cuoc=g.os.reduce((a,o)=>a+(+o.cuoc||0),0),v=ghep.val[k]||{};
+    const chia=v.chia||chiaCuoc(g.os,soTien(v.tong||''));
+    return `<div class="ghep" data-ghep="${esc(k)}"><b>💡 GỢI Ý GHÉP XE – bốc ở ${esc(GOC_TEN[g.goc]||g.goc)}</b>
+      <div style="margin-top:4px">🚚 <b>${g.os.length} đơn</b> · tổng <b>${fmt(tan)} tấn</b> · cả chuyến khoảng <b>${g.km} km</b> (chỉ dài thêm ${g.kmThem} km so với đi thẳng tới điểm xa nhất; nếu đi riêng từng xe tổng ${g.kmRieng} km)</div>
+      <ol>${g.os.map(o=>`<li><b>${esc(tenDon(o))}</b> – ${esc(o.dc||'')} · ${o.tan?fmt(o.tan)+' tấn':'—'} · cước sale báo ${esc(money(o.cuoc))}</li>`).join('')}</ol>
+      <div>Thứ tự trên là <b>thứ tự giao</b> (gần trước, xa sau). Cước sale báo cộng lại: <b>${esc(money(cuoc))}</b></div>
+      <a href="${esc(g.link)}" target="_blank" rel="noopener">🗺 Xem lộ trình trên Google Maps</a>
+      <details class="ghepF"${ghep.mo[k]?' open':''}><summary>🚚 Ghép ${g.os.length} đơn này vào 1 xe</summary>
+        <div class="grid" style="margin-top:8px"><input data-g="bs" placeholder="Biển số xe *" value="${esc(v.bs||'')}"><input data-g="tx" placeholder="Tài xế" value="${esc(v.tx||'')}"><input data-g="sdt" placeholder="SĐT tài xế" inputmode="tel" value="${esc(v.sdt||'')}"><input data-g="tong" data-tien inputmode="numeric" placeholder="Cước cả chuyến (đ) *" value="${esc(v.tong||'')}"></div>
+        <div class="hint" style="margin:8px 0 4px">Cước chia cho từng đơn (tự chia theo số tấn, sửa được):</div>
+        ${g.os.map((o,i)=>`<div class="r" style="display:flex;gap:8px;align-items:center;margin-bottom:4px"><span style="flex:1">${i+1}. ${esc(tenDon(o))}</span><input data-chia="${esc(o.id)}" data-tien inputmode="numeric" style="width:130px" value="${chia[i]?Number(chia[i]).toLocaleString('vi-VN'):''}"></div>`).join('')}
+        <button type="button" class="pri" data-luu-ghep style="margin-top:6px">🚚 Lưu xe ghép &amp; báo ${g.goc==='kho'?'Kho':'Trưởng phòng'} chuẩn bị xuất hàng</button></details></div>`}).join('');
+  if(loi.length)h0+=`<div class="hint" style="margin:0 0 8px">⚠️ Chưa đọc được vị trí của: ${loi.map(o=>esc(tenDon(o))).join(', ')} – kiểm tra lại link định vị / địa chỉ.</div>`;
+  return h0}
 const viewCua=o=>Object.keys(VIEWS).find(k=>VIEWS[k].st===o.status&&k!=='tao-don');
 function renderList(){
   counts();
@@ -857,6 +889,7 @@ function renderList(){
   if(el.contains(document.activeElement)&&document.activeElement.matches('input,select,textarea')){pending=true;return} // không làm mất ô đang gõ
   pending=false;
   let sum='';
+  if(view==='dieu-xe'&&!q){taiGhep();sum+=ghepHtml()}
   if(v.st==='xong'&&!q){const L=full.filter(coTT);if(L.length){const b=L.reduce((a,o)=>a+(+o.cuoc||0),0),t=L.reduce((a,o)=>a+(+o.xe.cuocTT||0),0);
     sum=`<div class="sum"><b>Tổng ${L.length} đơn đã có cước thực tế</b><span>Sale báo: ${esc(money(b))} · Thực tế: ${esc(money(t))}</span><span>Chênh lệch (sale báo − thực tế): ${chenhHtml(b-t)}</span></div>`}}
   el.innerHTML=list.length?sum+list.map(card).join('')+(list.length<tong?`<button type="button" class="link" id="xemThem" style="grid-column:1/-1;justify-self:center">Xem thêm đơn cũ hơn (còn ${tong-list.length} đơn)</button>`:''):`<div class="empty">${q?'Không có đơn khớp tìm kiếm.':'Chưa có đơn nào ở bước này.'}</div>`;
@@ -1022,7 +1055,7 @@ $('#list').addEventListener('click',async e=>{
       if(!bs)return toast('Nhập biển số xe mới.');if(!ly)return toast('Chọn lý do đổi xe.');
       const moi={bs,tx,sdt};if(bs===cu.bs&&tx===(cu.tx||'')&&sdt===(cu.sdt||'')&&tien===(cu.tien!=null?cu.tien:null))return toast('Chưa thay đổi gì.');
       const now=Date.now(),me=myName(),su=(o.su||[]).concat({loai:'doixe',n:nhieuXe(o)?i+1:0,cu:xeTen(cu),moi:xeTen(moi),ly,by:me,at:now});let p;
-      if(!nhieuXe(o)){const X=Object.assign({},o.xe||{},moi,{by:me,at:now});datTT(X,tien,tongPP(o));p={xe:X,su,xuatDiem:null}}
+      if(!nhieuXe(o)){const X=Object.assign({},o.xe||{},moi,{by:me,at:now});delete X.ghep;datTT(X,tien,tongPP(o));p={xe:X,su,xuatDiem:null}}
       else{const xes=o.xes.map((y,j)=>j===i?Object.assign({},y,moi,{tien,xuatDiem:null}):y),cos=xes.filter(y=>y.tien!=null),X=Object.assign({},o.xe||{},{bs:xes.map(y=>y.bs).join(', '),tx:xes.map(y=>y.tx).filter(Boolean).join(', '),sdt:xes.map(y=>y.sdt).filter(Boolean).join(', ')});
         datTT(X,cos.length?cos.reduce((a,y)=>a+y.tien,0):null,tongPP(o));p={xes,xe:X,su}}
       b.disabled=true;await api('patch',id,p);bao('doixe',id);toast(`Đã đổi xe đơn ${id} → ${bs}`)}
@@ -1041,7 +1074,28 @@ $('#list').addEventListener('click',async e=>{
   }catch(err){toast('Lưu không được: '+(err&&err.message||err));b.disabled=false}
 });
 $('#q').addEventListener('input',renderListForce);
-$('#list').addEventListener('click',async e=>{const lg=e.target.closest('[data-luu-gc]');if(lg){const id=lg.closest('.card').dataset.id,o=find(id),ta=lg.parentNode.querySelector('[data-gc-moi]'),moi=ta.value.trim();if(!o)return;
+$('#list').addEventListener('input',e=>{const bx=e.target.closest('[data-ghep]');if(!bx)return;const k=bx.dataset.ghep,v=ghep.val[k]=ghep.val[k]||{};
+  if(e.target.dataset.g){v[e.target.dataset.g]=e.target.value;if(e.target.dataset.g==='tong'){const os=k.split(',').map(find).filter(Boolean),c=chiaCuoc(os,soTien(e.target.value));v.chia=c;bx.querySelectorAll('[data-chia]').forEach((x,i)=>x.value=c[i]?Number(c[i]).toLocaleString('vi-VN'):'')}}
+  if(e.target.dataset.chia!=null)v.chia=[].map.call(bx.querySelectorAll('[data-chia]'),x=>soTien(x.value))});
+$('#list').addEventListener('toggle',e=>{const bx=e.target.closest&&e.target.closest('[data-ghep]');if(bx&&e.target.classList.contains('ghepF'))ghep.mo[bx.dataset.ghep]=e.target.open},true);
+$('#list').addEventListener('click',async e=>{if(e.target.closest('[data-ghep-lai]')){ghep.kq=null;taiGhep(true);renderList();return}
+  const lgh=e.target.closest('[data-luu-ghep]');if(lgh){const bx=lgh.closest('[data-ghep]'),ids=bx.dataset.ghep.split(','),g=k=>bx.querySelector(`[data-g="${k}"]`).value.trim();
+    if(!myName()){$('#me').focus();return toast('Nhập tên của bạn ở ô "Bạn là" trước.')}
+    const bs=g('bs').toUpperCase(),tx=g('tx'),sdt=g('sdt'),tong=soTien(g('tong')),chia=[].map.call(bx.querySelectorAll('[data-chia]'),x=>soTien(x.value));
+    if(!bs)return toast('Nhập biển số xe.');if(!tong)return toast('Nhập cước cả chuyến.');
+    const tc=chia.reduce((a,b)=>a+b,0);if(tc!==tong)return toast(`Cước chia các đơn cộng lại ${money(tc)} – khác cước cả chuyến ${money(tong)}. Sửa lại cho khớp.`);
+    lgh.disabled=true;try{await api('list')}catch(err){}
+    const os=ids.map(find);if(os.some(o=>!o||o.status!=='xe')){lgh.disabled=false;renderList();return toast('Có đơn trong nhóm vừa được điều xe / chuyển bước. Xem lại gợi ý.')}
+    const ng=(ghep.kq.nhom||[]).find(x=>x.ids.join(',')===bx.dataset.ghep)||{},gid='G'+Date.now().toString(36).toUpperCase(),now=Date.now(),me=myName();
+    try{for(let i=0;i<os.length;i++){const o=os[i],X={bs,tx,sdt,by:me,at:now,ghep:{ma:gid,ds:ids,thu:i+1,tong:ids.length,cuocChuyen:tong,km:ng.km||null,link:ng.link||''}};datTT(X,chia[i],tongPP(o));
+        await api('patch',o.id,{status:XUAT,xe:X,xes:null,xuatDiem:null})}
+      const goc=gocCua(os[0])||'kho',nh=goc==='kho'?'kho':'tp',o2=ids.map(find).filter(Boolean);
+      const t=`🚚 <b>XE GHÉP ${o2.length} ĐƠN – ${goc==='kho'?'KHO':'XƯỞNG SOKLU'} CHUẨN BỊ XUẤT HÀNG</b>\nXe: <b>${h(bs)}</b>${tx?' · '+h(tx):''}${sdt?' · '+h(sdt):''}\nThứ tự giao (gần → xa):\n${o2.map((o,i)=>`<b>${i+1}. ${h(tenDon(o))}</b> – ${h(o.dc||'')} (sale ${h(o.sale||'')})\n${dongHang(o,o.items||[])}${String(o.gc||'').trim()?'\n📝 '+h(String(o.gc).trim()):''}`).join('\n')}${ng.link?`\n🗺 Lộ trình: ${h(ng.link)}`:''}\n📷 Bốc xong: ${goc==='kho'?'Kho':'Trưởng phòng'} chụp ảnh và xác nhận xuất hàng TỪNG ĐƠN trên web`;
+      guiBao(ids[0],[{n:nh,t,k:'xuat'},{n:'sale',t:t.replace('CHUẨN BỊ XUẤT HÀNG','ĐÃ BOOK')}],null);
+      delete ghep.val[bx.dataset.ghep];ghep.kq=null;ghep.key='';toast(`Đã ghép ${ids.length} đơn vào xe ${bs} → Xuất hàng`)}
+    catch(err){toast('Lưu xe ghép không được: '+(err&&err.message||err))}
+    lgh.disabled=false;renderList();return}
+  const lg=e.target.closest('[data-luu-gc]');if(lg){const id=lg.closest('.card').dataset.id,o=find(id),ta=lg.parentNode.querySelector('[data-gc-moi]'),moi=ta.value.trim();if(!o)return;
     if(!myName()){$('#me').focus();return toast('Nhập tên của bạn ở ô "Bạn là" trước.')}
     if(moi===String(o.gc||'').trim())return toast('Ghi chú chưa thay đổi.');
     lg.disabled=true;try{await api('patch',id,{gc:moi,gcSu:(o.gcSu||[]).concat({tu:o.gc||'',den:moi,by:myName(),at:Date.now()})});bao('ghichu',id);toast('Đã lưu ghi chú mới và báo các nhóm')}catch(err){toast('Lưu ghi chú không được: '+(err&&err.message||err))}lg.disabled=false;renderList();return}
@@ -1068,7 +1122,7 @@ try{const c=JSON.parse(localStorage.getItem('tk-cache')||'null');if(c){orders=c;
 (function(){let m='';try{m=localStorage.getItem('tk-ma')||''}catch(e){}if(!m||!dangNhap(m,false)){$('#login').hidden=false;setTimeout(()=>$('#ma').focus(),100)}})();
 load();setInterval(()=>{if(!document.hidden)load()},30000);
 /* ---------- Tự cập nhật bản web mới: điện thoại hay giữ bản cũ trong bộ nhớ ---------- */
-const BAN='2026-12-26a';
+const BAN='2026-12-26b';
 try{const e=document.getElementById('tgst');if(e)e.title='Bản web '+BAN;const v=document.createElement('div');v.style.cssText='font-size:11px;opacity:.7;color:#fff;margin-top:2px';v.textContent='Bản web: '+BAN;e&&e.parentNode&&e.parentNode.insertBefore(v,e.nextSibling)}catch(e){}
 function kiemBan(){if(/^file:/.test(location.protocol))return;
   fetch('trien-khai-ver.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===BAN||!/^[\w.-]{4,30}$/.test(v))return;
