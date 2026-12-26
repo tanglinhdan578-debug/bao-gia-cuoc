@@ -8,6 +8,8 @@ var MAU_ID = 'DIEN_ID_GOOGLE_SHEET';
 var TG_TOKEN = 'DIEN_TOKEN_BOT';
 var TG_NHOM = { tp: '', kho: '', xe: '', sale: '' };
 var NHAC_GIO = 8;
+// Điểm bốc hàng thường xuyên (link Google Maps) – dùng để gợi ý ghép xe tiện đường
+var DIEM_BOC = { kho: 'DIEN_LINK_KHO', soklu: 'DIEN_LINK_SOKLU' };
 
 var WEB = 'https://tanglinhdan578-debug.github.io/bao-gia-cuoc/trien-khai.html';
 var TZ = 'Asia/Ho_Chi_Minh';
@@ -21,6 +23,7 @@ function doPost(e) { return out_(run_(JSON.parse(e.postData.contents))); }
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 function run_(p) {
+  if (p.a === 'tuyen') { if (!dungMa_(p.ma)) return { loi: 'Sai mã truy cập' }; return tuyen_(p); }
   if (p.a === 'tg' || p.a === 'anh' || p.a === 'album' || p.a === 'xemAnh') {
     if (!dungMa_(p.ma)) return { loi: 'Sai mã truy cập – đăng nhập lại trên web' };
     if (p.a === 'tg') {
@@ -276,3 +279,101 @@ function nhacThuTien() {
     '\nThu xong thì vào web, tab "7. Thu tiền", bấm "💰 Đã thu đủ tiền của khách".\n👉 ' + WEB);
 }
 // HET MA - day la dong cuoi cung
+
+/* ---------- Gợi ý ghép xe tiện đường ----------
+   1) Lấy toạ độ từng đơn: mở link định vị sale gửi (link rút gọn maps.app.goo.gl), không có thì tra theo địa chỉ.
+   2) Tính quãng đường bộ thật (Google Maps) từ điểm bốc tới từng khách.
+   3) Lấy đơn xa nhất làm đích, ghép thêm các đơn mà ghé qua chỉ làm chuyến dài thêm ít (tiện đường). Lặp lại cho các đơn còn lại. */
+function tuyen_(p) {
+  var ds = (p.ds || []).slice(0, 30), cache = CacheService.getScriptCache();
+  var khoa = 'tuyen:' + bam_(JSON.stringify(ds));
+  var cu = cache.get(khoa); if (cu) return JSON.parse(cu);
+  var bd = Date.now(), td = {}, loi = [], goc = {};
+  ds.forEach(function (d) { if (Date.now() - bd < 200000) { var t = toaDo_(d.map, d.dc); if (t) td[d.id] = t; else loi.push(d.id); } else loi.push(d.id); });
+  var nhom = [];
+  Object.keys(DIEM_BOC).forEach(function (g) {
+    var L = ds.filter(function (d) { return d.goc === g && td[d.id]; }); if (L.length < 2) return;
+    var O = toaDo_(DIEM_BOC[g], ''); if (!O) return; goc[g] = O;
+    var km = {}; L.forEach(function (d) { km[d.id] = duong_(O, td[d.id], []).km; });
+    L = L.filter(function (d) { return km[d.id] > 0; }).sort(function (a, b) { return km[b.id] - km[a.id]; });
+    var da = {};
+    L.forEach(function (A) {
+      if (da[A.id] || Date.now() - bd > 300000) return;
+      var tv = [], dA = km[A.id], R = { km: dA, thu: [] };
+      var hv = function (B) { return hav_(O, td[B.id]) + hav_(td[B.id], td[A.id]) - hav_(O, td[A.id]); };
+      var ung = L.filter(function (B) { return B.id !== A.id && !da[B.id] && hv(B) <= Math.max(25, 0.15 * hav_(O, td[A.id])); })
+        .sort(function (a, b) { return hv(a) - hv(b); });
+      for (var i = 0; i < ung.length && tv.length < 4; i++) {
+        var thu = tv.concat([ung[i]]), r = duong_(O, td[A.id], thu.map(function (x) { return td[x.id]; }));
+        // Mỗi điểm ghé thêm chỉ được làm chuyến dài thêm ít (≥15 km, ~8% quãng đường, tối đa 30 km); cả chuyến dài thêm tối đa 50 km
+        var moiDiem = Math.min(30, Math.max(15, 0.08 * dA)), tong = Math.min(50, moiDiem * 2);
+        if (r.km > 0 && r.km - R.km <= moiDiem && r.km - dA <= tong) { tv = thu; R = r; }
+      }
+      if (!tv.length) return;
+      da[A.id] = 1; tv.forEach(function (x) { da[x.id] = 1; });
+      var thuTu = (R.thu.length === tv.length ? R.thu.map(function (k) { return tv[k]; }) : tv.slice().sort(function (a, b) { return km[a.id] - km[b.id]; })).concat([A]);
+      nhom.push({ goc: g, ids: thuTu.map(function (x) { return x.id; }), km: Math.round(R.km), kmThem: Math.round(R.km - dA),
+        kmRieng: Math.round(thuTu.reduce(function (s, x) { return s + km[x.id]; }, 0)),
+        link: 'https://www.google.com/maps/dir/' + [O].concat(thuTu.map(function (x) { return td[x.id]; })).map(function (t) { return t[0] + ',' + t[1]; }).join('/') });
+    });
+  });
+  var kq = { nhom: nhom, td: td, hong: loi, goc: goc };
+  try { cache.put(khoa, JSON.stringify(kq), 1200); } catch (e) {}
+  return kq;
+}
+function bam_(s) { return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, s, Utilities.Charset.UTF_8)).slice(0, 22); }
+function hav_(a, b) { var r = Math.PI / 180, x = Math.sin((b[0] - a[0]) * r / 2), y = Math.sin((b[1] - a[1]) * r / 2);
+  return 12742 * Math.asin(Math.sqrt(x * x + Math.cos(a[0] * r) * Math.cos(b[0] * r) * y * y)); }
+// Đọc toạ độ trong 1 đoạn chữ (link Google Maps hoặc trang web)
+function toaDoTu_(s) {
+  s = String(s || ''); try { s = decodeURIComponent(s); } catch (e) {}
+  var P = [/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/, /[?&](?:q|ll|query|destination|center|daddr)=(-?\d+\.\d+)\s*,\s*\+?(-?\d+\.\d+)/, /\/(?:search|place|dir)\/(-?\d+\.\d+)\s*,\s*\+?(-?\d+\.\d+)/, /@(-?\d+\.\d+),(-?\d+\.\d+)/];
+  for (var i = 0; i < P.length; i++) { var m = s.match(P[i]); if (m) { var la = +m[1], lo = +m[2]; if (la > 7 && la < 24 && lo > 101 && lo < 111) return [la, lo]; } }
+  return null;
+}
+function toaDo_(link, dc) {
+  link = String(link || '').trim(); dc = String(dc || '').trim(); if (!link && !dc) return null;
+  var props = PropertiesService.getScriptProperties(), k = 'td:' + bam_(link + '|' + dc), c = props.getProperty(k);
+  if (c) { if (c.charAt(0) === 'x') { if (Date.now() - +c.slice(1) < 86400000) return null; } else return c.split(',').map(Number); }
+  var t = null, chu = '';
+  if (/^https?:\/\//.test(link)) try {
+    var u = link;
+    for (var i = 0; i < 5 && !t; i++) {
+      var r = UrlFetchApp.fetch(u, { followRedirects: false, muteHttpExceptions: true }), h = r.getHeaders(), loc = h.Location || h.location || '';
+      t = toaDoTu_(u) || toaDoTu_(loc);
+      var m = (u + ' ' + loc).match(/\/place\/([^\/@?]+)/) || (u + ' ' + loc).match(/[?&](?:q|query)=([^&]+)/); if (m) { chu = m[1].replace(/\+/g, ' '); try { chu = decodeURIComponent(chu); } catch (e) {} }
+      if (t) break;
+      if (loc) { u = /^https?:/.test(loc) ? loc : 'https://www.google.com' + loc; continue; }
+      var body = r.getContentText().slice(0, 300000); t = toaDoTu_(body); break;
+    }
+  } catch (e) {}
+  if (!t && chu) t = maHoa_(chu);
+  if (!t && dc && !/tự lấy/i.test(dc)) t = maHoa_(dc + ', Việt Nam');
+  props.setProperty(k, t ? t.join(',') : 'x' + Date.now());
+  return t;
+}
+function maHoa_(chu) {
+  try { var g = Maps.newGeocoder().setRegion('vn').setLanguage('vi').geocode(String(chu)); if (g.status === 'OK' && g.results.length) { var l = g.results[0].geometry.location; return [l.lat, l.lng]; } } catch (e) {}
+  return null;
+}
+// Quãng đường bộ O → (các điểm ghé, tự xếp thứ tự tốt nhất) → D. Trả km và thứ tự ghé
+function duong_(O, D, W) {
+  var f = function (t) { return t[0].toFixed(4) + ',' + t[1].toFixed(4); };
+  var c = CacheService.getScriptCache(), props = PropertiesService.getScriptProperties();
+  var k = 'kd:' + bam_([f(O), f(D)].concat(W.map(f).sort()).join('|')), v = c.get(k) || (W.length ? null : props.getProperty(k));
+  if (v) { var o = JSON.parse(v); if (!W.length || o.thu.length === W.length) return o; }
+  var kq = { km: 0, thu: [] };
+  try {
+    var df = Maps.newDirectionFinder().setOrigin(O[0], O[1]).setDestination(D[0], D[1]).setMode(Maps.DirectionFinder.Mode.DRIVING);
+    W.forEach(function (w) { df.addWaypoint(w[0], w[1]); }); if (W.length > 1) df.setOptimizeWaypoints(true);
+    var r = df.getDirections();
+    if (r.status === 'OK' && r.routes.length) {
+      kq.km = r.routes[0].legs.reduce(function (s, l) { return s + l.distance.value; }, 0) / 1000;
+      kq.thu = r.routes[0].waypoint_order || W.map(function (x, i) { return i; });
+    }
+  } catch (e) {}
+  if (!kq.km) kq.km = (hav_(O, W[0] || D) + W.reduce(function (s, w, i) { return s + hav_(w, W[i + 1] || D); }, 0)) * 1.3, kq.thu = W.map(function (x, i) { return i; }), kq.uoc = 1;
+  var j = JSON.stringify(kq); try { c.put(k, j, 21600); if (!W.length && !kq.uoc) props.setProperty(k, j); } catch (e) {}
+  return kq;
+}
+
