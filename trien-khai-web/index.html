@@ -88,7 +88,9 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .seg span{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer;font-weight:500}
 .seg input:checked+span{background:var(--g);border-color:var(--g);color:#fff}
 .seg input:focus-visible+span{outline:2px solid var(--g);outline-offset:1px}
-.anh{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px}.anh div{position:relative}.anh a{display:block}.anh img{width:100%;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block;background:var(--card)}.anh button{position:absolute;top:2px;right:2px;min-height:0;padding:0 7px;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;border:0;font-size:15px;line-height:24px}
+.anh{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px}.anh div{position:relative}.anh a{display:block}.anh img{width:100%;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block;background:var(--card)}.anhCho img{opacity:.6}.anhCho span{position:absolute;left:4px;bottom:4px;font-size:16px}
+#hangAnh{position:fixed;left:0;right:0;bottom:0;z-index:8;min-height:44px;border:0;border-radius:0;background:var(--gd);color:#fff;font-weight:600;font-size:14px;padding:8px 12px}#hangAnh.loi{background:#b3541e}
+.anh button{position:absolute;top:2px;right:2px;min-height:0;padding:0 7px;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;border:0;font-size:15px;line-height:24px}
 .up{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px dashed var(--g);border-radius:8px;background:var(--card);color:var(--gd);font-weight:600;cursor:pointer;margin:0}.up input{position:absolute;opacity:0;width:1px;height:1px}
 .cl-am{color:var(--red);font-weight:600}.cl-duong{color:var(--gd);font-weight:600}.sum{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:15px;display:grid;gap:2px;grid-column:1/-1;align-self:start}
 .empty{padding:40px 20px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:14px}
@@ -291,7 +293,7 @@ const dongDinhVi=o=>{const u=dinhVi(o);return u?`\n📍 Định vị${safeUrl(o.
 const ngay=s=>s?dLocal(s).toLocaleDateString('vi-VN'):'';
 function dongXe(o){const L=dsXe(o);if(L.length<2){const X=o.xe||{};return `Xe: ${h(X.bs)}${X.tx?' · '+h(X.tx):''}${X.sdt?' · '+h(X.sdt):''}`}
   return `Xe (${L.length} xe):\n`+L.map((x,i)=>`  ${i+1}. <b>${h(x.bs)}</b>${x.tx?' · '+h(x.tx):''}${x.sdt?' · '+h(x.sdt):''} – bốc ${h(x.diem.map(diemTen).join(' + '))}`).join('\n')}
-const soAnhXe=o=>(o.anhXe||[]).length+(nhieuXe(o)?o.xes.reduce((a,x,i)=>a+(o['anhXe'+i]||[]).length,0):0);
+const soAnhXe=o=>soAnh(o,'anhXe')+(nhieuXe(o)?o.xes.reduce((a,x,i)=>a+soAnh(o,'anhXe'+i),0):0);
 const khoaKhach=o=>{const d=String(o.sdt||'').replace(/\D/g,'');return d.length>=8?d.slice(-9):String(o.kh||'').trim().toLowerCase()};
 const thangTao=o=>{const d=new Date(o.createdAt||0);return d.getFullYear()*100+d.getMonth()};
 function soDon(o){const k=khoaKhach(o),m=thangTao(o);if(!k)return 0;
@@ -316,7 +318,7 @@ function bao(loai,id){const o=find(id);if(!o)return;const ms=[],tg=(n,t)=>ms.pus
   if(loai==='xe')tg('xe',`🚚 <b>ĐƠN CẦN ĐIỀU XE</b>\n${dau}\nBốc ở: ${h(noiText(o))}\nGiao: ${h(o.dc)}${dongDinhVi(o)}\nSố tấn: ${h(o.tan?fmt(o.tan)+' tấn':'—')}\nCước sale báo: ${h(cuocTxt(o))}\nHạn: ${h(ngay(D.han))}`);
   if(loai==='xuat'){const L=dsXe(o);L.forEach((x,i)=>((n,t)=>{ms.push({n,t,x:L.length>1?i:null});if(n==='kho'&&x.diem.length>1)ms.push({n:'tp',t,x:L.length>1?i:null})})(nhomXe(x),`🚛 <b>${L.length>1?`XE ${i+1}/${L.length} `:'XE '}ĐÃ BOOK – ${coKho(x)?(x.diem.length>1?'KHO + XƯỞNG':'KHO'):'XƯỞNG'} CHUẨN BỊ XUẤT HÀNG</b>\n${dau}\nXe: <b>${h(x.bs)}</b>${x.tx?' · '+h(x.tx):''}${x.sdt?' · '+h(x.sdt):''}\nBốc ở: <b>${h(x.diem.map(diemTen).join(' + '))}</b>\n${dongHang(o,hangXe(o,x))}${L.length>1?`\n(Đơn này đi ${L.length} xe, giao chung 1 điểm: ${h(o.dc)})`:''}\n📷 Bốc xong: ${x.diem.length>1&&coKho(x)?'Kho xác nhận phần hàng kho, người điều xe xác nhận phần hàng xưởng':aiXuat(x)+' chụp ảnh hàng trên xe và bấm xác nhận xuất hàng'} trên web`))}
   if(loai==='giao'||loai==='xong'||loai==='cuoc'||loai==='thu'){const X=o.xe||{};
-    tg('sale',`${loai==='giao'?'🚛 <b>HÀNG ĐANG GIAO</b>'+(soAnhXe(o)?` (đã gửi ${soAnhXe(o)} ảnh hàng trên xe)`:''):loai==='xong'?(layKho(o)?'✅ <b>KHÁCH ĐÃ NHẬN HÀNG TẠI KHO – CHỜ THU TIỀN</b>':'✅ <b>ĐÃ GIAO XONG TỚI KHÁCH – CHỜ THU TIỀN</b>')+((o.anh||[]).length?` (${o.anh.length} ảnh trong nhóm)`:''):loai==='thu'?'💰 <b>ĐÃ THU ĐỦ TIỀN – HOÀN TẤT ĐƠN</b>':'💰 <b>CẬP NHẬT CƯỚC THỰC TẾ</b>'}\n${dau}${loai==='giao'?`\nGiao: ${h(o.dc)}${dongDinhVi(o)}`:''}\n${dongXe(o)}\nCước sale báo: ${h(cuocTxt(o))}${coTT(o)?`\nCước thực tế: ${h(money(X.cuocTT))}${tongPP(o)?` (xe ${h(money(cuocXe(o)))} + phụ phí ${h(money(tongPP(o)))})`:''}\nChênh lệch (sale báo − thực tế): <b>${h((chenh(o)>0?'+':'')+chenh(o).toLocaleString('vi-VN'))} đ</b>`:''}${loai==='xong'?`\n👉 Sale ${h(o.sale||'')} thu đủ tiền thì vào web bấm "💰 Đã thu đủ tiền của khách"`:loai==='thu'?`\nNgười xác nhận: ${h((o.thu&&o.thu.by)||'')}`:''}`)}
+    tg('sale',`${loai==='giao'?'🚛 <b>HÀNG ĐANG GIAO</b>'+(soAnhXe(o)?` (đã gửi ${soAnhXe(o)} ảnh hàng trên xe)`:''):loai==='xong'?(layKho(o)?'✅ <b>KHÁCH ĐÃ NHẬN HÀNG TẠI KHO – CHỜ THU TIỀN</b>':'✅ <b>ĐÃ GIAO XONG TỚI KHÁCH – CHỜ THU TIỀN</b>')+(soAnh(o,'anh')?` (${soAnh(o,'anh')} ảnh trong nhóm)`:''):loai==='thu'?'💰 <b>ĐÃ THU ĐỦ TIỀN – HOÀN TẤT ĐƠN</b>':'💰 <b>CẬP NHẬT CƯỚC THỰC TẾ</b>'}\n${dau}${loai==='giao'?`\nGiao: ${h(o.dc)}${dongDinhVi(o)}`:''}\n${dongXe(o)}\nCước sale báo: ${h(cuocTxt(o))}${coTT(o)?`\nCước thực tế: ${h(money(X.cuocTT))}${tongPP(o)?` (xe ${h(money(cuocXe(o)))} + phụ phí ${h(money(tongPP(o)))})`:''}\nChênh lệch (sale báo − thực tế): <b>${h((chenh(o)>0?'+':'')+chenh(o).toLocaleString('vi-VN'))} đ</b>`:''}${loai==='xong'?`\n👉 Sale ${h(o.sale||'')} thu đủ tiền thì vào web bấm "💰 Đã thu đủ tiền của khách"`:loai==='thu'?`\nNgười xác nhận: ${h((o.thu&&o.thu.by)||'')}`:''}`)}
   if(loai==='tra'){const x=(o.su||[])[o.su.length-1]||{},to=x.den,coK=diemDs(o).includes('kho'),ng=[];
     if(to===NHAP){ng.push('sale');if(x.tu!=='duyet')ng.push('tp');if(coK&&['soan','xe',XUAT,GIAO].includes(x.tu))ng.push('kho');if(['xe',XUAT,GIAO].includes(x.tu))ng.push('xe')}
     else if(to===GIAO||to===THU)ng.push('sale');else{if(to==='duyet'||to==='soan'&&diemDs(o).some(k=>k!=='kho')||to===XUAT&&!coK)ng.push('tp');if(coK&&(to==='soan'||to===XUAT))ng.push('kho');if(to==='xe')ng.push('xe');ng.push('sale')}
@@ -376,7 +378,7 @@ function load(){if(/DAN_LINK_CAU_NOI/.test(API)){$('#st').hidden=false;$('#st').
   // Đã có dữ liệu lưu trong máy thì vẫn xem/làm bình thường, chỉ báo khi chậm thật lâu
   let cham=setTimeout(function bao1(lan){if(ready)return;const coSan=orders.length>0;if(coSan&&lan!==2){cham=setTimeout(()=>bao1(2),7000);return}
     $('#st').hidden=false;$('#st').textContent=coSan?'Mạng đang chậm – đang hiện dữ liệu lần trước, vẫn đang tải bản mới…':'Đang tải dữ liệu, mạng hơi chậm, chờ chút…'},8000);
-  api('list').then(()=>{ready=true;loiLien=0;$('#st').hidden=true;chuyenThang()},err=>{loiLien++;
+  api('list').then(()=>{ready=true;loiLien=0;$('#st').hidden=true;chuyenThang();moHang()},err=>{loiLien++;
     // Đã có dữ liệu rồi thì chỉ báo nhẹ, tự thử lại sau 5 giây; chưa có thì báo rõ
     if((ready||orders.length)&&loiLien<3){$('#st').hidden=true}
     else{$('#st').hidden=false;$('#st').textContent='Chưa tải được dữ liệu ('+(err&&err.message||err)+'). Trang đang tự thử lại…'}
@@ -823,8 +825,8 @@ function actionBox(o){
   return `<form class="act" data-act="tt">
       ${!toanQuyen()||nhieuXe(o)?'':coTT(o)?`<details><summary>✏️ Sửa cước xe (đang là ${esc(money(cuocXe(o)))})</summary><div class="grid"><input name="cuocTT" inputmode="numeric" data-tien value="${cuocXe(o)!=null?esc(Number(cuocXe(o)).toLocaleString('vi-VN')):''}" placeholder="Tiền xe"><button class="pri">Lưu cước xe</button></div></details>`:`<div><label>Cước thực tế (đ)</label><div class="grid"><input name="cuocTT" inputmode="numeric" data-tien placeholder="Sale báo: ${esc(money(o.cuoc))}"><button class="pri">Lưu cước thực tế</button></div></div>`}
       ${toanQuyen()?phuPhiBox(o):''}
-      ${(o.anhXe||[]).length?khoiAnh(o,'anhXe','Ảnh hàng trên xe (lúc xuất)',''):''}
-      ${nhieuXe(o)?o.xes.map((x,i)=>(o['anhXe'+i]||[]).length?khoiAnh(o,'anhXe'+i,'Ảnh hàng trên xe '+x.bs,''):'').join(''):''}
+      ${soAnh(o,'anhXe')?khoiAnh(o,'anhXe','Ảnh hàng trên xe (lúc xuất)',''):''}
+      ${nhieuXe(o)?o.xes.map((x,i)=>soAnh(o,'anhXe'+i)?khoiAnh(o,'anhXe'+i,'Ảnh hàng trên xe '+x.bs,''):'').join(''):''}
       ${khoiAnh(o,'anh','Ảnh hàng đã giao','📷 Thêm ảnh hàng đã giao')}
       ${o.status===THU?`<div class="actions">${duocThu(o)?`<button type="button" class="pri" data-thu>💰 Đã thu đủ tiền của khách → Hoàn tất</button><button type="button" data-mot-phan>💵 Đã thu được 1 phần</button>`:`<span class="cho">⏳ Chờ sale ${esc(o.sale||'')} xác nhận thu tiền</span>`}${back}</div>`
        :o.status!==GIAO?`<div class="actions">${back}</div>`
@@ -857,11 +859,15 @@ function doiXeBox(o,i,x){if(!toanQuyen()||x.xuat)return '';const nm='dx-'+o.id+'
     <button type="button" class="pri" data-doi-xe="${i}">🔄 Lưu xe mới &amp; báo các nhóm</button></details>`}
 function anhChiXem(o){const ks=Object.keys(o).filter(k=>/^anh(Xe\d*)?$/.test(k)&&(o[k]||[]).length).sort();if(!ks.length)return '';
   return `<div class="act">${ks.map(k=>khoiAnh(o,k,k==='anh'?'Ảnh hàng đã giao':'Ảnh hàng trên xe'+(/\d/.test(k)&&nhieuXe(o)&&o.xes[+k.slice(5)]?' '+o.xes[+k.slice(5)].bs:''),'')).join('')}</div>`}
-const dangUp={}; // ảnh đang gửi dở: danh sách có vẽ lại thì vẫn hiện "Đang gửi", không cho chọn gửi lần 2
-function khoiAnh(o,tr,nhan,nut){const ds=o[tr]||[],coUp=!cuBan||tgAnh();
-  const anh=ds.map(a=>`<div>${/^tg:/.test(a)?`<a data-tg="${esc(a.slice(3))}" target="_blank" rel="noopener"><img alt="${esc(nhan)} (Telegram)"></a>`:`<a href="${esc(anhUrl(a))}" target="_blank" rel="noopener"><img src="${esc(anhNho(a))}" alt="${esc(nhan)}" loading="lazy"></a>`}${nut?`<button type="button" data-xa-anh="${esc(a)}" data-truong="${tr}" aria-label="Bỏ ảnh">×</button>`:''}</div>`).join('');
-  return `<div><label>${esc(nhan)}${ds.length?` (${ds.length})`:''}</label>${anh?`<div class="anh">${anh}</div>`:''}
-    ${!nut?'':dangUp[o.id+'|'+tr]?`<div class="up" data-dang-up="${esc(o.id+'|'+tr)}" style="margin-top:6px;cursor:default">${esc(dangUp[o.id+'|'+tr])}</div><div class="hint" style="margin:4px 0 0">Giữ nguyên trang này, đừng chuyển sang Telegram cho tới khi báo xong.</div>`:coUp?`<label class="up" style="margin-top:6px"><input type="file" accept="image/*" multiple data-up-anh="${tr}">${nut}</label>`:`<div class="hint" style="margin:6px 0 0">Để thêm ảnh: mở link cài đặt Telegram (quản lý gửi trong nhóm) trên máy này một lần.</div>`}</div>`}
+const hang=[]; // ảnh đang chờ gửi ngầm
+const anhCho=(o,tr)=>hang.filter(j=>(j.id===o.id||j.id===o.goc)&&j.tr===tr);
+// Đã lưu + đang gửi ngầm. j.dich = tổng số ảnh sẽ có khi gửi xong: cầu nối có thể đã lưu trước khi máy nhận trả lời, không đếm 2 lần
+const soAnh=(o,tr)=>anhCho(o,tr).reduce((a,j)=>Math.max(a,j.dich||0),(o[tr]||[]).length);
+const urlCho=(o,tr)=>{const n=soAnh(o,tr)-(o[tr]||[]).length,L=[];anhCho(o,tr).forEach(j=>j.url.forEach(u=>L.push([u,j.tt])));return n>0?L.slice(-n):[]};
+function khoiAnh(o,tr,nhan,nut){const ds=o[tr]||[],cho=anhCho(o,tr),coUp=!cuBan||tgAnh();
+  const anh=ds.map(a=>`<div>${/^tg:/.test(a)?`<a data-tg="${esc(a.slice(3))}" target="_blank" rel="noopener"><img alt="${esc(nhan)} (Telegram)"></a>`:`<a href="${esc(anhUrl(a))}" target="_blank" rel="noopener"><img src="${esc(anhNho(a))}" alt="${esc(nhan)}" loading="lazy"></a>`}${nut?`<button type="button" data-xa-anh="${esc(a)}" data-truong="${tr}" aria-label="Bỏ ảnh">×</button>`:''}</div>`).join('')+urlCho(o,tr).map(([u,tt])=>`<div class="anhCho"><img src="${esc(u)}" alt="Ảnh đang gửi"><span>${tt==='loi'?'⚠️':'⏳'}</span></div>`).join('');
+  return `<div><label>${esc(nhan)}${ds.length||cho.length?` (${soAnh(o,tr)})`:''}</label>${anh?`<div class="anh">${anh}</div>`:''}
+    ${!nut?'':coUp?`<label class="up" style="margin-top:6px"><input type="file" accept="image/*" multiple data-up-anh="${tr}">${nut}</label>${cho.length?'<div class="hint" style="margin:4px 0 0">⏳ Ảnh đang gửi ngầm – bấm xác nhận luôn được, không cần chờ.</div>':''}`:`<div class="hint" style="margin:6px 0 0">Để thêm ảnh: mở link cài đặt Telegram (quản lý gửi trong nhóm) trên máy này một lần.</div>`}</div>`}
 /* ---------- Bảng tổng hợp đầu trang ---------- */
 // Lúc đơn vào bước hiện tại (để cảnh báo nằm lâu)
 function vaoBuoc(o){const st=o.status,X=o.xe||{},c=[];
@@ -1008,39 +1014,48 @@ async function guiTg(o,data,i,n,tr,kq){const fd=new FormData(),x=xeAnh(o,tr);
   if(!j.ok)throw new Error('Telegram: '+(j.description||'không gửi được'));const ph=j.result.photo;return 'tg:'+ph[ph.length-1].file_id}
 function nen(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();
   im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
-    c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',0.8).split(',')[1])};
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',0.72).split(',')[1])};
   im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('Không đọc được ảnh '+file.name))};im.src=u})}
+/* Gửi ảnh ngầm: chọn xong hiện ngay, xếp hàng gửi phía sau, bấm xác nhận luôn được. Ảnh chờ gửi cất trong máy (IndexedDB)
+   nên lỡ đóng trang / rớt mạng thì mở lại trang tự gửi tiếp; cầu nối nhận ra ảnh cũ nên nhóm không bị 2 tin. */
+const khoMay=(viec,x)=>new Promise(ok=>{try{const q=indexedDB.open('tk-anh',1);q.onupgradeneeded=()=>q.result.createObjectStore('hang',{keyPath:'k'});q.onerror=()=>ok(null);
+  q.onsuccess=()=>{try{const db=q.result,t=db.transaction('hang','readwrite'),st=t.objectStore('hang'),y=viec==='doc'?st.getAll():viec==='ghi'?st.put(x):st.delete(x);t.oncomplete=()=>{db.close();ok(y.result||null)};t.onerror=t.onabort=()=>{db.close();ok(null)}}catch(e){ok(null)}}}catch(e){ok(null)}});
+const catMay=j=>khoMay('ghi',{k:j.k,id:j.id,tr:j.tr,ds:j.ds,xong:j.xong,luuLai:j.luuLai,dich:j.dich});
+let hangChay=false,hangMo=false,hangHen=0;
+function veHang(){let b=$('#hangAnh');const n=hang.reduce((a,j)=>a+j.n-j.xong,0),loi=hang.some(j=>j.tt==='loi');
+  if(!n){if(b)b.remove();return}
+  if(!b){b=document.createElement('button');b.id='hangAnh';b.type='button';b.onclick=()=>{hang.forEach(j=>{if(j.tt==='loi')j.tt='cho'});chayHang()};document.body.append(b)}
+  b.className=loi?'loi':'';b.textContent=loi?`⚠️ Còn ${n} ảnh chưa gửi được (mạng yếu) – đang tự thử lại, bấm để gửi ngay`:`⏳ Đang gửi ngầm ${n} ảnh – bạn cứ làm việc tiếp`}
 async function upAnh(inp){
-  const id=inp.closest('.card').dataset.id,tr=inp.dataset.upAnh||'anh',nutCu=inp.closest('.up').lastChild.textContent,files=[].slice.call(inp.files||[]),lb=inp.closest('.up');if(!files.length)return;
+  const id=inp.closest('.card').dataset.id,tr=inp.dataset.upAnh||'anh',files=[].slice.call(inp.files||[]);if(!files.length)return;
   if(!myName()){inp.value='';$('#me').focus();return toast('Nhập tên của bạn ở ô "Bạn là" trước khi thêm ảnh.')}
-  const kh=id+'|'+tr;if(dangUp[kh])return toast('Ảnh trước đang gửi, chờ xong rồi thêm tiếp.');
-  const bao=t=>{dangUp[kh]=t;[].forEach.call(document.querySelectorAll('[data-dang-up]'),x=>{if(x.dataset.dangUp===kh)x.textContent=t})};
-  bao('⏳ Đang chuẩn bị ảnh…');inp.blur();renderList();const ids=[];let tong=0; // ids: ảnh máy này phải tự lưu (cầu nối cũ)
-  const nhan=(r,kq)=>{tong+=r.length;if(!kq.luu)ids.push(...r)};
-  try{
-    if(SV&&files.length>1){const datas=[];
-      for(let i=0;i<files.length;i++){bao(`⏳ Đang nén ảnh ${i+1}/${files.length}…`);datas.push(await nen(files[i]))}
-      for(let a=0;a<datas.length;a+=10){const phan=datas.slice(a,a+10);bao(`⏳ Đang gửi ${datas.length} ảnh…`);let kq={};
-        const r=phan.length>1?await guiAlbum(find(id)||{id},phan,tr,kq):null;
-        if(r)nhan(r,kq);else for(let i=0;i<phan.length;i++){kq={};nhan([await guiTg(find(id)||{id},phan[i],a+i,datas.length,tr,kq)],kq)}}
-      files.length=0}
-    for(let i=0;i<files.length;i++){
-      bao(`⏳ Đang gửi ảnh ${i+1}/${files.length}…`);
-      const data=await nen(files[i]);
-      if(tgAnh()){const kq={};nhan([await guiTg(find(id)||{id},data,i,files.length,tr,kq)],kq);continue}
-      const j=await fetch(API,{method:'POST',body:JSON.stringify({a:'anh',id,data,mime:'image/jpeg',ten:`${id}-${Date.now()}-${i+1}.jpg`})}).then(r=>r.json());
-      if(j.loi)throw new Error(j.loi);
-      if(!j.anh)throw new Error('cầu nối Google chưa được cập nhật để nhận ảnh');
-      nhan([j.anh],{});
-    }
-  }catch(err){toast('Gửi ảnh không được: '+(err&&err.message||err))}
-  if(tong){bao('⏳ Đang lưu ảnh vào đơn…');
-    for(let l=0;;l++)try{ // lưu hụt thì thử lại, không gửi lại Telegram
-      const o=find(id);if(ids.length)await api('patch',id,{[tr]:((o&&o[tr])||[]).filter(x=>!ids.includes(x)).concat(ids)});else await api('list');
-      toast(`✅ Đã thêm ${tong} ảnh cho ${id}`);break}
-    catch(err){if(l>=3){toast(ids.length?'Lưu ảnh vào đơn không được: '+(err&&err.message||err):'Ảnh đã lưu, danh sách sẽ tự cập nhật.');break}await new Promise(r=>setTimeout(r,2000*(l+1)))}}
-  delete dangUp[kh];renderList();
-}
+  const j={k:Date.now()+'-'+Math.random().toString(36).slice(2,7),id,tr,n:files.length,xong:0,ds:[],luuLai:null,url:files.map(f=>URL.createObjectURL(f)),tt:'nen'};
+  j.dich=soAnh(find(id)||{id},tr)+j.n;
+  hang.push(j);inp.value='';inp.blur();renderList();veHang();
+  for(let i=0;i<files.length;i++)try{j.ds.push(await nen(files[i]))}catch(err){j.url.splice(j.ds.length,1);j.n--;j.dich--;toast(err&&err.message||String(err))}
+  if(!j.n){boHang(j);return renderList()}
+  await catMay(j);j.tt='cho';chayHang()}
+function boHang(j){const i=hang.indexOf(j);if(i>=0)hang.splice(i,1);khoMay('xoa',j.k);veHang()}
+async function guiJob(j){
+  while(j.xong<j.ds.length||j.luuLai){
+    const o=orders.find(x=>x.id===j.id)||orders.find(x=>x.goc===j.id);if(!o)throw Object.assign(new Error('Không thấy đơn '+j.id),{bo:ready});
+    if(!j.luuLai){const phan=j.ds.slice(j.xong,j.xong+10),kq={};let r=phan.length>1&&SV?await guiAlbum(o,phan,j.tr,kq):null,n=phan.length;
+      if(!r){n=1;r=[tgAnh()?await guiTg(o,phan[0],j.xong,j.ds.length,j.tr,kq):(await cauNoi({a:'anh',id:o.id,data:phan[0],mime:'image/jpeg',ten:`${o.id}-${Date.now()}.jpg`})).anh]}
+      if(!r[0])throw new Error('cầu nối Google chưa được cập nhật để nhận ảnh');
+      r.forEach((f,i)=>{if(/^tg:/.test(f))tgFile[f.slice(3)]=URL.createObjectURL(b64Blob(phan[i]))}); // xem lại ngay, khỏi tải về
+      j.xong+=n;if(!kq.luu){j.luuLai=r;await catMay(j)}}
+    if(j.luuLai){const ids=j.luuLai;await api('patch',o.id,{[j.tr]:(o[j.tr]||[]).filter(x=>!ids.includes(x)).concat(ids)});j.luuLai=null}
+    await catMay(j);veHang()}}
+async function chayHang(){if(hangChay)return;hangChay=true;clearTimeout(hangHen);let j;
+  while(j=hang.find(x=>x.tt==='cho')){j.tt='gui';veHang();
+    try{await guiJob(j);try{await api('list')}catch(e){}boHang(j);toast(`✅ Đã gửi xong ${j.n} ảnh của đơn ${j.id}`)}
+    catch(err){if(err.bo){boHang(j);toast(err.message+' – bỏ ảnh đang chờ.')}else{j.tt='loi';veHang()}}
+    renderList()}
+  hangChay=false;if(hang.some(x=>x.tt==='loi'))hangHen=setTimeout(thuLaiAnh,20000)}
+function thuLaiAnh(){hang.forEach(j=>{if(j.tt==='loi')j.tt='cho'});if(ready)chayHang()}
+window.addEventListener('online',thuLaiAnh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)thuLaiAnh()});
+// Mở lại trang: gửi tiếp ảnh còn dở từ lần trước
+function moHang(){if(hangMo||chiXemQ())return;hangMo=true;khoMay('doc').then(L=>{(L||[]).forEach(x=>{if(!hang.some(j=>j.k===x.k))hang.push(Object.assign({},x,{n:x.ds.length,tt:'cho',url:x.ds.map(d=>URL.createObjectURL(b64Blob(d)))}))});if(hang.length){veHang();renderList();chayHang()}})}
 $('#list').addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target,id=f.closest('.card').dataset.id,btn=f.querySelector('button.pri');btn.disabled=true;
   const me=myName();
@@ -1120,12 +1135,12 @@ $('#list').addEventListener('click',async e=>{
         await api('patch',id,p);if(het)bao(!nx&&layKho(o)?'xong':'giao',id);
         toast(het?(!nx&&layKho(o)?`Khách đã nhận đủ hàng → Thu tiền`:`Đã xuất đủ hàng → Đang giao`):xong?`Xe ${x.bs} đã xuất đủ. Còn xe khác chưa xuất`:`Đã ghi nhận hàng ${diemTen(k)}. Còn chờ: ${con}`)}}
     else if(b.dataset.xuatXe!=null){const i=+b.dataset.xuatXe,x=o.xes[i];
-      if(await ask((o['anhXe'+i]||[]).length?`Xác nhận xe ${x.bs} đã xuất hàng (bốc ${x.diem.map(diemTen).join(' + ')})?`:`Xe ${x.bs} chưa có ảnh hàng trên xe. Vẫn xác nhận đã xuất hàng?`)){
+      if(await ask(soAnh(o,'anhXe'+i)?`Xác nhận xe ${x.bs} đã xuất hàng (bốc ${x.diem.map(diemTen).join(' + ')})?`:`Xe ${x.bs} chưa có ảnh hàng trên xe. Vẫn xác nhận đã xuất hàng?`)){
         b.disabled=true;const now=Date.now(),xes=o.xes.map((y,j)=>j===i?Object.assign({},y,{xuat:{by:myName(),at:now}}):y),het=xes.every(y=>y.xuat);
         await api('patch',id,het?{xes,status:GIAO,xuat:{by:myName(),at:now}}:{xes});if(het)bao('giao',id);
         toast(het?`Đủ ${xes.length} xe đã xuất → Đang giao`:`Đã ghi nhận xe ${x.bs}. Còn ${xes.filter(y=>!y.xuat).length} xe chưa xuất`)}}
     else if(b.dataset.giaoXe!=null){const i=+b.dataset.giaoXe,x=o.xes[i],con=o.xes.filter((y,j)=>j!==i&&!y.giao).length;
-      if(await ask(!con&&!(o.anh||[]).length?`Xe ${x.bs} là xe cuối. Đơn chưa có ảnh hàng đã giao, vẫn xác nhận đã giao xong?`:`Xác nhận xe ${x.bs} đã giao hàng tới khách?`)){
+      if(await ask(!con&&!soAnh(o,'anh')?`Xe ${x.bs} là xe cuối. Đơn chưa có ảnh hàng đã giao, vẫn xác nhận đã giao xong?`:`Xác nhận xe ${x.bs} đã giao hàng tới khách?`)){
         b.disabled=true;const now=Date.now(),xes=o.xes.map((y,j)=>j===i?Object.assign({},y,{giao:{by:myName(),at:now}}):y);
         if(!con){await api('patch',id,{xes,status:THU,xe:Object.assign({},o.xe||{},{giaoAt:now,giaoBy:myName()})});bao('xong',id);toast(`Đơn ${id} đã giao xong (đủ ${xes.length} xe) → Thu tiền`)}
         else{await api('patch',id,{xes});toast(`Đã ghi nhận xe ${x.bs}. Còn ${con} xe đang giao`)}}}
@@ -1153,10 +1168,10 @@ $('#list').addEventListener('click',async e=>{
     else if('traSale' in b.dataset){const ly=await askLy(`Trả đơn ${id} về cho sale ${o.sale||''} sửa (đang ở bước "${TEN_BUOC[o.status]}"). Sale sửa xong phải gửi Trưởng phòng duyệt lại từ đầu. Ghi cần sửa gì:`);if(ly){await api('patch',id,{status:NHAP,soan:null,xe:null,xes:null,xuat:null,xuatDiem:null,thu:null,su:(o.su||[]).concat({loai:'tra',tu:o.status,den:NHAP,ly,by:myName(),at:Date.now()})});bao('tra',id);toast(`Đã trả đơn ${id} về sale ${o.sale||''} sửa`)}}
     else if('back' in b.dataset){const i=STEP_ORDER.indexOf(o.status),to0=(t=>layKho(o)&&t==='xe'?'soan':layKho(o)&&t===GIAO?XUAT:t)(STEP_ORDER[i-1]),ly=i>0?await askLy(to0===NHAP?`Trả đơn ${id} về cho sale ${o.sale||''} sửa. Ghi cần sửa gì:`:`Trả đơn ${id} về bước "${TEN_BUOC[to0]}"? Ghi lý do:`):null;if(ly){const to=to0,p={status:to,su:(o.su||[]).concat({loai:'tra',tu:o.status,den:to,ly,by:myName(),at:Date.now()})};if(to==='soan')p.soan=null;if(to==='xe'){p.xe=null;p.xes=null;p.xuatDiem=null}if(to===XUAT){p.xuat=null;p.xuatDiem=null;if(nhieuXe(o))p.xes=o.xes.map(y=>Object.assign({},y,{xuat:null,giao:null,xuatDiem:null}))}if(to===THU)p.thu=null;if(to===GIAO&&o.xe){p.xe=Object.assign({},o.xe);delete p.xe.giaoAt;delete p.xe.giaoBy;if(nhieuXe(o))p.xes=o.xes.map(y=>Object.assign({},y,{giao:null}))}await api('patch',id,p);bao('tra',id);toast(to===NHAP?`Đã trả đơn ${id} về sale sửa`:`Đã trả đơn ${id} về ${TEN_BUOC[to]}`)}}
     else if('giaoXong' in b.dataset){if(!myName()){$('#me').focus();return toast('Nhập tên của bạn ở ô "Bạn là" trước khi xác nhận.')}
-      if(await ask((o.anh||[]).length?`Xác nhận đơn ${id} đã giao tới tay khách?`:`Đơn ${id} chưa có ảnh hàng đã giao. Vẫn xác nhận đã giao xong?`)){
+      if(await ask(soAnh(o,'anh')?`Xác nhận đơn ${id} đã giao tới tay khách?`:`Đơn ${id} chưa có ảnh hàng đã giao. Vẫn xác nhận đã giao xong?`)){
         b.disabled=true;await api('patch',id,{status:THU,xe:Object.assign({},o.xe||{},{giaoAt:Date.now(),giaoBy:myName()})});bao('xong',id);toast(`Đơn ${id} đã giao xong → Thu tiền`)}}
     else if('xuat' in b.dataset){if(!myName()){$('#me').focus();return toast('Nhập tên của bạn ở ô "Bạn là" trước khi xác nhận.')}
-      if(await ask((o.anhXe||[]).length?`Xác nhận đã xuất hàng đơn ${id} lên xe ${(o.xe&&o.xe.bs)||''}?`:`Đơn ${id} chưa có ảnh hàng trên xe. Vẫn xác nhận đã xuất hàng?`)){
+      if(await ask(soAnh(o,'anhXe')?`Xác nhận đã xuất hàng đơn ${id} lên xe ${(o.xe&&o.xe.bs)||''}?`:`Đơn ${id} chưa có ảnh hàng trên xe. Vẫn xác nhận đã xuất hàng?`)){
         b.disabled=true;if(layKho(o)){const now=Date.now();await api('patch',id,{status:THU,xuat:{by:myName(),at:now},xe:Object.assign({},o.xe||{},{giaoAt:now,giaoBy:myName()})});bao('xong',id);toast(`Đơn ${id}: khách đã nhận hàng → Thu tiền`)}
         else{await api('patch',id,{status:GIAO,xuat:{by:myName(),at:Date.now()}});bao('giao',id);toast(`Đơn ${id} đã xuất hàng → Đang giao`)}}}
     else if(b.dataset.xaAnh){const tr=b.dataset.truong||'anh';if(await ask('Bỏ ảnh này khỏi đơn '+id+'?')){await api('patch',id,{[tr]:(o[tr]||[]).filter(a=>a!==b.dataset.xaAnh)});toast('Đã bỏ ảnh')}}
@@ -1237,12 +1252,12 @@ try{const c=JSON.parse(localStorage.getItem('tk-cache')||'null');if(c){orders=c;
 (function(){let m='';try{m=localStorage.getItem('tk-ma')||''}catch(e){}if(!m||!dangNhap(m,false)){$('#login').hidden=false;setTimeout(()=>$('#ma').focus(),100)}})();
 load();setInterval(()=>{if(!document.hidden)load()},30000);
 /* ---------- Tự cập nhật bản web mới: điện thoại hay giữ bản cũ trong bộ nhớ ---------- */
-const BAN='2026-12-31a';
+const BAN='2026-12-31b';
 try{const e=document.getElementById('tgst');if(e)e.title='Bản web '+BAN;const v=document.createElement('div');v.style.cssText='font-size:11px;opacity:.7;color:#fff;margin-top:2px';v.textContent='Bản web: '+BAN;e&&e.parentNode&&e.parentNode.insertBefore(v,e.nextSibling)}catch(e){}
 function kiemBan(){if(/^file:/.test(location.protocol))return;
   fetch('trien-khai-ver.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===BAN||!/^[\w.-]{4,30}$/.test(v))return;
     // Đang gửi ảnh / đang mở hộp thoại / đang gõ thì để lúc khác
-    if(document.querySelector('input[type=file]:disabled')||!$('#dlg').hidden||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))return;
+    if(hang.length||!$('#dlg').hidden||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))return;
     let thu='';try{thu=sessionStorage.getItem('tk-thu-ban')||''}catch(e){}if(thu===v)return;try{sessionStorage.setItem('tk-thu-ban',v)}catch(e){}
     location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash)}).catch(()=>{})}
 kiemBan();setInterval(()=>{if(!document.hidden)kiemBan()},5*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)kiemBan()});
