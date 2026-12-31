@@ -264,8 +264,8 @@ const ask=m=>new Promise(r=>{const d=$('#dlg');$('#dlgMsg').textContent=m;d.hidd
 
 /* ---------- Gọi máy chủ Google Apps Script ---------- */
 const API='https://script.google.com/macros/s/AKfycbyCx6S3OWudfF4IL4me3W3pUAGKx0Bzq_FNLDyEnbFY-mx74sMNhNF83A3YWhtKXCH5/exec';
-let lastRaw='',soXong=30;
-function call(body){const ac=body.a==='list'&&typeof AbortController!=='undefined'?new AbortController():null,hz=ac?setTimeout(()=>ac.abort(),25000):0;return fetch(API,Object.assign({method:'POST',body:JSON.stringify(Object.assign({ma:MA},body))},ac?{signal:ac.signal}:{})).then(r=>{clearTimeout(hz);return r},e=>{clearTimeout(hz);throw new Error(ac&&ac.signal.aborted?'Mạng chậm, quá 25 giây chưa tải xong':'Không kết nối được mạng')}).then(r=>r.text()).then(t=>{try{return JSON.parse(t)}catch(e){throw new Error('Máy chủ Google đang chậm')}}).then(j=>{if(j.loi)throw new Error(j.loi);const raw=JSON.stringify(j.ds||[]);cuBan=!(j.v>=3);if(!!j.tg!==SV){SV=!!j.tg;try{document.getElementById('tgst').textContent=SV?'🔔 Telegram: Google gửi thông báo (không cần cài từng máy)':TGST}catch(e){}}if(raw===lastRaw&&!body.a.match(/save|patch|del/))return j;lastRaw=raw;orders=j.ds||[];try{localStorage.setItem('tk-cache',raw)}catch(e){}pending=false;renderList();if(!body.a.match(/patch/))setTimeout(guiCho,0);setTimeout(nhacThu,1500);return j})}
+let lastRaw='',soXong=30,googleLuuAnh=false; // googleLuuAnh: cầu nối tự lưu ảnh vào đơn và chống gửi trùng (bản 12)
+function call(body){const ac=body.a==='list'&&typeof AbortController!=='undefined'?new AbortController():null,hz=ac?setTimeout(()=>ac.abort(),25000):0;return fetch(API,Object.assign({method:'POST',body:JSON.stringify(Object.assign({ma:MA},body))},ac?{signal:ac.signal}:{})).then(r=>{clearTimeout(hz);return r},e=>{clearTimeout(hz);throw new Error(ac&&ac.signal.aborted?'Mạng chậm, quá 25 giây chưa tải xong':'Không kết nối được mạng')}).then(r=>r.text()).then(t=>{try{return JSON.parse(t)}catch(e){throw new Error('Máy chủ Google đang chậm')}}).then(j=>{if(j.loi)throw new Error(j.loi);const raw=JSON.stringify(j.ds||[]);cuBan=!(j.v>=3);googleLuuAnh=!!j.luuAnh;if(!!j.tg!==SV){SV=!!j.tg;try{document.getElementById('tgst').textContent=SV?'🔔 Telegram: Google gửi thông báo (không cần cài từng máy)':TGST}catch(e){}}if(raw===lastRaw&&!body.a.match(/save|patch|del/))return j;lastRaw=raw;orders=j.ds||[];try{localStorage.setItem('tk-cache',raw)}catch(e){}pending=false;renderList();if(!body.a.match(/patch/))setTimeout(guiCho,0);setTimeout(nhacThu,1500);return j})}
 function api(fn,a,b){
   if(fn!=='list'&&chiXemQ())return Promise.reject(new Error('Mã này chỉ để xem, không sửa được đơn'));
   if(fn==='save'&&!cuBan)a=Object.assign({},a,{_cot:cot(a)});
@@ -857,10 +857,11 @@ function doiXeBox(o,i,x){if(!toanQuyen()||x.xuat)return '';const nm='dx-'+o.id+'
     <button type="button" class="pri" data-doi-xe="${i}">🔄 Lưu xe mới &amp; báo các nhóm</button></details>`}
 function anhChiXem(o){const ks=Object.keys(o).filter(k=>/^anh(Xe\d*)?$/.test(k)&&(o[k]||[]).length).sort();if(!ks.length)return '';
   return `<div class="act">${ks.map(k=>khoiAnh(o,k,k==='anh'?'Ảnh hàng đã giao':'Ảnh hàng trên xe'+(/\d/.test(k)&&nhieuXe(o)&&o.xes[+k.slice(5)]?' '+o.xes[+k.slice(5)].bs:''),'')).join('')}</div>`}
+const dangUp={}; // ảnh đang gửi dở: danh sách có vẽ lại thì vẫn hiện "Đang gửi", không cho chọn gửi lần 2
 function khoiAnh(o,tr,nhan,nut){const ds=o[tr]||[],coUp=!cuBan||tgAnh();
   const anh=ds.map(a=>`<div>${/^tg:/.test(a)?`<a data-tg="${esc(a.slice(3))}" target="_blank" rel="noopener"><img alt="${esc(nhan)} (Telegram)"></a>`:`<a href="${esc(anhUrl(a))}" target="_blank" rel="noopener"><img src="${esc(anhNho(a))}" alt="${esc(nhan)}" loading="lazy"></a>`}${nut?`<button type="button" data-xa-anh="${esc(a)}" data-truong="${tr}" aria-label="Bỏ ảnh">×</button>`:''}</div>`).join('');
   return `<div><label>${esc(nhan)}${ds.length?` (${ds.length})`:''}</label>${anh?`<div class="anh">${anh}</div>`:''}
-    ${!nut?'':coUp?`<label class="up" style="margin-top:6px"><input type="file" accept="image/*" multiple data-up-anh="${tr}">${nut}</label>`:`<div class="hint" style="margin:6px 0 0">Để thêm ảnh: mở link cài đặt Telegram (quản lý gửi trong nhóm) trên máy này một lần.</div>`}</div>`}
+    ${!nut?'':dangUp[o.id+'|'+tr]?`<div class="up" data-dang-up="${esc(o.id+'|'+tr)}" style="margin-top:6px;cursor:default">${esc(dangUp[o.id+'|'+tr])}</div><div class="hint" style="margin:4px 0 0">Giữ nguyên trang này, đừng chuyển sang Telegram cho tới khi báo xong.</div>`:coUp?`<label class="up" style="margin-top:6px"><input type="file" accept="image/*" multiple data-up-anh="${tr}">${nut}</label>`:`<div class="hint" style="margin:6px 0 0">Để thêm ảnh: mở link cài đặt Telegram (quản lý gửi trong nhóm) trên máy này một lần.</div>`}</div>`}
 /* ---------- Bảng tổng hợp đầu trang ---------- */
 // Lúc đơn vào bước hiện tại (để cảnh báo nằm lâu)
 function vaoBuoc(o){const st=o.status,X=o.xe||{},c=[];
@@ -994,11 +995,14 @@ function b64Blob(b){const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.l
 const xeAnh=(o,tr)=>{const k=/^anhXe\d+$/.test(tr)?+tr.slice(5):-1;return k>=0&&nhieuXe(o)?o.xes[k]:(dsXe(o)[0]||{diem:diemDs(o)})};
 const capAnh=(o,tr,dem)=>{const x=xeAnh(o,tr);return `📷 ${/^anhXe/.test(tr)?'Ảnh hàng trên xe '+(x.bs||'')+' (bốc '+(x.diem||[]).map(diemTen).join(' + ')+')':'Ảnh hàng đã giao'} – ${tenDon(o)}${dem||''} (${o.id})${String(o.gc||'').trim()?'\n📝 Ghi chú: '+String(o.gc).trim().slice(0,300):''}`};
 // Gửi nhiều ảnh thành 1 album (1 thông báo). Cầu nối cũ chưa có album thì trả null để gửi từng ảnh như trước
-async function guiAlbum(o,datas,tr){const x=xeAnh(o,tr),j=await cauNoi({a:'album',id:o.id,nhom:/^anhXe/.test(tr)?nhomXe(x):'sale',caption:capAnh(o,tr,` (${datas.length} ảnh)`),ds:datas.map((d,i)=>({data:d,mime:'image/jpeg',ten:`${o.id}-${Date.now()}-${i+1}.jpg`}))});
+// Bản 12: mất mạng giữa chừng thì tự gửi lại, cầu nối nhận ra ảnh cũ nên nhóm không bị 2 tin
+async function guiCN(b,tr){if(!googleLuuAnh)return cauNoi(b);b=Object.assign({},b,{tr});
+  for(let l=0;;l++)try{return await cauNoi(b)}catch(e){if(l>=3||/^Sai mã/.test(e.message))throw e;await new Promise(r=>setTimeout(r,2000*(l+1)))}}
+async function guiAlbum(o,datas,tr,kq){const x=xeAnh(o,tr),j=await guiCN({a:'album',id:o.id,nhom:/^anhXe/.test(tr)?nhomXe(x):'sale',caption:capAnh(o,tr,` (${datas.length} ảnh)`),ds:datas.map((d,i)=>({data:d,mime:'image/jpeg',ten:`${o.id}-${Date.now()}-${i+1}.jpg`}))},tr);if(j.luu)kq.luu=true;
   return Array.isArray(j.anh)&&j.anh.length===datas.length?j.anh:null}
-async function guiTg(o,data,i,n,tr){const fd=new FormData(),x=xeAnh(o,tr);
+async function guiTg(o,data,i,n,tr,kq){const fd=new FormData(),x=xeAnh(o,tr);
   const cap=capAnh(o,tr,n>1?` (${i+1}/${n})`:'');
-  if(SV)return (await cauNoi({a:'anh',id:o.id,data,mime:'image/jpeg',ten:`${o.id}-${Date.now()}-${i+1}.jpg`,nhom:/^anhXe/.test(tr)?nhomXe(x):'sale',caption:cap})).anh;
+  if(SV){const j=await guiCN({a:'anh',id:o.id,data,mime:'image/jpeg',ten:`${o.id}-${Date.now()}-${i+1}.jpg`,nhom:/^anhXe/.test(tr)?nhomXe(x):'sale',caption:cap},tr);if(j.luu)kq.luu=true;return j.anh}
   fd.append('chat_id',/^anhXe/.test(tr)?(TG.nhom[nhomXe(x)]||nhomAnh()):nhomAnh());fd.append('caption',cap);fd.append('photo',b64Blob(data),o.id+'.jpg');
   const j=await fetch('https://api.telegram.org/bot'+TG.token+'/sendPhoto',{method:'POST',body:fd}).then(r=>r.json());
   if(!j.ok)throw new Error('Telegram: '+(j.description||'không gửi được'));const ph=j.result.photo;return 'tg:'+ph[ph.length-1].file_id}
@@ -1009,27 +1013,33 @@ function nen(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file
 async function upAnh(inp){
   const id=inp.closest('.card').dataset.id,tr=inp.dataset.upAnh||'anh',nutCu=inp.closest('.up').lastChild.textContent,files=[].slice.call(inp.files||[]),lb=inp.closest('.up');if(!files.length)return;
   if(!myName()){inp.value='';$('#me').focus();return toast('Nhập tên của bạn ở ô "Bạn là" trước khi thêm ảnh.')}
-  inp.disabled=true;const ids=[];
+  const kh=id+'|'+tr;if(dangUp[kh])return toast('Ảnh trước đang gửi, chờ xong rồi thêm tiếp.');
+  const bao=t=>{dangUp[kh]=t;[].forEach.call(document.querySelectorAll('[data-dang-up]'),x=>{if(x.dataset.dangUp===kh)x.textContent=t})};
+  bao('⏳ Đang chuẩn bị ảnh…');inp.blur();renderList();const ids=[];let tong=0; // ids: ảnh máy này phải tự lưu (cầu nối cũ)
+  const nhan=(r,kq)=>{tong+=r.length;if(!kq.luu)ids.push(...r)};
   try{
     if(SV&&files.length>1){const datas=[];
-      for(let i=0;i<files.length;i++){lb.lastChild.textContent=` Đang nén ảnh ${i+1}/${files.length}…`;datas.push(await nen(files[i]))}
-      for(let a=0;a<datas.length;a+=10){const phan=datas.slice(a,a+10);lb.lastChild.textContent=` Đang gửi ${datas.length} ảnh…`;
-        let r=phan.length>1?await guiAlbum(find(id)||{id},phan,tr):null;
-        if(!r){r=[];for(let i=0;i<phan.length;i++)r.push(await guiTg(find(id)||{id},phan[i],a+i,datas.length,tr))}
-        ids.push(...r)}
+      for(let i=0;i<files.length;i++){bao(`⏳ Đang nén ảnh ${i+1}/${files.length}…`);datas.push(await nen(files[i]))}
+      for(let a=0;a<datas.length;a+=10){const phan=datas.slice(a,a+10);bao(`⏳ Đang gửi ${datas.length} ảnh…`);let kq={};
+        const r=phan.length>1?await guiAlbum(find(id)||{id},phan,tr,kq):null;
+        if(r)nhan(r,kq);else for(let i=0;i<phan.length;i++){kq={};nhan([await guiTg(find(id)||{id},phan[i],a+i,datas.length,tr,kq)],kq)}}
       files.length=0}
     for(let i=0;i<files.length;i++){
-      lb.lastChild.textContent=` Đang gửi ảnh ${i+1}/${files.length}…`;
+      bao(`⏳ Đang gửi ảnh ${i+1}/${files.length}…`);
       const data=await nen(files[i]);
-      if(tgAnh()){ids.push(await guiTg(find(id)||{id},data,i,files.length,tr));continue}
+      if(tgAnh()){const kq={};nhan([await guiTg(find(id)||{id},data,i,files.length,tr,kq)],kq);continue}
       const j=await fetch(API,{method:'POST',body:JSON.stringify({a:'anh',id,data,mime:'image/jpeg',ten:`${id}-${Date.now()}-${i+1}.jpg`})}).then(r=>r.json());
       if(j.loi)throw new Error(j.loi);
       if(!j.anh)throw new Error('cầu nối Google chưa được cập nhật để nhận ảnh');
-      ids.push(j.anh);
+      nhan([j.anh],{});
     }
   }catch(err){toast('Gửi ảnh không được: '+(err&&err.message||err))}
-  if(ids.length){const o=find(id);inp.blur();try{await api('patch',id,{[tr]:((o&&o[tr])||[]).concat(ids)});toast(`Đã thêm ${ids.length} ảnh cho ${id}`)}catch(err){toast('Lưu ảnh vào đơn không được: '+(err&&err.message||err))}}
-  inp.disabled=false;inp.value='';lb.lastChild.textContent=nutCu;renderList();
+  if(tong){bao('⏳ Đang lưu ảnh vào đơn…');
+    for(let l=0;;l++)try{ // lưu hụt thì thử lại, không gửi lại Telegram
+      const o=find(id);if(ids.length)await api('patch',id,{[tr]:((o&&o[tr])||[]).filter(x=>!ids.includes(x)).concat(ids)});else await api('list');
+      toast(`✅ Đã thêm ${tong} ảnh cho ${id}`);break}
+    catch(err){if(l>=3){toast(ids.length?'Lưu ảnh vào đơn không được: '+(err&&err.message||err):'Ảnh đã lưu, danh sách sẽ tự cập nhật.');break}await new Promise(r=>setTimeout(r,2000*(l+1)))}}
+  delete dangUp[kh];renderList();
 }
 $('#list').addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target,id=f.closest('.card').dataset.id,btn=f.querySelector('button.pri');btn.disabled=true;
@@ -1227,7 +1237,7 @@ try{const c=JSON.parse(localStorage.getItem('tk-cache')||'null');if(c){orders=c;
 (function(){let m='';try{m=localStorage.getItem('tk-ma')||''}catch(e){}if(!m||!dangNhap(m,false)){$('#login').hidden=false;setTimeout(()=>$('#ma').focus(),100)}})();
 load();setInterval(()=>{if(!document.hidden)load()},30000);
 /* ---------- Tự cập nhật bản web mới: điện thoại hay giữ bản cũ trong bộ nhớ ---------- */
-const BAN='2026-12-30a';
+const BAN='2026-12-31a';
 try{const e=document.getElementById('tgst');if(e)e.title='Bản web '+BAN;const v=document.createElement('div');v.style.cssText='font-size:11px;opacity:.7;color:#fff;margin-top:2px';v.textContent='Bản web: '+BAN;e&&e.parentNode&&e.parentNode.insertBefore(v,e.nextSibling)}catch(e){}
 function kiemBan(){if(/^file:/.test(location.protocol))return;
   fetch('trien-khai-ver.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===BAN||!/^[\w.-]{4,30}$/.test(v))return;
