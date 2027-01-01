@@ -9,15 +9,24 @@ const moT=require('../../dot-1/kiem/chung.js');const CONG=+process.argv[2]||8784
  const DON={kh:'Anh Mẫu Một',sdt:'0900000555',diadiem:'15 đường Mẫu 9, Cần Giuộc',tg:dmy(2),cuoc:'700000',hang:[{ten:'Đá bazan khò mặt',qc:'30x60x3',sl:'28',gia:'370000'}],tam:30};
  console.log('— Điện thoại, trang Tạo đơn nằm trong khung của trang Báo giá');
  {const ctx=await ngu({viewport:{width:375,height:740},hasTouch:true,isMobile:true});const p=await ctx.newPage();await p.goto(`http://localhost:${CONG}/index.html#tao-don`);await p.waitForTimeout(900);const f=p.frames().find(x=>/tao-don\.html/.test(x.url()));
-  await go(f,DON);kt('chưa lưu thì chưa có nút 🚚',!(await f.isVisible('#trienkhai')));
+  kt('nút 🚚 có sẵn ngay từ đầu',await f.isVisible('#trienkhai'));await f.click('#trienkhai');kt('đơn trống: nhắc, không lưu, không chuyển',/Chưa/.test(await f.textContent('#msg'))&&/Chưa có đơn nào/.test(await f.textContent('#hist'))&&/index\.html/.test(p.url()),await f.textContent('#msg'));
+  await go(f,DON);
   const [tai]=await Promise.all([p.waitForEvent('download',{timeout:15000}),f.click('#xuat')]);kt('vẫn tải file như cũ',/\.png$/.test(tai.suggestedFilename()),tai.suggestedFilename());await f.waitForFunction(()=>!document.getElementById('xuat').disabled);
-  kt('lưu xong hiện nút 🚚',await f.isVisible('#trienkhai'));kt('đơn đã lưu có nút 🚚 Triển khai',/🚚 Triển khai/.test(await f.textContent('#hist')));await f.locator('#hist').scrollIntoViewIfNeeded();await p.screenshot({path:'tudon/d1.png'});
-  await f.fill('#kh','Anh Mẫu Một B');kt('sửa sau khi lưu thì nút ẩn đi',!(await f.isVisible('#trienkhai')));await f.fill('#kh','Anh Mẫu Một');
-  await f.click('#hist [data-tk]');await p.waitForURL(/trien-khai\.html/);await p.waitForTimeout(400);kt('mở trang Triển khai ngay tại chỗ',/trien-khai\.html$/.test(p.url()),p.url());
+  kt('đơn đã lưu có nút 🚚 Triển khai',/🚚 Triển khai/.test(await f.textContent('#hist')));await f.locator('#hist').scrollIntoViewIfNeeded();await p.screenshot({path:'tudon/d1.png'});
+  const goi=await f.evaluate(()=>JSON.stringify(goiTK(orders()[0])));kt('gói chuyển sang không có đơn giá, tổng tiền, tạm ứng',!/370000|370\.000|11060000|3318000|tong|tamung|gia"/.test(goi)&&/700000/.test(goi),goi);
+  await f.click('#trienkhai');await p.waitForURL(/trien-khai\.html/);await p.waitForTimeout(400);kt('mở trang Triển khai ngay tại chỗ',/trien-khai\.html$/.test(p.url()),p.url());
   await p.fill('#ma',MA.tu);await p.waitForTimeout(900);const x=await hoi(p);kt('form điền đúng',x.kh==='Anh Mẫu Một'&&x.sdt==='0900000555'&&x.dc===DON.diadiem&&x.cuoc==='700.000'&&x.hang[0]==='Đá bazan khò mặt|28',x);kt('số tấn tự tính theo độ dày',x.tan==='2,27',x.tan);kt('không còn chỗ nào phải xem',/mọi ô đã có/.test(x.bao),x.bao);
-  kt('tiền: tổng, ứng 30%, còn thu',/11\.060\.000/.test(x.bao)&&/3\.318\.000/.test(x.bao)&&/7\.742\.000/.test(x.bao),x.bao);
+  const toan=await p.evaluate(()=>document.body.innerText);kt('không thấy tiền hàng ở trang Triển khai',!/11\.060|3\.318|7\.742|370\.000/.test(toan));
   await p.click('[data-td-gui]');await p.waitForTimeout(300);await p.click('#xlGui');await p.waitForTimeout(900);const o=api.run_({ma:MA.tu,a:'list'}).ds.find(o=>o.kh==='Anh Mẫu Một');kt('đơn lên bước Duyệt: chỉ 2 lần bấm',o&&o.status==='duyet',o&&o.status);
   await p.goBack();await p.waitForTimeout(1200);const g=p.frames().find(x=>/tao-don\.html/.test(x.url()));kt('quay lại thấy ✅ Đã triển khai',/✅ Đã triển khai/.test(await g.textContent('#hist')),await g.textContent('#hist'));await g.locator('#hist').scrollIntoViewIfNeeded();await p.screenshot({path:'tudon/d2.png'});
+  kt('đã lưu rồi bấm 🚚 thì không lưu thêm bản nữa',(await g.evaluate(()=>orders().length))===1,await g.evaluate(()=>orders().length));
+  // Sale QUÊN LƯU: gõ xong bấm 🚚 luôn
+  await g.click('#moi');await go(g,Object.assign({},DON,{kh:'Chú Quên Lưu',sdt:'0900000558',hang:[{ten:'Đá ong',qc:'30x60x2',sl:'15',gia:'250000'}]}));await g.click('#trienkhai');await p.waitForURL(/trien-khai\.html/);await p.waitForTimeout(900);const z=await hoi(p);kt('quên lưu mà bấm 🚚: form vẫn điền đủ',z.kh==='Chú Quên Lưu'&&z.hang[0]==='Đá ong|15',z);
+  await p.goBack();await p.waitForTimeout(1200);const g2=p.frames().find(x=>/tao-don\.html/.test(x.url()));kt('và đơn đã tự lưu trên máy',(await g2.evaluate(()=>orders().length))===2&&/Chú Quên Lưu/.test(await g2.textContent('#hist')),await g2.textContent('#hist'));
+  // Mở lại đơn cũ, không sửa gì, bấm 🚚: không sinh thêm bản; sửa rồi bấm thì lưu thành bản mới
+  await g2.locator('#hist [data-open]').nth(1).click();await p.waitForTimeout(200);await g2.click('#trienkhai');await p.waitForURL(/trien-khai\.html/);await p.waitForTimeout(700);kt('mở lại đơn đã triển khai rồi bấm 🚚: trang kia hỏi trước',await p.isVisible('#dlg')&&/đã triển khai rồi/.test(await p.textContent('#dlgMsg')),await p.textContent('#dlgMsg'));
+  await p.goBack();await p.waitForTimeout(1200);const g3=p.frames().find(x=>/tao-don\.html/.test(x.url()));kt('không sinh thêm bản lưu',(await g3.evaluate(()=>orders().length))===2);
+  await g3.locator('#hist [data-open]').nth(1).click();await g3.fill('#kh','Anh Mẫu Một Sửa');await g3.click('#trienkhai');await p.waitForURL(/trien-khai\.html/);await p.waitForTimeout(700);await p.goBack();await p.waitForTimeout(1200);const g4=p.frames().find(x=>/tao-don\.html/.test(x.url()));kt('sửa rồi bấm 🚚: lưu thành bản mới, bản cũ còn nguyên',(await g4.evaluate(()=>orders().length))===3&&/Anh Mẫu Một Sửa/.test(await g4.textContent('#hist')),await g4.evaluate(()=>orders().map(o=>o.ten)));
   await ctx.close()}
  console.log('— Máy tính, trang Tạo đơn mở riêng');
  {const ctx=await ngu({viewport:{width:1280,height:900}});const p=await ctx.newPage();await p.goto(`http://localhost:${CONG}/tao-don.html`);await p.waitForTimeout(600);

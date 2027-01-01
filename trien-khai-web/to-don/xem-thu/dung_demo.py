@@ -25,8 +25,8 @@ def g(a,b):
 # tệp của chính trang (bộ đọc chữ, ảnh mẫu) thì tải thật, còn lại đi vào máy chủ giả
 g("window.fetch=function(u,o){var q={};","var that=window.fetch;window.fetch=function(u,o){if(/^(doc-anh\\/|mau-don\\.jpg$)/.test(String(u)))return that.call(window,u,o);var q={};")
 g("if(q.a==='save'){x=Object.assign({},q.don);delete x._cot;M.ds=L=L.filter(function(y){return y.id!==x.id}).concat(x)}","if(q.a==='save'){x=Object.assign({},q.don);delete x._cot;M.ds=L=L.filter(function(y){return y.id!==x.id}).concat(x);if(M.luu)M.luu(x)}")
-# đơn mẫu: 1 đơn chờ duyệt là đủ, đá rối ghi đúng tên, 1 đơn ở bước Thu tiền có số tiền từ tờ đơn
-g("var M={ds:donMau(),","function dsMau(){var n=0,t=0;return donMau().filter(function(o){return o.status!=='duyet'||!n++}).map(function(o){var r=0,k=0;o.items.forEach(function(i){if(i.ten==='Đá rối vàng'){i.ten='Đá rối vàng băm';i.qc='';i.vien=0;r+=i.m2}else if(i.dvt==='m2')k+=i.m2*(+i.qc.split('x')[2]||2)*.027;else if(i.dvt==='bao')k+=i.sl*(/15kg/.test(i.qc)?.015:.025)});if(r)o.tan=Math.round((k+r*.055)*100)/100;if(o.status==='Chờ thu tiền'&&!t++)o.don={id:'mau',so:'1',ma:'',ngay:'',tong:15400000,ung:4620000,con:10780000};return o})}\n  var M={ds:dsMau(),")
+# đơn mẫu: 1 đơn chờ duyệt là đủ, đá rối ghi đúng tên
+g("var M={ds:donMau(),","function dsMau(){var n=0;return donMau().filter(function(o){return o.status!=='duyet'||!n++}).map(function(o){var r=0,k=0;o.items.forEach(function(i){if(i.ten==='Đá rối vàng'){i.ten='Đá rối vàng băm';i.qc='';i.vien=0;r+=i.m2}else if(i.dvt==='m2')k+=i.m2*(+i.qc.split('x')[2]||2)*.027;else if(i.dvt==='bao')k+=i.sl*(/15kg/.test(i.qc)?.015:.025)});if(r)o.tan=Math.round((k+r*.055)*100)/100;return o})}\n  var M={ds:dsMau(),")
 g("M.lai=function(){M.ds=donMau();","M.lai=function(){M.ds=dsMau();")
 r('<script>\n(function(){\nconst $=','<script>\n'+mau+gia+'</script>\n<script>\n(function(){\nconst $=')
 r("tdHash();load();setInterval(()=>{if(!document.hidden)load()},30000);",open('dan.js',encoding='utf-8').read())

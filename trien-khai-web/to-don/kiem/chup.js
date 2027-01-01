@@ -1,0 +1,13 @@
+// Chụp màn hình trang Tạo đơn thật trên nhiều cỡ máy (khách bịa), lưu vào chup/. node chup.js <ts|mk|tp> <số tờ>
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path');const mau=process.argv[2],N=+process.argv[3]||3;
+const MAY={se:[375,553,2],ip11:[414,714,2],ip13:[390,664,3],max:[430,740,3],and360:[360,620,3],and412:[412,740,2.625],pc1366:[1366,625,1],pc1536:[1536,730,1.25],pc1920:[1920,950,1]};
+(async()=>{const S=JSON.parse(fs.readFileSync(`mau/${mau}.json`)),b=await chromium.launch(),F=path.join(__dirname,'../ocr/node_modules/@fontsource/tinos/files/');
+ const css=[['400','normal'],['700','normal'],['400','italic'],['700','italic']].map(([w,s])=>['latin','latin-ext','vietnamese'].map(k=>{const f=F+`tinos-${k}-${w}-${s}.woff2`;if(!fs.existsSync(f))return'';const R={latin:'U+0000-00FF,U+2000-206F','latin-ext':'U+0100-02AF',vietnamese:'U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB'}[k];return`@font-face{font-family:Tinos;font-weight:${w};font-style:${s};src:url(data:font/woff2;base64,${fs.readFileSync(f).toString('base64')}) format('woff2');unicode-range:${R}}`}).join('')).join('');
+ const ra=[];
+ await Promise.all(Object.keys(MAY).map(async m=>{const [w,h,k]=MAY[m],dt=w<900;const c=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:k,isMobile:dt,hasTouch:dt}),p=await c.newPage();
+  await c.route('https://fonts.googleapis.com/**',r=>r.fulfill({status:200,contentType:'text/css',body:css}));await c.route(/^https?:\/\/(?!localhost|fonts\.googleapis)/,r=>r.abort());
+  await p.goto('http://localhost:8781/index.html#tao-don');await p.waitForTimeout(900);const f=p.frames().find(x=>/tao-don\.html/.test(x.url()));
+  for(let i=0;i<N;i++){const s=S[i];await f.evaluate(o=>{load(o);if(o.pct)setPct(o.pct);renderSheet();},s);await p.waitForTimeout(350);await f.evaluate(()=>document.getElementById('pv').scrollIntoView({block:'start'}));await p.waitForTimeout(150);
+   const r=await f.evaluate(()=>{const e=document.getElementById('sheet').getBoundingClientRect();return{w:e.width,h:e.height,t:e.top,cao:innerHeight}});const t=await p.evaluate(()=>{const e=document.getElementById('tdf').getBoundingClientRect();return{t:e.top,h:e.height,cao:innerHeight}});
+   await p.screenshot({path:`chup/${mau}${i}_${m}.png`});if(!i)ra.push(`${m}: tờ đơn rộng ${Math.round(r.w*k)} điểm ảnh (chữ ${(19*r.w/1000*k).toFixed(1)}), cao ${Math.round(r.h)} trong khung ${h}, thấy ${Math.round(Math.min(1,(h-t.t-r.t)/r.h)*100)}%`)}
+  await c.close()}));console.log(mau+'\n  '+ra.sort().join('\n  '));await b.close()})().catch(e=>{console.log('HỎNG',e.message.slice(0,600));process.exit(1)});

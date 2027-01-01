@@ -10,4 +10,4 @@ s=open('node_modules/tesseract.js/dist/worker.min.js',encoding='utf-8').read();i
 b=s.encode();assert b[i:i+4]==b'data','bản worker khác, xem lại';open(sys.argv[1]+'/worker.min.js','wb').write(b[:i]+b'code'+b[i+4:])
 P
 f=$(ls node_modules/@tesseract.js-data/vie/4.0.0_best_int/vie.traineddata*); case "$f" in *.gz) gzip -dc "$f";; *) cat "$f";; esac | base64 -w0 > "$RA/vie.txt"
-cp "$(dirname "$(realpath "$OLDPWD/$0" 2>/dev/null || echo "$0")")/docanh.js" "$RA/" 2>/dev/null || true; rm -rf "$CHO"; ls -la "$RA"
+cp node_modules/tesseract.js/LICENSE.md "$RA/LICENSE.txt"; cp "$(dirname "$(realpath "$OLDPWD/$0" 2>/dev/null || echo "$0")")/docanh.js" "$RA/" 2>/dev/null || true; rm -rf "$CHO"; ls -la "$RA"
