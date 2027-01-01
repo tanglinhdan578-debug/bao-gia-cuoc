@@ -3,7 +3,7 @@ const MA=JSON.parse(process.env.TK_MA||'{}'); // mã truy cập KHÔNG để tro
 process.env.GS=process.env.GS||'/tmp/claude-0/s/022764382223/scratchpad/main-wt/trien-khai-web/Code.gs';
 const {chromium}=require('playwright');const M=require('../gsmock');
 const G={'-1':'TP','-2':'KHO','-3':'XE','-4':'SALE'};
-module.exports=async function(opt){opt=Object.assign({cong:8769},opt);const tgLog=[];const ym=(d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))(new Date());
+module.exports=async function(opt){opt=Object.assign({cong:8769},opt);opt.cong=process.env['CONG_'+opt.cong]||opt.cong;const tgLog=[];const ym=(d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))(new Date());
   const d0=new Date();d0.setDate(0);const truoc=d0.getFullYear()+'-'+String(d0.getMonth()+1).padStart(2,'0');
   const {api,book}=M({[truoc]:[['h']],[ym]:[['h']]},tgLog);const b=await chromium.launch();let seen=0,dung=0,sai=0,mat=false,tre=0;
   const T={b,api,book,tgLog,loi:[],goi:[]};
