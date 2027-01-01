@@ -19,7 +19,14 @@ var MA = ['24d17c29e37f3e1408717cd9', '81e5d2bf35fb9eeaad1a048c', 'c9b605a77a776
 var ST = { duyet: 'Chờ duyệt', soan: 'Chờ soạn hàng', xe: 'Chờ điều xe', xong: 'Đã xong' };
 
 function doGet(e) { return out_(run_(e.parameter)); }
-function doPost(e) { return out_(run_(JSON.parse(e.postData.contents))); }
+function doPost(e) {
+  var p = JSON.parse(e.postData.contents);
+  try { return out_(run_(p)); }
+  catch (x) { // cầu nối tự hỏng: ghi lại rồi vẫn báo về trang như trước
+    try { ghiLoi_([[Date.now(), 'cầu nối', (p.a || '') + ' ' + (p.id || (p.don || {}).id || '') + ': ' + (x && x.message || x), 1]], '', '13', ''); } catch (y) {}
+    throw x;
+  }
+}
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 function run_(p) {
@@ -37,6 +44,7 @@ function run_(p) {
   }
   // Đọc / ghi / xoá đơn cũng phải có mã đăng nhập đúng (link cầu nối nằm công khai trong trang web)
   if (!dungMa_(p.ma)) return { loi: 'Sai mã truy cập – tải lại trang web rồi đăng nhập lại' };
+  if (p.a === 'loi') { ghiLoi_(p.ds || [], p.ai, p.ban, p.may); return { ok: 1 }; }
   // Chỉ lúc GHI mới cần khoá (để 2 người ghi cùng lúc không đè nhau). Đọc danh sách không khoá -> không phải xếp hàng chờ.
   if (p.a === 'save' || p.a === 'patch' || p.a === 'del') {
     var lock = LockService.getScriptLock();
@@ -60,7 +68,16 @@ function run_(p) {
   // Trang web hiện đơn của tháng này và tháng trước
   var now = homNay_(), ds = [];
   [truoc_(now), now].forEach(function (k) { var f = file_(k, false); if (f) ds = ds.concat(ds_(f.getSheetByName('Đơn hàng'))); });
-  return { ds: ds, v: 3, tg: coTG_() ? 1 : 0, luuAnh: 1 };
+  return { ds: ds, v: 3, tg: coTG_() ? 1 : 0, luuAnh: 1, loiWeb: 1 };
+}
+
+// Trang "Lỗi web" trong file MẪU: lỗi các máy gặp, để người làm web xem và sửa. Giữ khoảng 400 dòng gần nhất
+function ghiLoi_(ds, ai, ban, may) {
+  var ss = SpreadsheetApp.openById(MAU_ID), sh = ss.getSheetByName('Lỗi web');
+  if (!sh) { sh = ss.insertSheet('Lỗi web', ss.getSheets().length); sh.appendRow(['Lúc', 'Trang', 'Lỗi', 'Số lần', 'Ai', 'Bản web', 'Máy']); }
+  var chu = function (x) { x = String(x || '').slice(0, 300); while (x && '=+-@'.indexOf(x.charAt(0)) >= 0) x = x.slice(1); return x; };
+  ds.slice(0, 25).forEach(function (x) { sh.appendRow([new Date(+x[0] || Date.now()), chu(x[1]), chu(x[2]), +x[3] || 1, chu(ai), chu(ban), chu(may)]); });
+  if (sh.getLastRow() > 600) sh.deleteRows(2, 200);
 }
 
 function homNay_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM'); }
