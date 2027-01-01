@@ -168,6 +168,11 @@ body.coChon{padding-bottom:130px}body.coChon .toast{bottom:136px}
 /* ---------- Chạm là ăn ngay ---------- */
 a,button,summary,label,input,select,textarea{touch-action:manipulation}
 button:not(:disabled):active,nav a:active,summary:active,.up:active,.seg label:active span{opacity:.55}
+/* Điền sẵn từ tờ đơn đặt hàng */
+.toDon{background:#e8f7ef;border:1.5px solid var(--g);border-radius:12px;padding:12px 14px;margin:0 0 16px;display:grid;gap:8px}.toDon[hidden]{display:none}.toDon.can{background:#fffbe6;border-color:#e0b400}.toDon p{margin:0;font-size:15px}.toDon ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}.toDon li button{display:block;width:100%;min-height:0;padding:6px 0;border:0;background:none;text-align:left;font-size:15px;font-weight:400;line-height:1.4;color:var(--ink)}.toDon li.ok button{color:#5d6d64;text-decoration:line-through}
+.tdNut{display:flex;flex-wrap:wrap;align-items:center;margin:-4px}.tdNut>*{margin:4px}.tdNut .pri{flex:1 1 190px}.tdAnh{display:block;padding:0;width:100%;height:150px;overflow:hidden;border-radius:8px;background:#fff;position:relative}.tdAnh img{display:block;width:100%}.tdAnh:after{content:"Bấm để xem hết ảnh";position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.65);color:#fff;border-radius:6px;padding:2px 8px;font-size:13px}@media(min-width:900px){.tdAnh{height:230px}.tdAnh img{width:auto;max-width:640px;margin:0 auto}}.tdAnh.to{height:auto}.tdAnh.to:after{content:"Thu gọn"}
+.tdBar{height:10px;border-radius:9px;background:#cfe9db;overflow:hidden}.tdBar i{display:block;height:100%;background:var(--g);transition:width .25s}
+#f .tdX{outline:2px solid #e0b400;outline-offset:5px;border-radius:8px}#anhDonO{margin:0 0 16px;background:#fff}#anhDonO small{display:none;font-weight:400}@media(hover:hover) and (pointer:fine){#anhDonO small{display:inline;margin-left:6px}}#anhDonO[hidden],#f.suaHang #anhDonO,#f.dangSua #anhDonO{display:none}
 </style>
 </head>
 <body>
@@ -198,6 +203,8 @@ button:not(:disabled):active,nav a:active,summary:active,.up:active,.seg label:a
   <section id="v-tao-don" hidden>
     <div class="bar"><div><h2 id="f-title">Sale tạo đơn triển khai</h2><p id="f-desc">Điền xong, bấm kiểm tra lại rồi gửi Trưởng phòng duyệt.</p></div></div>
     <form id="f" class="form" autocomplete="off">
+      <div id="toDon" class="toDon" aria-live="polite" hidden></div>
+      <label class="up" id="anhDonO"><input type="file" accept="image/*" id="anhDon">📷 Điền từ ảnh chụp đơn đặt hàng <small>hoặc bấm Ctrl + V để dán ảnh</small></label>
       <fieldset class="chiTao">
         <legend>Sale phụ trách</legend>
         <div class="seg" id="saleSeg"></div>
@@ -561,7 +568,7 @@ function load(){if(/DAN_LINK_CAU_NOI/.test(API)){$('#st').hidden=false;$('#st').
   // Đã có dữ liệu lưu trong máy thì vẫn xem/làm bình thường, chỉ báo khi chậm thật lâu
   let cham=setTimeout(function bao1(lan){if(ready)return;const coSan=orders.length>0;if(coSan&&lan!==2){cham=setTimeout(()=>bao1(2),7000);return}
     $('#st').hidden=false;$('#st').textContent=coSan?'Mạng đang chậm – đang hiện dữ liệu lần trước, vẫn đang tải bản mới…':'Đang tải dữ liệu, mạng hơi chậm, chờ chút…'},8000);
-  api('list').then(()=>{const dau=!ready;ready=true;loiLien=0;$('#st').hidden=true;if(dau&&view==='dieu-xe')renderList();else hienAnhTg($('#list'));chuyenThang();moHang();day()},err=>{loiLien++;
+  api('list').then(()=>{const dau=!ready;ready=true;loiLien=0;$('#st').hidden=true;if(dau)setTimeout(tdTiep,0);if(dau&&view==='dieu-xe')renderList();else hienAnhTg($('#list'));chuyenThang();moHang();day()},err=>{loiLien++;
     // Đã có dữ liệu rồi thì chỉ báo nhẹ, tự thử lại sau 5 giây; chưa có thì báo rõ
     if((ready||orders.length)&&loiLien<3){$('#st').hidden=true}
     else{$('#st').hidden=false;$('#st').textContent='Chưa tải được dữ liệu ('+(err&&err.message||err)+'). Trang đang tự thử lại…'}
@@ -592,7 +599,7 @@ function dangNhap(ma,luu){const u=NGUOI[bam(String(ma).replace(/\D/g,''))];if(!u
   $('#me').value=USER.ten;$('#meTen').textContent=USER.ten;try{if(luu)localStorage.setItem('tk-ma',ma)}catch(e){}
   [].forEach.call(document.querySelectorAll('nav a'),a=>a.hidden=!duocXem(a.dataset.v));
   if(USER.q==='sale'&&SALES.includes(USER.ten)&&!saleVal())setSale(USER.ten);
-  $('#login').hidden=true;go(duocXem(view)?view:QUYEN[USER.q][0]);counts();return true}
+  $('#login').hidden=true;go(duocXem(view)?view:QUYEN[USER.q][0]);counts();if(ready||orders.length)setTimeout(tdTiep,0);return true}
 $('#fLogin').addEventListener('submit',e=>{e.preventDefault();const m=$('#ma').value.trim();if(!dangNhap(m,true)){$('#maErr').textContent='Mã không đúng, nhập lại.';$('#ma').value='';$('#ma').focus()}else load()});
 $('#ma').addEventListener('input',()=>{$('#maErr').textContent='';if($('#ma').value.length===4){const m=$('#ma').value;if(!dangNhap(m,true)){$('#maErr').textContent='Mã không đúng, nhập lại.';$('#ma').value=''}else load()}});
 $('#doiNguoi').onclick=()=>{try{localStorage.removeItem('tk-ma')}catch(e){}location.reload()};
@@ -617,8 +624,8 @@ function calcItem(it){
 }
 
 /* ---------- Form tạo đơn ---------- */
-const DVT={m2:'m² (đá)',tan:'tấn',kg:'kg',lit:'lít',bao:'bao',vien:'viên',kien:'kiện',thung:'thùng',cai:'cái',cuon:'cuộn',lop:'lớp'};
-const DVT_CHON={m2:'m² (đá)',tan:'tấn',kg:'kg',lit:'lít (1 lít = 1kg)',bao:'bao (25kg)',vien:'viên',kien:'kiện',thung:'thùng',cai:'cái',cuon:'cuộn',lop:'lớp'};
+const DVT={m2:'m² (đá)',tan:'tấn',kg:'kg',lit:'lít',bao:'bao',vien:'viên',kien:'kiện',thung:'thùng',cai:'cái',cuon:'cuộn',lop:'lớp',md:'m dài',bo:'bộ'};
+const DVT_CHON={m2:'m² (đá)',tan:'tấn',kg:'kg',lit:'lít (1 lít = 1kg)',bao:'bao (25kg)',vien:'viên',kien:'kiện',thung:'thùng',cai:'cái',cuon:'cuộn',lop:'lớp',md:'mét dài',bo:'bộ'};
 /* Danh mục sản phẩm (tên, quy cách, đơn vị, mã hàng) – gõ vài chữ ở ô Tên sản phẩm để chọn nhanh */
 const SP=[["Đá ong","30x60x2","m2","TN-306020"],["Đá ong","30x60x3","m2","TN-306030"],["Đá ong","30x30x2","m2",""],["Đá ong","40x40x2","m2",""],["Đá ong","60x60x2","m2",""],["Đá ong","60x60x3","m2",""],["Đá ong","10x10x2","m2","TN-101020"],["Đá ong","10x20x2","m2","TN-102020"],["Đá ong","20x20x2","m2","TN-202020"],["Đá ong","15x30x2","m2",""],["Đá ong","10x60x2","m2","TN-106020"],["Đá ong","15x60x2","m2","TN-156020"],["Đá ong","20x60x2","m2","TN-206020"],["Đá ong","30x60x1.2","m2","TN-306012"],["Đá ong","20x60x1.2","m2","TN-206012"],["Đá ong","15x60x1.2","m2","TN-156012"],["Đá ong","10x60x1.2","m2","TN-106012"],["Đá ong quay","10x10","vien","DOQ-1010"],["Đá ong quay","10x20","vien","DOQ-1020"],["Đá ong quay","20x20","vien","DOQ-2020"],["Đá ong quay","20x30","vien","DOQ-2030"],["Đá bazan đen khò","30x60x2","m2","BZDK-306020"],["Đá bazan đen khò","30x60x3","m2",""],["Đá bazan đen khò","30x30x2","m2","BZDK-303020"],["Đá bazan đen khò","40x40x2","m2",""],["Đá bazan đen khò","60x60x2","m2",""],["Đá bazan đen khò","60x60x3","m2",""],["Đá bazan đen khò","10x10x2","m2","BZDK-101020"],["Đá bazan đen khò","10x20x2","m2",""],["Đá bazan đen khò","20x20x2","m2","BZDK-202020"],["Đá bazan đen khò","15x30x2","m2",""],["Đá bazan đen khò","10x60x2","m2",""],["Đá bazan đen khò","15x60x2","m2",""],["Đá bazan đen khò","20x60x2","m2",""],["Đá bazan đen khò","30x60x1.2","m2",""],["Đá bazan đen khò","20x60x1.2","m2",""],["Đá bazan đen khò","15x60x1.2","m2",""],["Đá bazan đen khò","10x60x1.2","m2",""],["Đá bazan đen khò","10x10x3","m2","BZDK-101030"],["Đá Bìa","","kien","ĐB"],["Đá Bìa Bazan","","m2","ĐBBZ"],["Đá sọc dưa","30x60x2","m2","SD-306020"],["Đá sọc dưa","30x60x3","m2",""],["Đá sọc dưa","30x30x2","m2",""],["Đá sọc dưa","40x40x2","m2",""],["Đá sọc dưa","60x60x2","m2",""],["Đá sọc dưa","60x60x3","m2",""],["Đá sọc dưa","10x10x2","m2","SD-101020"],["Đá sọc dưa","10x20x2","m2",""],["Đá sọc dưa","20x20x2","m2",""],["Đá sọc dưa","15x30x2","m2",""],["Đá sọc dưa","10x60x2","m2",""],["Đá sọc dưa","15x60x2","m2",""],["Đá sọc dưa","20x60x2","m2",""],["Đá sọc dưa","30x60x1.2","m2",""],["Đá sọc dưa","20x60x1.2","m2",""],["Đá sọc dưa","15x60x1.2","m2",""],["Đá sọc dưa","10x60x1.2","m2",""],["Rối xám vàng","22 lớp","kien","RXV"],["Đá rối vàng cổ điển","","m2","RVCD"],["Đá rối Trắng Sữa","","lop","ĐRTS"],["Đá rối vàng chẻ tay","40x60","m2","RVCT-4060"],["Đá rối vàng băm","","m2","RVB"],["Đá rối xanh đen","","kien","RXD"],["Đá rối vàng ánh kim","","kien","RVAK"],["Đá rối vàng hướng dương","","kien","RVHD"],["Đá rối vàng đa sắc","","kien","RVĐS"],["Đá xanh Thanh Hóa","30x60x2","m2","XTH-306020"],["Đá xanh Thanh Hóa","30x60x3","m2",""],["Đá xanh Thanh Hóa","30x30x2","m2",""],["Đá xanh Thanh Hóa","40x40x2","m2",""],["Đá xanh Thanh Hóa","60x60x2","m2",""],["Đá xanh Thanh Hóa","60x60x3","m2",""],["Đá xanh Thanh Hóa","10x10x2","m2",""],["Đá xanh Thanh Hóa","10x20x2","m2",""],["Đá xanh Thanh Hóa","20x20x2","m2",""],["Đá xanh Thanh Hóa","15x30x2","m2",""],["Đá xanh Thanh Hóa","10x60x2","m2",""],["Đá xanh Thanh Hóa","15x60x2","m2",""],["Đá xanh Thanh Hóa","20x60x2","m2",""],["Đá xanh Thanh Hóa","30x60x1.2","m2",""],["Đá xanh Thanh Hóa","20x60x1.2","m2",""],["Đá xanh Thanh Hóa","15x60x1.2","m2",""],["Đá xanh Thanh Hóa","10x60x1.2","m2",""],["Đá xanh đen Thanh Hóa","30x60x2","m2",""],["Đá xanh đen Thanh Hóa","30x60x3","m2",""],["Đá xanh đen Thanh Hóa","30x30x2","m2",""],["Đá xanh đen Thanh Hóa","40x40x2","m2",""],["Đá xanh đen Thanh Hóa","60x60x2","m2",""],["Đá xanh đen Thanh Hóa","60x60x3","m2",""],["Đá xanh đen Thanh Hóa","10x10x2","m2",""],["Đá xanh đen Thanh Hóa","10x20x2","m2",""],["Đá xanh đen Thanh Hóa","20x20x2","m2",""],["Đá xanh đen Thanh Hóa","15x30x2","m2",""],["Đá xanh đen Thanh Hóa","10x60x2","m2",""],["Đá xanh đen Thanh Hóa","15x60x2","m2",""],["Đá xanh đen Thanh Hóa","20x60x2","m2",""],["Đá xanh đen Thanh Hóa","30x60x1.2","m2",""],["Đá xanh đen Thanh Hóa","20x60x1.2","m2",""],["Đá xanh đen Thanh Hóa","15x60x1.2","m2",""],["Đá xanh đen Thanh Hóa","10x60x1.2","m2",""],["Đá xanh đen Thanh Hóa","","m2","XDTH"],["Đá chẻ phước hòa","30x60","vien","CTPH-3060"],["Đá bước dạo bazan","60x80x3","vien","BDBZ-608030"],["Đá bước dạo bazan","40x50x3","vien","BDBZ-405030"],["Đá bước dạo granite","30x60x6","vien","BDGRN-306060"],["Đá bốc đen","30x60x2","m2",""],["Đá bốc đen","30x60x3","m2",""],["Đá bốc đen","30x30x2","m2",""],["Đá bốc đen","40x40x2","m2",""],["Đá bốc đen","60x60x2","m2",""],["Đá bốc đen","60x60x3","m2",""],["Đá bốc đen","10x10x2","m2",""],["Đá bốc đen","10x20x2","m2",""],["Đá bốc đen","20x20x2","m2",""],["Đá bốc đen","15x30x2","m2",""],["Đá bốc đen","10x60x2","m2",""],["Đá bốc đen","15x60x2","m2",""],["Đá bốc đen","20x60x2","m2",""],["Đá bốc đen","30x60x1.2","m2",""],["Đá bốc đen","20x60x1.2","m2",""],["Đá bốc đen","15x60x1.2","m2",""],["Đá bốc đen","10x60x1.2","m2",""],["Đá bốc đen","10x10","m2","BDCT-1010"],["Đá bốc đen","10x20","m2","BDCT-1020"],["Đá bốc đen","15x30","m2","BDCT-1530"],["Đá bốc đen","30x60","m2","BDCT-3060"],["Đá Cubic chẻ tay","10x10x5","m2","CBCT-1010x5"],["Đá Cubic chẻ tay","10x10x10","m2","CBCT-1010x10"],["Đá ghép trắng sữa","10x50cm","m2","ĐGTS-1050"],["Đá Trung Đông Z Nhỏ","","m2","ĐTĐZN"],["Đá Trung Đông Z Lớn","","m2","ĐTĐZL"],["Đá Gabro khò","30x60x2","m2",""],["Đá Gabro khò","30x60x3","m2",""],["Đá Gabro khò","30x30x2","m2",""],["Đá Gabro khò","40x40x2","m2",""],["Đá Gabro khò","60x60x2","m2",""],["Đá Gabro khò","60x60x3","m2",""],["Đá Gabro khò","10x10x2","m2",""],["Đá Gabro khò","10x20x2","m2",""],["Đá Gabro khò","20x20x2","m2",""],["Đá Gabro khò","15x30x2","m2",""],["Đá Gabro khò","10x60x2","m2",""],["Đá Gabro khò","15x60x2","m2",""],["Đá Gabro khò","20x60x2","m2",""],["Đá Gabro khò","30x60x1.2","m2",""],["Đá Gabro khò","20x60x1.2","m2",""],["Đá Gabro khò","15x60x1.2","m2",""],["Đá Gabro khò","10x60x1.2","m2",""],["Đá Gabro khò","60x120x2","m2","GabroXDK"],["Slap Granite Hồng Mận","","m2","SGHM"],["Slap Granite Hồng Mận loại 2","","m2","SGHML2"],["Sân vườn gõ cạnh GT","2cm","kien","GT-20"],["Sân vườn gõ cạnh GT","3cm","kien","GT-30"],["Sân vườn gõ cạnh GT","5cm","kien","GT-50"],["Thạch anh trắng TAT","30x60x2","m2",""],["Thạch anh trắng TAT","30x60x3","m2",""],["Thạch anh trắng TAT","30x30x2","m2",""],["Thạch anh trắng TAT","40x40x2","m2",""],["Thạch anh trắng TAT","60x60x2","m2",""],["Thạch anh trắng TAT","60x60x3","m2",""],["Thạch anh trắng TAT","10x10x2","m2",""],["Thạch anh trắng TAT","10x20x2","m2",""],["Thạch anh trắng TAT","20x20x2","m2",""],["Thạch anh trắng TAT","15x30x2","m2",""],["Thạch anh trắng TAT","10x60x2","m2",""],["Thạch anh trắng TAT","15x60x2","m2",""],["Thạch anh trắng TAT","20x60x2","m2",""],["Thạch anh trắng TAT","30x60x1.2","m2",""],["Thạch anh trắng TAT","20x60x1.2","m2",""],["Thạch anh trắng TAT","15x60x1.2","m2",""],["Thạch anh trắng TAT","10x60x1.2","m2","TAT-106012"],["Thạch anh trắng TAT","20x60","m2","TAT-2060"],["Thạch anh trắng TAT","15x60","m2","TAT-1560"],["Thạch anh vàng TAV","30x60x2","m2","TAV-3060"],["Thạch anh vàng TAV","30x60x3","m2",""],["Thạch anh vàng TAV","30x30x2","m2",""],["Thạch anh vàng TAV","40x40x2","m2",""],["Thạch anh vàng TAV","60x60x2","m2",""],["Thạch anh vàng TAV","60x60x3","m2",""],["Thạch anh vàng TAV","10x10x2","m2",""],["Thạch anh vàng TAV","10x20x2","m2",""],["Thạch anh vàng TAV","20x20x2","m2",""],["Thạch anh vàng TAV","15x30x2","m2",""],["Thạch anh vàng TAV","10x60x2","m2",""],["Thạch anh vàng TAV","15x60x2","m2",""],["Thạch anh vàng TAV","20x60x2","m2",""],["Thạch anh vàng TAV","30x60x1.2","m2",""],["Thạch anh vàng TAV","20x60x1.2","m2",""],["Thạch anh vàng TAV","15x60x1.2","m2",""],["Thạch anh vàng TAV","10x60x1.2","m2",""],["Thạch anh vàng TAV","20x20","m2","TAV-2020"],["Thạch anh vàng TAV","10x20","m2","TAV-1020"],["Thạch anh vàng TAV","10x10","m2","TAV-1010"],["Đá tự nhiên Hoa Sơn Xanh","30x60x2","m2","HSX-306020"],["Đá tự nhiên Hoa Sơn Xanh","30x60x3","m2",""],["Đá tự nhiên Hoa Sơn Xanh","30x30x2","m2",""],["Đá tự nhiên Hoa Sơn Xanh","40x40x2","m2",""],["Đá tự nhiên Hoa Sơn Xanh","60x60x2","m2",""],["Đá tự nhiên Hoa Sơn Xanh","60x60x3","m2",""],["Đá tự nhiên Hoa Sơn Xanh","10x10x2","m2",""],["Đá tự nhiên Hoa Sơn Xanh","10x20x2","m2",""],["Đá tự nhiên Hoa Sơn Xanh","20x20x2","m2",""],["Đá tự nhiên Hoa Sơn Xanh","15x30x2","m2",""],["Đá tự nhiên Hoa Sơn Xanh","10x60x2","m2",""],["Đá tự nhiên Hoa Sơn Xanh","15x60x2","m2",""],["Đá tự nhiên Hoa Sơn Xanh","20x60x2","m2",""],["Đá tự nhiên Hoa Sơn Xanh","30x60x1.2","m2",""],["Đá tự nhiên Hoa Sơn Xanh","20x60x1.2","m2",""],["Đá tự nhiên Hoa Sơn Xanh","15x60x1.2","m2",""],["Đá tự nhiên Hoa Sơn Xanh","10x60x1.2","m2",""],["Sỏi vò vàng 24 (50kg)","","tan","SVV-24"],["Sỏi vò vàng 46 (50kg)","","tan","SVV-46"],["Sỏi vàng 12 (12kg)","","tan","SV-12"],["Sỏi vàng 1cm(12kg)","","tan","SV-1"],["Sỏi vàng 23 (12kg)","","tan","SV-23"],["Sỏi trắng 12 (15kg)","","tan","ST-12"],["Sỏi trắng 23 (15kg)","","tan","ST-23"],["Sỏi đen","","tan","SD"],["Sỏi xám đen 1-2cm","","tan","SXD-12"],["Sỏi xám đen 2-3cm","","tan","SXD-23"],["Sỏi củi (Đá cuội 30-40cm)","","tan","SC-30-40"],["Sỏi củi (Đá cuội 2-7cm)","","tan","SC-2-7"],["Sỏi củi (Đá cuội 5-10cm)","","tan","SC-5-10"],["Sỏi củi (Đá cuội 5-15cm)","","tan","SC-5-15"],["Sỏi củi (Đá cuội 80cm)","","tan","SC-80"],["Sỏi suối 1-2cm","1cm-2cm","tan","SS12"],["Sỏi suối 2-3cm","","tan","SS23"],["Sỏi suối 2-4mm","","tan","SS24"],["Sỏi vò granite","","tan","SVG"],["Dung dịch chống thấm AWS3000","","lit","AWS3000"],["Dung dịch chống thấm AWS6000","","lit","AWS6000"],["Pallet","","cai","Pallet"],["PE","","thung","PE"],["Lưới","","cuon","LƯỚI"],["KEO","","thung","KEO"],["Keo TC1 Trong nhà","","bao","KEO TC1"],["Keo C1 Trong nhà","","bao","KEO C1"],["Keo C2 ngoài trời","","bao","KEO C2"],["Đá dán lưới","31x62x2","m2","HPS"],["Đá dán lưới DL01","","m2","DL01"]];
 const boDau=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'d').toLowerCase();
@@ -632,7 +639,7 @@ let items=[blank()];
 function itemRow(it,i){
   return `<div class="item" data-i="${i}">
    <div class="ten"><label>Tên sản phẩm</label><input data-k="ten" value="${esc(it.ten)}" placeholder="Gõ vài chữ: ong 30, soi vang…" autocomplete="off"><div class="goi" hidden></div></div>
-   <div><label>Tính theo</label><select data-k="dvt">${Object.keys(DVT).map(v=>`<option value="${v}"${(it.dvt||'m2')===v?' selected':''}>${DVT_CHON[v]}</option>`).join('')}</select></div>
+   <div><label>Tính theo</label><select data-k="dvt">${Object.keys(DVT).filter(v=>!/^(md|bo)$/.test(v)||it.dvt===v).map(v=>`<option value="${v}"${(it.dvt||'m2')===v?' selected':''}>${DVT_CHON[v]}</option>`).join('')}</select></div>
    <div><label>Quy cách</label><input data-k="qc" value="${esc(it.qc)}" placeholder="${laM2(it)?'30x60x2':'VD: bao 50kg'}"></div>
    ${laM2(it)?`<div><label>Đơn vị</label><select data-k="unit">${[['auto','Tự nhận'],['cm','cm'],['mm','mm']].map(([v,l])=>`<option value="${v}"${it.unit===v?' selected':''}>${l}</option>`).join('')}</select></div>
    <div><label>Số m²</label><input data-k="m2" inputmode="decimal" value="${esc(it.m2)}"></div>
@@ -665,6 +672,7 @@ function updTan(){
   h.hidden=!t&&!thieu.length;
   h.innerHTML=(t?`Tổng ước tính ≈ <b>${fmt(t,2)} tấn</b>`+(Object.keys(parts).length>1||!parts.da?` (${Object.keys(parts).map(k=>ten[k]+' '+fmt(parts[k],2)).join(' + ')})`:' (đá theo độ dày 2,7 tấn/m³)')+` <button type="button" id="useTan">Dùng</button>`:'')
     +(thieu.length?`<br><span style="color:#f57c00">Chưa tính được: ${esc(thieu.join(', '))} – đá m² cần quy cách có độ dày (vd 30x60x2); hàng tính theo viên/kiện… tự cộng vào ô Số tấn.</span>`:'');
+  if(tan.dataset.uoc==='1'){h.hidden=false;h.textContent='Web ước theo số kg của các đơn cũ cùng loại đá. Cân thật khác thì sửa lại.';return}
   // Ô số tấn còn trống (hoặc đang là số tự tính) thì tự điền tổng ước tính
   if(t&&(!tan.value.trim()||tan.dataset.tu==='1')){tan.value=fmt(t,2);tan.dataset.tu='1'}
   else if(!t&&tan.dataset.tu==='1'){tan.value='';delete tan.dataset.tu}
@@ -721,22 +729,23 @@ function veCan(){canCu=canO();$('#can').hidden=canCu!=='d'}
 function setCan(v){const k=!v?'':v==='som'?'som':v===today()?'0':v===cong(1)?'1':'d';document.querySelectorAll('[name=can]').forEach(x=>x.checked=x.value===k);$('#can').value=k==='d'?v:'';veCan()}
 $('#canSeg').addEventListener('click',e=>{if(e.target.name!=='can')return;if(canCu===e.target.value)e.target.checked=false;veCan();saveDraft()});
 $('#can').addEventListener('input',()=>saveDraft());
-function saveDraft(){if(cheDoHang)return veNgaySua();if(editing)return;try{const o={items,haHang:haVal(),layKho:layVal(),can:canVal()};FIELDS.forEach(f=>o[f]=$('#'+f).value);localStorage.setItem('tk-draft',JSON.stringify(o))}catch(e){}}
+function saveDraft(){if(cheDoHang)return veNgaySua();if(editing)return;try{const o={items,haHang:haVal(),layKho:layVal(),can:canVal()};if(toDon)o.td=toDon;if(toDon)o.sale=saleVal();FIELDS.forEach(f=>o[f]=$('#'+f).value);localStorage.setItem('tk-draft',JSON.stringify(o))}catch(e){}}
 $('#f').addEventListener('input',e=>{if(FIELDS.includes(e.target.id))saveDraft()});
 $('#haSeg').addEventListener('change',saveDraft);
 $('#laySeg').addEventListener('change',()=>{veLay();saveDraft()});
 function fillForm(o){
+  tdMo(o.td);
   let sv=o.sale;if(sv==null){try{sv=localStorage.getItem('tk-sale')||''}catch(e){sv=''}}setSale(sv);
   FIELDS.forEach(f=>$('#'+f).value=o[f]==null?'':o[f]);setHa(o.haHang||'');setLay(o.layKho);setCan(o.can);delete $('#tan').dataset.tu;
   items=(o.items&&o.items.length?o.items:[blank()]).map(x=>({...blank(),...x,m2:laM2(x)?String(x.m2==null?'':x.m2):'',vien:laM2(x)?String(x.vien==null?'':x.vien):'',sl:String(x.sl==null?'':x.sl).replace('.',',')}));
-  $('#dc').dispatchEvent(new Event('input'));renderItems();
+  $('#dc').dispatchEvent(new Event('input'));renderItems();tdVe();
 }
 // Sửa xong / huỷ sửa: trả lại đơn đang gõ dở (nếu có). Tạo xong / bấm Xoá form: làm trống
 function resetForm(){let d=null;if(editing)try{d=JSON.parse(localStorage.getItem('tk-draft')||'null')}catch(e){}
   editing=null;editSt='';cheDoHang=null;fillForm(d||{});veCheDo();$('#f-title').textContent='Sale tạo đơn triển khai';$('#f-desc').textContent=F_DESC;$('#sub').textContent='Kiểm tra lại & gửi';$('#cancelEdit').hidden=true;$('#clr').hidden=false;
   if(!d){try{localStorage.removeItem('tk-draft')}catch(e){}if(USER&&SALES.includes(USER.ten))setSale(USER.ten)}}
 const F_DESC=$('#f-desc').textContent;
-function veCheDo(){const f=$('#f');f.classList.toggle('suaHang',!!cheDoHang);f.noValidate=!!cheDoHang;veNgaySua()}
+function veCheDo(){const f=$('#f');f.classList.toggle('suaHang',!!cheDoHang);f.classList.toggle('dangSua',!!editing);f.noValidate=!!cheDoHang;veNgaySua()}
 function moSua(o,hang){editing=o.id;editTu=view;editSt=o.status;cheDoHang=hang?{id:o.id,st:o.status,cu:JSON.stringify(o.items||[])}:null;
   fillForm(Object.assign({},o,{cuoc:o.cuoc?Number(o.cuoc).toLocaleString('vi-VN'):'',tan:o.tan?String(o.tan).replace('.',','):''},hang?{items:(o.items||[]).map(it=>Object.assign({},it,{noi:itNoi(o,it)==='xuong'?'xuong':'kho',xuong:xw(itXuong(o,it))}))}:{}));
   if(hang&&Math.abs(estTan(items)-(+o.tan||0))<.006)$('#tan').dataset.tu='1'; // số tấn đang đúng bằng số tự tính thì cho tính lại theo hàng mới
@@ -780,6 +789,152 @@ $('#f').addEventListener('submit',async e=>{
   try{await api('patch',id,Object.assign({status:editSt},data));toast('Đã lưu đơn '+id);resetForm();go('duyet')}catch(err){toast('Lưu không được: '+(err&&err.message||err))}
   $('#sub').disabled=false;
 });
+/* ---------- TỜ "ĐƠN ĐẶT HÀNG" → ĐIỀN SẴN FORM TRIỂN KHAI ----------
+   Hai đường vào: nút "Triển khai" bên trang Tạo đơn (…trien-khai.html#nhan=…) và ảnh tờ đơn chọn từ máy.
+   Web chỉ điền sẵn vào các ô đang có. Sale xem lại rồi tự bấm gửi; chỗ nào chưa chắc thì tô vàng.
+   KHÔNG đưa giá bán, tổng tiền, tạm ứng sang đây. Đơn lưu ra y như đơn nhập tay, không thêm mục nào. */
+let toDon=null,tdCho=null,tdAnhGoc=''; // tờ đơn đang nằm trong form · tờ đơn chờ đăng nhập · ảnh để so lại (đã cắt bỏ cột tiền)
+const TD_DV={m2:'m2',metvuong:'m2',md:'md',m:'md',mdai:'md',metdai:'md',mettoi:'md',vien:'vien',tan:'tan',kg:'kg',ky:'kg',lit:'lit',l:'lit',bao:'bao',kien:'kien',thung:'thung',cai:'cai',chiec:'cai',cuon:'cuon',lop:'lop',bo:'bo'};
+const tdSo=s=>{const x=String(s==null?'':s).trim(),v=parseFloat((/^[1-9]\d{0,2}(\.\d{3})+(,\d*)?$/.test(x)?x.replace(/\./g,''):x).replace(',','.'));return isFinite(v)&&v>0?v:0};
+const tdTien=v=>{const n=typeof v==='number'?v:Number(String(v==null?'':v).replace(/\D/g,''));return isFinite(n)&&n>0&&n<1e12?Math.round(n):0};
+const tdNgayTxt=s=>s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4);
+/* Ngày giao gõ tự do trên tờ đơn ("02/01/2027", "5/1", "3-5 ngày", "sáng mai", "thứ 5", "càng sớm càng tốt") → ngày cần hàng */
+function tdNgay(tg,lap){const goc=String(tg||'').trim(),t=boDau(goc).replace(/\u2044/g,'/'),nay=today();
+  if(!t)return{v:'',canh:'Tờ đơn không ghi ngày giao. Chọn ngày khách cần hàng.'};
+  const L=/^\d{4}-\d\d-\d\d$/.test(lap||'')?lap:nay,cg=(s,n)=>{const d=dLocal(s);d.setDate(d.getDate()+n);return ymd(d)},
+    hong={v:'',canh:`Tờ đơn ghi ngày giao "${goc}", web không hiểu. Chọn lại ngày.`},
+    xet=(v,canh)=>v<nay?{v:'',canh:`Ngày giao trên tờ đơn (${goc}) đã qua. Chọn lại ngày.`}:{v,canh:canh||''};
+  let m;
+  if(m=/(\d{1,2})\s*(?:-|–|—|~|den|toi)\s*(\d{1,2})\s*(?:ngay|hom)/.exec(t))return xet(cg(L,+m[2]),`Tờ đơn ghi "${goc}", web tính tới ngày ${tdNgayTxt(cg(L,+m[2]))}. Xem lại.`);
+  if(m=/(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?\s*[\/.-]\s*(\d{1,2})(?:\s*[\/.-]\s*(\d{4}|\d{2}))?(?!\d)/.exec(t)){const d=+(m[2]||m[1]),th=+m[3];let y=m[4]?+m[4]+(m[4].length===2?2000:0):0;
+    const lam=n=>{const x=new Date(n,th-1,d);return x.getMonth()===th-1&&x.getDate()===d?ymd(x):''};
+    if(!y){y=+L.slice(0,4);if(lam(y)&&lam(y)<cg(L,-30))y++}
+    const v=lam(y);if(!v)return hong;
+    if(v<nay){const v2=lam(y+1);if(m[4]&&v2>=nay&&v2<=cg(nay,90))return{v:v2,canh:`Tờ đơn ghi ngày giao ${goc} (đã qua). Web hiểu là ${tdNgayTxt(v2)}, xem lại và sửa tờ gửi khách.`}}
+    return xet(v,v>cg(nay,120)?`Ngày giao ${tdNgayTxt(v)} còn rất xa, xem lại.`:m[2]?`Tờ đơn ghi "${goc}", web lấy ngày ${tdNgayTxt(v)}. Xem lại.`:'')}
+  if(m=/(\d{1,2})\s*(?:ngay|hom)/.exec(t))return xet(cg(L,+m[1]),`Tờ đơn ghi "${goc}", web tính tới ngày ${tdNgayTxt(cg(L,+m[1]))}. Xem lại.`);
+  if(/som|gap|cang nhanh/.test(t))return{v:'som',canh:''};
+  if(/ngay mot|sang mot|chieu mot/.test(t))return xet(cg(L,2));
+  if(/\bmai\b/.test(t))return xet(cg(L,1));
+  if(/hom nay|trong ngay|giao ngay|^ngay$|lien/.test(t))return xet(L);
+  if((m=/thu\s*([2-7])\b/.exec(t))||/chu nhat|\bcn\b/.test(t)){const k=m?+m[1]-1:0;let v=L;for(let i=0;i<8;i++){v=cg(L,i);if(dLocal(v).getDay()===k&&v>=nay)break}return xet(v,`Tờ đơn ghi "${goc}", web lấy ngày ${tdNgayTxt(v)}. Xem lại.`)}
+  return hong}
+/* Hàng không ghi độ dày (đá rối, kiện, viên…): lấy số kg theo các đơn cũ cùng món, không có thì cùng dòng (vd "Đá rối …") */
+function tdKg(it){const m2=laM2(it),day=/d[aàâầăằ]y\s*(\d+(?:[.,]\d+)?)\s*(cm|mm|ly|li)?/i.exec(String(it.qc||'')+' '+String(it.ten||''));
+  if(m2&&day){const d=num(day[1])/(/mm|ly|li/i.test(day[2]||'')?1000:100);if(d>=.004&&d<=.3)return d*2700}
+  const khoa=x=>boDau(x.ten).replace(/\s+/g,' ').trim()+'|'+(x.dvt||'m2'),K=khoa(it),ho=K.split('|')[0].split(' ').slice(0,2).join(' ')+' ',dv='|'+K.split('|')[1],it0=m2?15:.5,nhieu=m2?200:3000;
+  const lay=f=>{const R=[];orders.forEach(o=>{const t=+o.tan||0;if(!(t>0)||t>60)return;let kia=0,sl=0;
+      for(const x of o.items||[]){if(f(khoa(x))){sl+=laM2(x)?+x.m2||0:+x.sl||0;continue}const c=tanChiTiet([x]);if(!c.t)return;kia+=c.t}
+      if(sl>0){const g=(t-kia)*1000/sl;if(g>=it0&&g<=nhieu)R.push(g)}});
+    return R.sort((a,b)=>a-b)};
+  let R=lay(k=>k===K);if(!R.length&&m2){R=lay(k=>k.indexOf(ho)===0&&k.slice(-dv.length)===dv);if(R.length<3)R=[]}
+  return R.length?R[R.length>>1]:0}
+function tdTan(list){const r={t:0,uoc:[],thieu:[]};list.forEach(it=>{const c=tanChiTiet([it]),ten=(it.ten||'').trim();if(c.t){r.t+=c.t;return}
+    const sl=laM2(it)?num(it.m2):num(it.sl);if(!sl||!ten)return;const k=tdKg(it);if(k){r.t+=sl*k/1000;r.uoc.push({ten,kg:k,dv:laM2(it)?'m²':DVT[it.dvt]||''})}else r.thieu.push(ten)});return r}
+const tdTanVal=t=>fmt(Math.max(.1,Math.round(t*10)/10),1);
+/* Dữ liệu thô của tờ đơn → giá trị điền form + các chỗ cần xem lại. Dữ liệu tới từ link nên ép kiểu, cắt độ dài hết */
+function tdDoi(r,anh){const s=(v,n)=>String(v==null||typeof v==='object'?'':v).replace(/[\u0000-\u001f\u2028\u2029]+/g,' ').replace(/\s+/g,' ').trim().slice(0,n),canh=[],ghi=(o,t,nang)=>canh.push({o,t,nang:!!nang}),gc=[],its=[];
+  let cuoc=tdTien(r.cuoc),ha=r.ha===true?'co':r.ha===false?'chua':'';const dc=s(r.diadiem,300),kd=boDau(dc),lay=/(tu|den|qua|khach)\s*(den\s*)?(kho\s*)?lay|(lay|nhan)\s*(hang\s*)?tai\s*(kho|bai)|^tai kho|^kho$/.test(kd);
+  (Array.isArray(r.items)?r.items:[]).slice(0,60).forEach(x=>{x=x||{};const ten=s(x.ten,160),k=boDau(ten),sl=tdSo(x.sl),gia=tdTien(x.gia),dv=boDau(s(x.dvt,20)).replace(/²/g,'2').replace(/[^a-z0-9]/g,''),qc=s(x.qc,60).replace(/\s*[xX×*]\s*(?=\d)/g,'x');
+    if(!ten&&!sl)return;
+    // Dòng tiền dịch vụ không phải hàng: cước thì sang ô cước, còn lại ghi chú
+    if(/^(cuoc|phi van chuyen|tien xe|van chuyen|chi phi van chuyen)/.test(k)||dv==='chuyen'){cuoc+=Math.round((sl||1)*gia);return}
+    if(/^(phi|tien|cong|chi phi)\s*(ha|xuong|boc|cau|lat|op|thi cong|tho|cat|mai|nhan cong)/.test(k)){gc.push(ten);if(/ (ha|xuong|boc|cau)/.test(k))ghi('ha',`Tờ đơn có dòng "${ten}". Xem lại ô phí hạ hàng.`);return}
+    const d=TD_DV[dv]||(dv?'':'m2'),vien=Math.round(tdSo(x.vien)),so=v=>String(v).replace('.',',');
+    if(!sl)ghi('hang',`Dòng "${ten}" chưa có số lượng.`,1);
+    if(x.dung===false&&anh)ghi('hang',`Số lượng "${ten}" web chưa đọc chắc, so lại với ảnh.`);
+    if(!d)ghi('hang',`"${ten}" tính theo "${s(x.dvt,20)}", web chưa có đơn vị này. Xem lại dòng hàng.`);
+    its.push(Object.assign(blank(),{ten:d?ten:`${ten} (tính theo ${s(x.dvt,20)})`,dvt:d||'cai',qc},d==='m2'?{m2:sl?so(sl):'',vien:vien?String(vien):'',manual:!!vien}:{sl:sl?so(sl):''}))});
+  const kh=s(r.kh,120),sdt=s(r.sdt,40),n9=sdt.replace(/\D/g,'').length,N=tdNgay(s(r.tg,80),r.ngay),sale=SALES.find(x=>boDau(x).replace(/\s/g,'')===boDau(s(r.sale,20)).replace(/\s/g,''))||'';
+  if(!its.length)ghi('hang',anh?'Web không thấy rõ bảng hàng trong ảnh. Chụp màn hình lại cho thẳng, đủ cả tờ rồi chọn lại, hoặc nhập hàng bằng tay.':'Chưa có dòng hàng nào, bạn nhập giúp.',1);
+  if(anh)ghi('kh',`So tên khách, số nhà, nơi giao với ${anh===1?'ảnh gốc':'ảnh bên dưới'} (web có thể đọc sai 1 dấu).`);
+  (Array.isArray(r.soLech)?r.soLech:[]).slice(0,4).forEach(x=>{if(!Array.isArray(x))return;const a=s(x[0],30),b=s(x[1],30),so9=v=>v.replace(/\D/g,'');if(!a||!b)return;
+    const o=dc.includes(a)||dc.includes(b)?'dc':so9(a)&&so9(sdt).includes(so9(a))?'sdt':String(r.tg||'').includes(a)||String(r.tg||'').includes(b)?'can':'';
+    if(o)ghi(o,`${o==='dc'?'Số nhà':o==='sdt'?'Số điện thoại':'Ngày giao'}: web đọc 2 lần ra khác nhau (${a} và ${b}). So lại với ảnh.`)});
+  if(!kh)ghi('kh','Chưa có tên khách.',1);
+  if(!sdt)ghi('sdt','Tờ đơn không có số điện thoại khách.',1);else if(n9<10||n9>11)ghi('sdt',`Số điện thoại có ${n9} số, xem lại.`);
+  if(!sale)ghi('sale','Chọn sale phụ trách.',!(USER&&SALES.includes(USER.ten)));
+  if(N.canh)ghi('can',N.canh,!N.v&&!/không ghi/.test(N.canh));
+  if(lay)ghi('lay','Tờ đơn ghi khách lấy tại kho.');
+  else{if(!dc)ghi('dc','Chưa có địa chỉ nhận hàng.',1);else if(!/\d|duong|thon|ap |hem|ngo |lo |kcn|khu |cong trinh|resort|khach san|chua |truong/.test(kd+' '))ghi('dc',`Nơi giao mới ghi "${dc}". Xin khách địa chỉ cụ thể hoặc định vị cho tài xế.`);
+    if(!cuoc)ghi('cuoc',anh&&r.dungTong!==true?'Web không thấy cước xe trong ảnh. Xem lại tờ đơn rồi nhập cước.':r.vc===false?'Tờ đơn ghi CHƯA gồm vận chuyển và không có cước. Nhập cước xe.':'Giá trên tờ đơn đã gồm vận chuyển, không ghi cước riêng. Nhập cước xe.',1);
+    else if(anh&&r.dungTong!==true)ghi('cuoc','Cước xe web đọc chưa chắc. So lại với ảnh.');
+    if(!ha)ghi('ha','Chưa rõ cước đã gồm phí hạ hàng hay chưa.',1)}
+  (Array.isArray(r.dk)?r.dk:[]).slice(0,4).forEach(x=>{const t=s(x,300);if(t)gc.push(t)});
+  if(anh&&r.g1&&!/khong cam tai/.test(boDau(r.g1))&&/cam tai|xe nho|trung chuyen|hem/.test(boDau(r.g1)))gc.push(s(r.g1,300).replace(/^[-–\s]+/,''));
+  if(anh&&its.length&&!canh.some(c=>c.o==='hang')){if(r.khongTong)ghi('hang','Ảnh không thấy hết bảng hàng (có thể bị cắt). Đếm lại số dòng hàng.');else if(r.dungTong===false)ghi('hang','Web cộng thử thấy chưa khớp tờ đơn. So lại từng dòng hàng với ảnh.')}
+  return{f:{sale:sale||(USER&&SALES.includes(USER.ten)?USER.ten:''),kh,sdt,dc:lay?'':dc,map:'',cuoc:!lay&&cuoc?Number(cuoc).toLocaleString('vi-VN'):'',tan:'',gc:gc.join('\n'),haHang:lay?'':ha,layKho:lay,can:N.v,items:its},canh,
+id:s(r.id,40)}}
+/* Tờ này đã triển khai chưa: trùng đúng tờ đơn thì chắc chắn (sổ nhỏ nằm trên máy này, trang Tạo đơn dùng để hiện dấu ✅), trùng khách + hàng thì chỉ nhắc */
+const tdDaLam=()=>{try{const M=JSON.parse(localStorage.getItem('tk-tu-don')||'{}');return M&&typeof M==='object'?M:{}}catch(e){return{}}};
+function tdGhiNho(so,id){if(so)try{const M=tdDaLam();M[so]={id,at:Date.now()};localStorage.setItem('tk-tu-don',JSON.stringify(M))}catch(e){}}
+function tdTrung(D){const q=x=>String(x||'').replace(/\D/g,'').slice(-9),dau=L=>(L||[]).map(x=>boDau(x.ten).trim()+'|'+(laM2(x)?num(x.m2):num(x.sl))).sort().join(';'),con=orders.filter(o=>o.status!==HUY);
+  const da=D.id&&tdDaLam()[D.id],a=da&&con.find(o=>o.id===da.id);if(a)return{o:a,chac:true};
+  const b=q(D.f.sdt).length>8&&con.find(o=>q(o.sdt)===q(D.f.sdt)&&dau(o.items)===dau(D.f.items));return b?{o:b}:null}
+async function tdDien(r,anh){if(!r||typeof r!=='object')return;
+  if(!USER){tdCho=r;tdAnhGoc=anh||'';return}
+  if(!duocXem('tao-don'))return toast('Mã này không tạo đơn được. Bấm "Đổi người" rồi nhập mã của sale.',6000);
+  const D=tdDoi(r,r.tuAnh?anh?2:1:0);if(!D.f.items.length&&!D.f.kh&&!D.f.sdt)return toast('Không thấy thông tin đơn hàng để điền.',5000);
+  const cu=tdTrung(D);
+  if(cu&&cu.chac&&!await ask(`Tờ đơn này đã triển khai rồi: ${tenDon(cu.o)} (${cu.o.id}), đang ở "${TEN_BUOC[cu.o.status]}". Vẫn tạo thêm 1 đơn nữa?`)){const v=viewCua(cu.o);go(duocXem(v)?v:'cua-toi');$('#q').value=cu.o.id;renderListForce();return}
+  if(editing||$('#kh').value.trim()||items.some(it=>it.ten.trim())){if(!await ask(`${editing?'Bạn đang sửa dở 1 đơn':`Form đang có đơn gõ dở${$('#kh').value.trim()?' của '+$('#kh').value.trim():''}`}. Thay bằng tờ đơn của ${D.f.kh||'khách mới'}?`)){go('tao-don');return}
+    if(editing)resetForm()}
+  if(cu&&!cu.chac)D.canh.unshift({o:'',t:`Khách này đã có đơn ${cu.o.id} cùng hàng (${TEN_BUOC[cu.o.status]}). Coi chừng tạo trùng.`});
+  go('tao-don');tdAnhGoc=anh||'';try{anh?localStorage.setItem('tk-anh-don',anh):localStorage.removeItem('tk-anh-don')}catch(e){}fillForm(Object.assign({},D.f,{td:{id:D.id,canh:D.canh,anh:anh?1:0}}));tdDoTan();tdVe();saveDraft();scrollTo(0,0)}
+// Mở lại form (bản nháp, sửa đơn, xoá form): khung báo và ảnh theo đúng đơn đang nằm trong form
+function tdMo(td){toDon=td&&Array.isArray(td.canh)?td:null;if(toDon&&toDon.anh){if(!tdAnhGoc)try{tdAnhGoc=localStorage.getItem('tk-anh-don')||''}catch(e){}}else if(!editing){tdAnhGoc='';try{localStorage.removeItem('tk-anh-don')}catch(e){}}delete $('#tan').dataset.uoc}
+// Số tấn: có độ dày thì trang tự tính sẵn; không có thì ước theo đơn cũ và nhắc xem lại
+function tdDoTan(){if(!toDon)return;const x=$('#tan'),u=tdTan(items);toDon.canh=toDon.canh.filter(c=>c.o!=='tan');
+  if(u.uoc.length&&!u.thieu.length){x.value=tdTanVal(u.t);delete x.dataset.tu;x.dataset.uoc='1';
+    toDon.canh.push({o:'tan',t:`Số tấn ${x.value}: web ước theo đơn cũ (${u.uoc.map(y=>`${y.ten} khoảng ${fmt(y.kg,0)} kg/${y.dv}`).join(', ')}). Xem lại.`})}
+  if(u.uoc.length&&!u.thieu.length)updTan();
+  else if(u.thieu.length){x.value='';delete x.dataset.tu;delete x.dataset.uoc;toDon.canh.push({o:'tan',nang:true,t:`Nhập số tấn: web chưa biết ${u.thieu.slice(0,3).join(', ')} nặng bao nhiêu${u.t?` (phần còn lại khoảng ${tdTanVal(u.t)} tấn)`:''}.`})}}
+const TD_O={kh:'#kh',sdt:'#sdt',dc:'#dc',cuoc:'#cuoc',tan:'#tan',can:'#canSeg',ha:'#haSeg',lay:'#laySeg',sale:'#saleSeg',hang:'#items'};
+const tdHop=o=>{const x=TD_O[o]&&$(TD_O[o]);return x?o==='hang'||o==='sale'?x:x.closest('.grid>div')||x.parentNode:null};
+function tdVe(tien){const el=$('#toDon');[].forEach.call(document.querySelectorAll('#f .tdX'),x=>x.classList.remove('tdX'));
+  if(tien){el.hidden=false;el.className='toDon';el.innerHTML=`<b>📷 ${esc(tien.t)}…</b><div class="tdBar"><i style="width:${Math.round(tien.p*100)}%"></i></div><p>Ảnh được đọc ngay trên máy bạn, không gửi đi đâu.</p>`;return}
+  if(!toDon||editing){el.hidden=true;el.innerHTML='';return}
+  const con=toDon.canh.filter(c=>!c.ok),nang=con.filter(c=>c.nang);con.forEach(c=>{const h=tdHop(c.o);if(h)h.classList.add('tdX')});
+  el.hidden=false;el.className='toDon'+(con.length?' can':'');
+  el.innerHTML=`<b>${con.length?`✅ Đã điền sẵn. Còn ${con.length} chỗ cần xem (ô viền vàng)`:'✅ Đã điền sẵn, mọi ô đã có'}</b>
+    ${toDon.canh.length?`<ul>${toDon.canh.map((c,i)=>`<li${c.ok?' class="ok"':''}><button type="button" data-td-toi="${i}">${c.ok?'✓':c.nang?'✏️':'⚠️'} ${esc(c.t)}</button></li>`).join('')}</ul>`:''}
+    ${tdAnhGoc?`<button type="button" class="tdAnh" data-td-anh aria-label="Phóng to ảnh tờ đơn"><img alt="Ảnh tờ đơn để so lại"></button>`:''}
+    <div class="tdNut"><button type="button" class="pri" data-td-gui>${nang.length?`Điền nốt ${nang.length} ô`:'Kiểm tra lại & gửi'}</button><button type="button" class="link" data-td-bo>Bỏ, nhập tay</button></div>`;
+  const im=el.querySelector('img');if(im)im.src=tdAnhGoc}
+const tdToi=c=>{const h=tdHop(c.o);if(h){h.scrollIntoView({block:'center'});const x=h.querySelector('input:not([type=radio]),textarea');if(x&&c.nang)x.focus()}};
+$('#toDon').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!toDon)return;const D=b.dataset;
+  if(D.tdToi!=null)return tdToi(toDon.canh[+D.tdToi]);
+  if('tdAnh' in D){b.classList.toggle('to');return}
+  if('tdGui' in D){const c=toDon.canh.find(x=>x.nang&&!x.ok);return c?tdToi(c):$('#sub').click()}
+  if('tdBo' in D&&await ask('Xoá những gì web vừa điền để nhập tay?'))resetForm()});
+// Sale đụng vào ô nào thì ô đó coi như đã xem. Ô để trống thì vẫn còn thiếu
+$('#f').addEventListener('input',e=>{if(!toDon)return;if(e.target.id==='tan')delete e.target.dataset.uoc;
+  if($('#tan').dataset.uoc==='1'&&e.target.closest('#items')){const u=tdTan(items);if(u.t&&!u.thieu.length)$('#tan').value=tdTanVal(u.t)}
+  tdXem(e.target)});
+$('#f').addEventListener('change',e=>{if(toDon)tdXem(e.target)});
+function tdXem(x){let doi=false;toDon.canh.forEach(c=>{const h=tdHop(c.o);if(c.ok||!h||!h.contains(x))return;if(c.nang&&!/radio|checkbox/.test(x.type)&&!x.value.trim())return;c.ok=true;doi=true});if(doi){const y=x;tdVe();if(document.activeElement!==y&&/text|tel|^$/.test(y.type||''))y.focus();saveDraft()}}
+/* Nhận từ link: …trien-khai.html#nhan=<dữ liệu>. Đọc xong xoá khỏi thanh địa chỉ ngay */
+function tdHash(){const m=/^#nhan=([\w-]{8,40000})$/.exec(location.hash);if(!m)return;
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  let r=null;try{r=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){}
+  if(!r)return toast('Không đọc được tờ đơn chuyển sang. Bạn bấm lại nút Triển khai giúp nhé.',6000);
+  if(USER&&!ready&&!orders.length){tdCho=r;tdAnhGoc='';return} // máy mới mở lần đầu: chờ tải danh sách để dò đơn trùng
+  tdDien(r,'')}
+function tdTiep(){if(!USER||!tdCho)return;const r=tdCho,a=tdAnhGoc;tdCho=null;tdDien(r,a)}
+addEventListener('hashchange',tdHash);
+/* Đọc từ ảnh: bộ đọc chữ chỉ tải khi bấm lần đầu */
+async function tdDocAnh(f){if(!f)return;const o=$('#anhDonO');o.hidden=true;
+  try{tdVe({t:'Đang mở ảnh',p:.02});
+    if(!window.DOC_ANH)await new Promise((ok,hong)=>{const s=document.createElement('script');s.src='doc-anh/docanh.js';s.onload=ok;s.onerror=()=>hong(new Error('mạng yếu, chưa tải được bộ đọc chữ'));document.head.append(s)});
+    DOC_ANH.danhMuc(SP);if(!DOC_ANH.daHoc){DOC_ANH.daHoc=1;DOC_ANH.tuDien(orders.map(o=>(o.kh||'')+' '+(o.dc||'')))}const k=await DOC_ANH.doc(f,(t,p)=>tdVe({t,p}));tdVe();k.don.tuAnh=1;
+    if(!k.don.items.length&&!k.don.kh)toast('Ảnh này không giống tờ "Đơn đặt hàng" nên web không đọc được. Bạn chọn ảnh khác hoặc nhập tay.',7000);
+    else{await tdDien(k.don,k.anh);return k}}
+  catch(err){tdVe();toast('Chưa đọc được ảnh: '+(err&&err.message||err),6000)}
+  finally{o.hidden=false}}
+$('#anhDon').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';tdDocAnh(f)});
+// Máy tính: chụp màn hình xong (Win + Shift + S) thì bấm Ctrl + V ngay ở form
+document.addEventListener('paste',e=>{const c=e.clipboardData;if(!c||view!=='tao-don'||editing||cheDoHang||$('#anhDonO').hidden||document.querySelector('.ov:not([hidden])')||c.getData('text/plain'))return;
+  const f=[].filter.call(c.files||[],x=>/^image\//.test(x.type))[0];if(f){e.preventDefault();tdDocAnh(f)}});
 /* ---------- Kiểm tra lại đơn rồi gửi duyệt luôn, hoặc để ở 1b ---------- */
 function moXemLai(d){duLieu=d;const lay=d.layKho,thieu=[];
   if(!d.can)thieu.push('Chưa chọn <b>ngày khách cần hàng</b>.');
@@ -790,10 +945,11 @@ function moXemLai(d){duLieu=d;const lay=d.layKho,thieu=[];
   $('#xemLai').hidden=false;$('#xemLai .cuon').scrollTop=0}
 async function guiDon(luon){const d=duLieu;if(!d)return;duLieu=null;$('#xemLai').hidden=true;
   let id=editing;if(id){const c=find(id);if(!c||c.status!==editSt)return daDoi()}
+  const soTD=!id&&toDon?toDon.id:'';
   const now=Date.now(),me=myName()||d.sale,them=luon?{status:'duyet',gui:{by:me,at:now}}:{status:NHAP};
   try{
     if(id)await api('patch',id,Object.assign({},d,them));
-    else{id=newId();await api('save',Object.assign({},d,{id,createdAt:now,createdBy:me},them))}
+    else{id=newId();await api('save',Object.assign({},d,{id,createdAt:now,createdBy:me},them));tdGhiNho(soTD,id)}
     if(luon)bao('moi',id);vuaTao=luon?'':id;vuaGui=luon?id:'';
     resetForm();go(luon?'cua-toi':'cho-gui');scrollTo(0,0);toast(luon?'🚀 Đã gửi đơn '+id+' cho Trưởng phòng duyệt':'✅ Đã lưu đơn '+id+' ở 1b, chưa gửi duyệt');
   }catch(err){toast('Lưu không được: '+(err&&err.message||err))}}
@@ -1657,9 +1813,9 @@ let v0='tao-don';try{v0=localStorage.getItem('tk-view')||v0}catch(e){}
 try{const c=JSON.parse(localStorage.getItem('tk-cache')||'null');if(Array.isArray(c)){gocDs=c;orders=phu(c);$('#st').hidden=true}}catch(e){}
 view=VIEWS[v0]?v0:'tao-don';
 (function(){let m='';try{m=localStorage.getItem('tk-ma')||''}catch(e){}if(!m||!dangNhap(m,false)){go(v0);$('#login').hidden=false;setTimeout(()=>$('#ma').focus(),100)}})();
-load();setInterval(()=>{if(!document.hidden)load()},30000);
+tdHash();load();setInterval(()=>{if(!document.hidden)load()},30000);
 /* ---------- Tự cập nhật bản web mới: điện thoại hay giữ bản cũ trong bộ nhớ ---------- */
-const BAN='2027-01-01c';
+const BAN='2027-01-01d';
 try{const e=document.getElementById('tgst');if(e)e.title='Bản web '+BAN;const v=document.createElement('div');v.textContent='Bản web: '+BAN;e&&e.parentNode&&e.parentNode.insertBefore(v,e.nextSibling)}catch(e){}
 function kiemBan(){if(/^file:/.test(location.protocol))return;
   fetch('trien-khai-ver.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===BAN||!/^[\w.-]{4,30}$/.test(v))return;

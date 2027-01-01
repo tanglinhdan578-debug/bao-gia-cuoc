@@ -59,11 +59,15 @@ details[open] summary{margin-bottom:12px}
 .side{position:sticky;top:12px}
 .pv{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#e9ecea}
 .pvin{transform-origin:top left}
-.hist{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto}
-.hist li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.hist{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto}
+.hist li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
 .hist li b{display:block}
 .hist .m{color:var(--mute)}
-.hist .bt{display:flex;gap:6px;flex:none}
+.hist .bt{display:flex;gap:6px;flex:1 1 100%}
+.hist .bt [data-tk]{flex:1}
+.btn.tk{background:#00804a;border-color:#00804a;color:#fff}
+.btn.tk.roi{background:transparent;color:#00693c}
+.nhac{font-size:14px;background:#fff3cd;color:#5c4400;border-radius:8px;padding:6px 10px;margin:-4px 0 12px}
 .btn.del{border-color:var(--red);color:var(--red)}
 .dhint{font-size:14px;color:var(--mute);margin:0 0 10px}
 .don{display:flex;gap:8px;align-items:center;margin-top:12px}
@@ -208,6 +212,7 @@ details[open] summary{margin-bottom:12px}
           <div class="f"><label for="tg">Thời gian giao hàng</label><input id="tg" placeholder="VD: 15/12/2026 hoặc 3–5 ngày"></div>
           <div class="f"><label for="ngay">Ngày lập đơn</label><input id="ngay" type="date"></div>
         </div>
+        <div class="nhac" id="tgNhac" role="status" hidden></div>
         <div class="two">
           <div class="f" id="soF"><label for="so">Số đơn</label><input id="so" autocomplete="off" placeholder="VD: 05/HĐMB-TP"></div>
           <div class="f"><label for="ma">Mã ĐH</label><input id="ma" placeholder="Phân loại khách"></div>
@@ -273,6 +278,7 @@ details[open] summary{margin-bottom:12px}
         </div>
         <div class="actions">
           <button type="button" class="btn" id="xuat">Lưu đơn &amp; tải file</button>
+          <button type="button" class="btn tk" id="trienkhai">🚚 Triển khai đơn này</button>
           <button type="button" class="btn ghost" id="share" hidden>Gửi qua Zalo / Telegram…</button>
           <button type="button" class="btn ghost" id="moi">Đơn mới</button>
         </div>
@@ -460,6 +466,7 @@ function setPct(p) { // chọn mốc: tính tiền và sửa câu "Tạm ứng X
   renderSheet();
 }
 function renderSheet() {
+  nhacNgay();
   syncPct();
   const o = readForm(), CTY = C(), A = IMG();
   $('sheet').className = key();
@@ -825,7 +832,7 @@ $('xuat').onclick = async () => {
     }
     const ten = saveOrder(o);
     $('share').hidden = !(navigator.canShare && navigator.canShare({ files: [lastFile] }));
-    say(`Đã lưu "${ten}" và tải ${name}.`);
+    say(`Đã lưu "${ten}" và tải ${name}. ${nhacNgay() ? 'Xem lại ngày giao trước khi gửi khách.' : 'Khách chốt thì bấm 🚚 Triển khai đơn này.'}`);
   } catch (e) { console.error(e); say('Lỗi khi tạo file: ' + e.message); }
   $('xuat').disabled = false;
 };
@@ -846,23 +853,72 @@ function saveOrder(o) {
   try { localStorage.setItem(LS_ORDERS, JSON.stringify(list)); }
   catch (e) { throw new Error('Bộ nhớ trình duyệt đã đầy, không lưu thêm được đơn.'); }
   daXoa = []; $('xbox').hidden = true;
+  donVua = id; donVuaLa = JSON.stringify(readForm());
   renderHist();
   return list[0].ten;
 }
 function tenGoc(o) { return (o.kh || '').trim() + (o.sdt ? ' - ' + o.sdt.trim() : ''); }
 function renderHist() {
-  const list = orders();
+  const list = orders(), tk = daTK(); tkCu = localStorage.getItem('tk-tu-don') || '';
   const ds = {};
   for (const o of list) if (o.sale) { const k = ((o.ho || 'ts') === 'mk' ? 'Maika' : 'Thảo Stone') + ' · ' + o.sale; ds[k] = (ds[k] || 0) + (o.tong || 0) - (o.vatTien || 0); }
   const dsH = Object.keys(ds).length ? '<p class="ds">Doanh số theo sale (đơn đã lưu trên máy này):<br>' + Object.entries(ds).map(([k, v]) => `<b>${esc(k)}</b>: ${vnd(v) || '0'} đ`).join('<br>') + '</p>' : '';
   $('dsales').innerHTML = dsH;
   $('hist').innerHTML = list.length ? list.map(o => `
     <li><span><b>${esc(o.ten || tenGoc(o))}</b><span class="m">${(o.ho || 'ts') === 'mk' ? 'Maika' : 'Thảo Stone'}${o.mau === 'tp' ? ` · ${loaiCua(o)} Thạch Phát` : ''} · ${esc(o.ngay.split('-').reverse().join('/'))}${o.sale ? ' · Sale ' + esc(o.sale) : ''} · ${vnd(o.tong)} đ · ${esc(o.trangthai)}</span></span>
-    <span class="bt"><button type="button" class="btn ghost sm" data-open="${esc(o.id)}">Mở</button><button type="button" class="btn ghost sm del" data-del="${esc(o.id)}" aria-label="Xóa đơn ${esc(o.ten || tenGoc(o))}">Xóa</button></span></li>`).join('')
+    <span class="bt"><button type="button" class="btn tk sm${tk[o.id] ? ' roi' : ''}" data-tk="${esc(o.id)}">${tk[o.id] ? '✅ Đã triển khai' : '🚚 Triển khai'}</button><button type="button" class="btn ghost sm" data-open="${esc(o.id)}">Mở</button><button type="button" class="btn ghost sm del" data-del="${esc(o.id)}" aria-label="Xóa đơn ${esc(o.ten || tenGoc(o))}">Xóa</button></span></li>`).join('')
     : '<li class="m">Chưa có đơn nào.</li>';
   const kb = (localStorage.getItem(LS_ORDERS) || '').length / 1024;
   $('dung').textContent = `${list.length} đơn, chiếm khoảng ${kb < 1024 ? Math.ceil(kb) + ' KB' : (kb / 1024).toFixed(1).replace('.', ',') + ' MB'} trong tối đa khoảng 5 MB.`;
   $('dung').hidden = $('don').hidden = !list.length;
+}
+
+/* ---- Chuyển đơn đã lưu sang trang Triển khai đơn hàng ---- */
+let donVua = '', donVuaLa = ''; // đơn vừa lưu (hoặc vừa mở lại) và nội dung form lúc đó: chưa sửa gì thì khỏi lưu thêm bản nữa
+// { id tờ đơn: { id: mã đơn bên Triển khai, at } }, trang Triển khai ghi khi đơn đã lên thật
+function daTK() { try { return JSON.parse(localStorage.getItem('tk-tu-don') || '{}') || {}; } catch (e) { return {}; } }
+// Chỉ chuyển phần cần để giao hàng, KHÔNG chuyển đơn giá, tổng tiền, tạm ứng (chỉ có cước xe). Điều khoản thì chỉ lấy câu sale đã sửa khác mẫu, bỏ câu nói về tiền
+function goiTK(o) {
+  const h = seri(o), goc = CT(h).terms, dk = [];
+  for (const k of ['g1', 'gd', 'g2', 'g4', 'g5']) {
+    const v = ((k === 'g1' ? fixG1((o.terms || {}).g1 || '', h) : (o.terms || {})[k]) || '').trim();
+    if (!v || v === goc[k]) continue;
+    const cat = t => t.split(/\s+-\s+|,\s*|\.\s+/).map(x => x.replace(/[().]/g, '').trim()).filter(Boolean), cu = cat(goc[k]);
+    const moi = cat(v).filter(x => !cu.includes(x) && !/\{VC\}|\{HA\}|thanh toán|tạm ứng|đặt cọc|công nợ|hiệu lực|\bVAT\b|thuế|\d\s*(đ|vnđ|vnd|k|ngàn|nghìn|triệu|tr)(?![a-zà-ỹ])|\d{1,3}\.\d{3}/i.test(x));
+    if (moi.length) dk.push(moi.join(', '));
+  }
+  return { id: /^cu\d+$/.test(o.id) ? '' : o.id, so: o.so, ma: o.ma, ngay: o.ngay, sale: o.sale, kh: o.kh, sdt: o.sdt, diadiem: o.diadiem, tg: o.tg,
+    items: o.items.filter(x => x.ten || x.sl).map(x => ({ ten: x.ten, qc: x.qc, vien: x.vien, dvt: x.dvt, sl: x.sl, ...(/cước|vận chuyển|tiền xe/i.test(x.ten) || /chuyến/i.test(x.dvt) ? { gia: num(x.gia) } : {}) })),
+    cuoc: o.cuoc || 0, ha: !!o.ha, vc: o.vc !== false, dk };
+}
+function trienKhai(id) {
+  const o = orders().find(x => x.id === id); if (!o) return;
+  moTK(btoa(unescape(encodeURIComponent(JSON.stringify(goiTK(o))))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''));
+}
+// Điện thoại: mở ngay tại chỗ, xong thì bấm quay lại. Máy tính: mở tab mới để giữ nguyên trang này
+function moTK(s) {
+  const url = new URL('trien-khai.html#nhan=' + s, location.href).href;
+  if (matchMedia('(pointer:coarse)').matches || !window.open(url, '_blank')) top.location.href = url;
+}
+$('trienkhai').onclick = () => {
+  const o = readForm(), err = validate(o);
+  if (err) { say(err); return; }
+  if (!donVua || donVuaLa !== JSON.stringify(o) || !orders().some(x => x.id === donVua)) {
+    try { say(`Đã lưu "${saveOrder(o)}" và chuyển sang trang Triển khai.`); }
+    catch (e) { say('Lỗi khi lưu đơn: ' + e.message); return; }
+  }
+  trienKhai(donVua);
+};
+// Quay lại từ trang Triển khai: cập nhật dấu ✅. Chỉ vẽ lại khi có thay đổi, để không mất lần bấm đang dở
+let tkCu = '';
+for (const s of ['pageshow', 'storage', 'visibilitychange']) (s === 'visibilitychange' ? document : window).addEventListener(s, () => { if ((localStorage.getItem('tk-tu-don') || '') !== tkCu) renderHist(); });
+/* Ngày giao sớm hơn ngày lập đơn thường là gõ nhầm năm: chỉ nhắc, không chặn */
+function nhacNgay() {
+  const m = /^\s*(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(\d{4}|\d{2})(?!\d)/.exec($('tg').value), p = x => x.padStart(2, '0');
+  const g = m ? `${m[3].length === 2 ? '20' + m[3] : m[3]}-${p(m[2])}-${p(m[1])}` : '', sai = !!g && !!$('ngay').value && g < $('ngay').value;
+  $('tgNhac').hidden = !sai;
+  if (sai) $('tgNhac').textContent = `Ngày giao ${m[0].trim()} sớm hơn ngày lập đơn ${$('ngay').value.split('-').reverse().join('/')}. Coi chừng gõ nhầm năm.`;
+  return sai;
 }
 
 /* ---- Xóa đơn đã lưu ---- */
@@ -910,8 +966,9 @@ $('xbox').addEventListener('click', e => {
 });
 $('hist').addEventListener('click', e => {
   if (e.target.dataset.del) { xoaDon([e.target.dataset.del]); return; }
+  if (e.target.dataset.tk) { trienKhai(e.target.dataset.tk); return; }
   const id = e.target.dataset.open; if (!id) return;
-  const o = orders().find(x => x.id === id); if (o) { load(o); scrollTo({ top: 0, behavior: 'smooth' }); }
+  const o = orders().find(x => x.id === id); if (o) { load(o); donVua = o.id; donVuaLa = JSON.stringify(readForm()); scrollTo({ top: 0, behavior: 'smooth' }); }
 });
 
 function load(o) {
