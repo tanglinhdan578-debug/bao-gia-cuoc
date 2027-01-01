@@ -1184,12 +1184,23 @@ function tinTaiXe(o,x,so){const its=x?hangXe(o,x):(o.items||[]),t=tanChiTiet(its
   return [`${so?'ĐIỂM '+so+'. ':''}Khách: ${o.kh||''} – ${o.sdt||''}`,`Địa chỉ: ${o.dc||''}`,u?`Định vị: ${u}`:'',`Bốc hàng ở: ${(x?x.diem:diemDs(o)).map(diemTen).join(' + ')}`,'Hàng:',...its.map(i=>`- ${i.ten}${i.qc?' '+i.qc:''}: ${slTxt(i)}`),tan,han?`Hạn giao: ${ngayTxt(han)}`:''].filter(Boolean).join('\n')}
 const tinChuyen=(os,link)=>`CHUYẾN ${os.length} ĐIỂM GIAO (giao theo thứ tự)\n\n`+os.map((o,i)=>tinTaiXe(o,null,i+1)).join('\n\n')+(link?`\n\nLộ trình: ${link}`:'');
 const chepNut=(o,i)=>`<button type="button" data-chep="${i==null?'':i}">📋 Chép tin gửi tài xế${o.xe&&o.xe.ghep?` (cả chuyến ${o.xe.ghep.tong} điểm)`:''}</button>`;
-async function chepTin(t,dan){let ok=false;
+async function chepTin(t,dan,bao){let ok=false;
   if(navigator.clipboard&&navigator.clipboard.writeText)try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
   if(!ok){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;top:0;left:0;width:2px;height:2px;min-height:0;padding:0;border:0;opacity:0';document.body.append(a);a.focus();a.setSelectionRange(0,t.length);try{ok=document.execCommand('copy')}catch(e){}a.remove()}
-  if(ok)return toast('📋 Đã chép. Mở Zalo của tài xế, nhấn giữ ô nhắn tin rồi chọn Dán.'+(dan?' '+dan:''),6000);
+  if(ok)return toast(bao||'📋 Đã chép. Mở Zalo của tài xế, nhấn giữ ô nhắn tin rồi chọn Dán.'+(dan?' '+dan:''),6000);
   const d=$('#dlg'),ly=$('#dlgLy'),het=()=>{d.hidden=true;ly.hidden=true;ly.rows=2;ly.value='';$('#dlgYes').onclick=$('#dlgNo').onclick=null}; // máy không cho chép tự động: hiện tin để tự chép
   $('#dlgMsg').textContent='Máy này không cho chép tự động. Nhấn giữ vào ô dưới, chọn tất cả rồi chép:';ly.value=t;ly.rows=9;ly.hidden=false;d.hidden=false;$('#dlgYes').onclick=$('#dlgNo').onclick=het}
+/* ---------- Đơn gửi xưởng: CHỈ mã đơn + hàng của đúng xưởng đó + hạn xong. Tuyệt đối không thêm khách, SĐT, địa chỉ, sale, ghi chú, hạn giao khách ---------- */
+const hangXuong=(o,k)=>(o.items||[]).filter(it=>diemKey(o,it)===k);
+function tinXuong(o,k){const L=hangXuong(o,k),n=ngayDiem(o,k);
+  return [`MÃ ĐƠN: ${o.id}`,'',...L.map((i,x)=>`${L.length>1?x+1+'. ':''}${i.ten}${i.qc?`\n- Quy cách: ${i.qc}`:''}\n- Số lượng: ${slTxt(i)}`),'',`HẠN XONG CHẬM NHẤT: ${n?n.split('-').reverse().join('/'):'(chưa có)'}`].join('\n')}
+// Sale lỡ ghi tên / SĐT / địa chỉ khách vào ô tên hàng, quy cách thì không cho chép. Trả về tên món bị vướng
+function loKhach(o,k){const gon=v=>' '+chu(v).replace(/[^a-z0-9]+/g,' ').trim()+' ',so=v=>String(v||'').replace(/\D/g,''),ten=gon(o.kh),T=[ten,ten.replace(/^ (anh|chi|co|chu|bac|em|ong|ba|a|c|cty|cong ty) /,' '),gon(o.dc)].filter(x=>x.trim().split(' ').length>1&&x.trim().length>4),s=so(o.sdt);
+  const x=hangXuong(o,k).find(i=>{const g=[i.ten,i.qc].map(v=>String(v||'')).join(' | ');return /(^|\D)(\+?84|0)([ .-]?\d){8,10}(?!\d)/.test(g)||s.length>7&&so(g).includes(s)||T.some(t=>gon(g).includes(t))});return x?x.ten:''}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-chep-xuong]');if(!b||!toanQuyen())return;
+  const k=b.dataset.chepXuong,o=find(b.closest('.card').dataset.id);if(!o)return;const v=loKhach(o,k);
+  if(v)return toast(`⛔ Chưa chép: món "${v}" có ghi tên, SĐT hoặc địa chỉ khách. Bấm "Khách đổi món / đổi số lượng" để sửa lại tên hàng rồi chép.`,9000);
+  chepTin(tinXuong(o,k),'',`📋 Đã chép đơn cho ${diemTen(k)}: chỉ có mã đơn, hàng và hạn xong, không có thông tin khách. Mở Zalo xưởng rồi Dán.`)});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-chep],[data-chep-ghep]');if(!b)return;
   const nhac=os=>os.some(o=>String(o.gc||'').trim())?'Đơn có ghi chú, xem có cần nhắn thêm cho tài xế không.':'';
   if(b.dataset.chepGhep!=null){const os=b.dataset.chepGhep.split(',').map(find).filter(Boolean),g=((ghep.kq&&ghep.kq.nhom)||[]).find(x=>x.ids.join(',')===b.dataset.chepGhep);return chepTin(tinChuyen(os,g&&g.link),nhac(os))}
@@ -1322,7 +1333,7 @@ function actionBox(o){const st=o.status,tq=toanQuyen();
   if(st==='soan'){
     const L=diemDs(o),D=o.duyet||{},done=L.filter(k=>xongDiem(o,k)),con=L.filter(k=>!xongDiem(o,k));
     const rows=L.map(k=>{const x=xongDiem(o,k);return x?`<div class="dongXong">✓ ${esc(diemTen(k))} đã xong ${esc(dt(x.at))}${esc(who(x.by))}</div>`
-      :`<div class="viec"><div class="xeHd"><span>${esc(diemTen(k))}</span>${nhanNgay(o,k)}</div>${duocSoan(k)?`<button type="button" class="pri chinh" data-soan="${esc(k)}">✅ ${k==='kho'?'Kho xác nhận đã soạn xong':'Xác nhận '+esc(diemTen(k))+' đã xong'}</button>`:`<span class="cho">⏳ Chờ ${k==='kho'?'Kho':'Trưởng phòng'} xác nhận</span>`}</div>`}).join('');
+      :`<div class="viec"><div class="xeHd"><span>${esc(diemTen(k))}</span>${nhanNgay(o,k)}</div>${tq&&k!=='kho'?`<button type="button" data-chep-xuong="${esc(k)}">📋 Copy đơn gửi xưởng</button>`:''}${duocSoan(k)?`<button type="button" class="pri chinh" data-soan="${esc(k)}">✅ ${k==='kho'?'Kho xác nhận đã soạn xong':'Xác nhận '+esc(diemTen(k))+' đã xong'}</button>`:`<span class="cho">⏳ Chờ ${k==='kho'?'Kho':'Trưởng phòng'} xác nhận</span>`}</div>`}).join('');
     const doiNgay=tq?con.map(k=>`<details${moKhung(o,'ngay-'+k)}><summary>📅 Đổi ngày xong ${esc(diemTen(k))} (đang là ${esc(dm(ngayDiem(o,k))||'—')})</summary><div class="grid"><input type="date" data-nd value="${esc(ngayDiem(o,k))}" aria-label="Ngày xong mới"><input data-ly placeholder="Lý do: thiếu đá, máy hỏng, xong sớm…" aria-label="Lý do"></div><button type="button" class="pri" data-doi-ngay="${esc(k)}" style="margin-top:6px">Lưu ngày mới &amp; báo Sale</button></details>`).join(''):'';
     const han=tq?`<details${moKhung(o,'ngay-han')}><summary>📅 Đổi hạn giao khách (đang là ${esc(ngay(D.han)||'—')})</summary><div class="grid"><input type="date" data-nd value="${esc(D.han||'')}" aria-label="Hạn giao khách mới"><input data-ly placeholder="Lý do" aria-label="Lý do"></div><button type="button" class="pri" data-doi-ngay="han" style="margin-top:6px">Lưu hạn mới &amp; báo Sale</button></details>`:'';
     const tach=tq&&done.length&&con.length?`<details class="xeBox"${moKhung(o,'tach')}><summary>✂️ Tách giao trước phần đã xong (${esc(done.map(diemTen).join(' + '))})</summary>
@@ -1945,7 +1956,7 @@ view=VIEWS[v0]?v0:'tao-don';
 (function(){let m='';try{m=localStorage.getItem('tk-ma')||''}catch(e){}if(!m||!dangNhap(m,false)){go(v0);$('#login').hidden=false;setTimeout(()=>$('#ma').focus(),100)}})();
 tdHash();load();setInterval(()=>{if(!document.hidden)load()},30000);
 /* ---------- Tự cập nhật bản web mới: điện thoại hay giữ bản cũ trong bộ nhớ ---------- */
-const BAN='2027-01-01f';
+const BAN='2027-01-01g';
 try{const e=document.getElementById('tgst');if(e)e.title='Bản web '+BAN;const v=document.createElement('div');v.textContent='Bản web: '+BAN;e&&e.parentNode&&e.parentNode.insertBefore(v,e.nextSibling)}catch(e){}
 function kiemBan(){if(/^file:/.test(location.protocol))return;
   fetch('trien-khai-ver.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===BAN||!/^[\w.-]{4,30}$/.test(v))return;

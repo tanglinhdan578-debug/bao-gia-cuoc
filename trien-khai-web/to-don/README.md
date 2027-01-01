@@ -37,3 +37,5 @@ Các bản vá ghi theo trang 2027-01-01c; trang đang dùng đã có sẵn, ch�
 3. `kiem/cham.js`, `kiem/chamchup.js` chấm điểm. Cột "SAI KHÔNG BÁO" phải bằng 0: số nào đọc sai thì trang phải nhắc.
 
 `va/va_nhanh.py`, `va/va_loi.py`: trang Tạo đơn mở nhanh, tự ghi lỗi (bản 2027-01-01f, cầu nối 13). Bài kiểm: `kiem/n_loi.js`, `kiem/so_to_don.js`, `kiem/do_toc_do.js`.
+
+`va/va_xuong.py`: copy đơn gửi xưởng, không kèm thông tin khách (bản 2027-01-01g, bài kiểm `kiem/n_xuong.js`).
