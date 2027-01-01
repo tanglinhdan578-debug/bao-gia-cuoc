@@ -1,17 +1,17 @@
 const MA=JSON.parse(process.env.TK_MA||'{}'); // mã truy cập KHÔNG để trong kho mã công khai: truyền qua biến TK_MA
 // Đồ dùng chung cho bài kiểm mới: nhiều người dùng trên 1 cầu nối giả lập chạy mã thật (bản 12 đang dùng)
-process.env.GS=process.env.GS||'/tmp/claude-0/s/022764382223/scratchpad/main-wt/trien-khai-web/Code.gs';
-const {chromium}=require('playwright');const M=require('../gsmock');
+process.env.GS=process.env.GS||require('path').join(__dirname,'../../Code.gs');
+const {chromium}=require('playwright');const M=require('./gsmock');
 const G={'-1':'TP','-2':'KHO','-3':'XE','-4':'SALE'};
 module.exports=async function(opt){opt=Object.assign({cong:8769},opt);opt.cong=process.env['CONG_'+opt.cong]||opt.cong;const tgLog=[];const ym=(d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))(new Date());
   const d0=new Date();d0.setDate(0);const truoc=d0.getFullYear()+'-'+String(d0.getMonth()+1).padStart(2,'0');
   const {api,book}=M({[truoc]:[['h']],[ym]:[['h']]},tgLog);const b=await chromium.launch();let seen=0,dung=0,sai=0,mat=false,tre=0;
-  const T={b,api,book,tgLog,loi:[],goi:[]};
+  const T={b,api,book,tgLog,loi:[],goi:[],nhatKy:[],sau:0,dut:''};
   T.kt=(ten,dk,ct)=>{if(dk){dung++;console.log('  ✓ '+ten)}else{sai++;console.log('  ✗ SAI: '+ten+(ct!==undefined?' → '+(typeof ct==='string'?ct:JSON.stringify(ct)):''))}};
   T.het=async()=>{if(T.loi.length){sai+=T.loi.length;console.log('  ✗ LỖI TRANG: '+T.loi.join(' | '))}console.log(`== ${dung} đúng, ${sai} sai`);await b.close();process.exit(sai?1:0)};
   T.mat=v=>{mat=v};T.tre=v=>{tre=v};
   T.mo=async(ma,o)=>{o=Object.assign({W:390,H:844},o);const ctx=await b.newContext(Object.assign({viewport:{width:o.W,height:o.H}},o.cham?{hasTouch:true,isMobile:true}:{},o.quyen?{permissions:o.quyen}:{}));
-    await ctx.route('https://script.google.com/**',async r=>{if(mat)return r.abort();const q=JSON.parse(r.request().postData());T.goi.push(q.a);if(tre)await new Promise(x=>setTimeout(x,tre));let j;try{j=api.run_(q)}catch(e){j={loi:e.message}}r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(j)}).catch(()=>{})});
+    await ctx.route('https://script.google.com/**',async r=>{if(mat)return r.abort();const q=JSON.parse(r.request().postData());T.goi.push(q.a);if(tre)await new Promise(x=>setTimeout(x,tre));let j;try{j=api.run_(q)}catch(e){j={loi:e.message}}if(T.dut&&q.a===T.dut){T.dut='';return r.abort()}if(T.sau)await new Promise(x=>setTimeout(x,T.sau));T.nhatKy.push([Date.now(),ma,q.a,q.id||'']);r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(j)}).catch(()=>{})});
     await ctx.route('https://fonts.g*/**',r=>r.abort());
     const p=await ctx.newPage();p.setDefaultTimeout(6000);p.on('pageerror',e=>T.loi.push(ma+': '+e.message));await p.goto(`http://localhost:${opt.cong}/index.html`);await p.waitForTimeout(150);await p.fill('#ma',ma);await p.waitForTimeout(500);return p};
   T.don=id=>{for(const k of Object.keys(book))for(const r of book[k].rows.slice(1))if(r[24]){const o=JSON.parse(r[24]);if(o.id===id)return o}return null};

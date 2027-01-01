@@ -6,7 +6,9 @@
 <title>Quản lý triển khai đơn hàng</title>
 <meta name="description" content="Bảng quản lý triển khai đơn hàng đá theo 4 bước: sale chọn tên mình và tạo đơn, trưởng phòng duyệt nơi bốc và hạn hoàn thành, kho hoặc xưởng xác nhận soạn hàng, điều phối nhập biển số xe. Tự tính số viên từ quy cách và số m2. Giống một bảng kanban theo dõi đơn hàng.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap&subset=vietnamese" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap&subset=vietnamese" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <style>
 :root{color-scheme:light;--bg:#fff;--ink:#0b0b10;--mute:#5b6168;--line:#dfe3e6;--g:#00a862;--gd:#007a47;--mist:#eafaf2;--card:#fff;--warn:#b45309;--red:#c0262d;--latebg:#fdecec;--stbg:#fff7e6}
 *{box-sizing:border-box;min-width:0}
@@ -76,7 +78,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .logBox summary{cursor:pointer;list-style:none;padding:4px 0;color:var(--mute);font-weight:400;min-height:0;background:none;border:0}.logBox summary::-webkit-details-marker{display:none}
 .logBox summary::after{content:" ▾ bấm xem";color:var(--g);font-weight:600}.logBox[open] summary::after{content:" ▴ thu gọn"}
 .logBox .log{border-top:0;padding-top:4px}
-.ghep{background:#fffbe6;border:1px solid #f0d58a;border-radius:12px;padding:12px 14px;margin:0 0 12px;font-size:14px;grid-column:1/-1}.ghep ol{margin:6px 0;padding-left:22px}.ghep li{margin:3px 0}.ghepF summary{margin-top:8px;font-weight:700;color:var(--g);cursor:pointer}
+.ghepDs{grid-column:1/-1;display:grid;gap:16px}.ghep{background:#fffbe6;border:1px solid #f0d58a;border-radius:12px;padding:12px 14px;margin:0 0 12px;font-size:14px;grid-column:1/-1}.ghep ol{margin:6px 0;padding-left:22px}.ghep li{margin:3px 0}.ghepF summary{margin-top:8px;font-weight:700;color:var(--g);cursor:pointer}
 .gcBox{margin-top:6px}.gcBox summary{color:var(--g);font-weight:600;cursor:pointer;min-height:0;padding:2px 0}.gcBox textarea{width:100%;margin-top:6px}
 .code{word-break:break-word;font-size:18px;line-height:1.3}
 .act{padding:14px 16px;background:var(--mist);display:grid;gap:12px}
@@ -165,6 +167,9 @@ body.coChon{padding-bottom:130px}body.coChon .toast{bottom:136px}
 .hh .vm{color:#b45309;font-weight:600}.tag.lay{background:#e6f0ff;color:#1565c0}.hanO{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:8px;align-items:center}.hanO label{margin:0}.hanBao{color:#c62828;font-weight:600;font-size:14px}.hanBao:empty{display:none}
 .kgTren{margin:0}.nhomCho>summary b{color:var(--ink)}.xl .hh li{padding:6px 10px}
 @media(max-width:760px){#banLa{display:none}.dauTrang h1{font-size:19px}.me{margin-left:10px;flex:none}.bar{display:block}.search{max-width:none;margin-top:6px}.bar h2{font-size:22px}}
+/* ---------- Chạm là ăn ngay ---------- */
+a,button,summary,label,input,select,textarea{touch-action:manipulation}
+button:not(:disabled):active,nav a:active,summary:active,.up:active,.seg label:active span{opacity:.55}
 </style>
 </head>
 <body>
@@ -263,8 +268,9 @@ body.coChon{padding-bottom:130px}body.coChon .toast{bottom:136px}
 const $=s=>document.querySelector(s);
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=s=>{const n=parseFloat(String(s==null?'':s).replace(/\s/g,'').replace(',','.'));return isFinite(n)?n:0};
-const fmt=(n,d=2)=>Number(n||0).toLocaleString('vi-VN',{maximumFractionDigits:d});
-const money=n=>n?Number(n).toLocaleString('vi-VN')+' đ':'—';
+const SO={},dSo=(n,d)=>(SO[d]||(SO[d]=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:d}))).format(n),NGAY=new Intl.DateTimeFormat('vi-VN'); // dùng lại 1 bộ định dạng: tạo mới mỗi lần rất chậm trên iPhone cũ
+const fmt=(n,d=2)=>dSo(Number(n||0),d);
+const money=n=>n?dSo(Number(n),3)+' đ':'—';
 const coTT=o=>!!(o.xe&&o.xe.cuocTT!=null&&o.xe.cuocTT!=='');
 const tongPP=o=>(o.phuPhi||[]).reduce((a,x)=>a+(+x.tien||0),0);
 // Cước thực tế = cước xe + phụ phí phát sinh (trạm thu phí, bốc xếp…). xe.cuocTT luôn là tổng, xe.cuocXe là riêng tiền xe
@@ -308,8 +314,19 @@ const ask=m=>new Promise(r=>{const d=$('#dlg');$('#dlgMsg').textContent=m;d.hidd
 
 /* ---------- Gọi máy chủ Google Apps Script ---------- */
 const API='https://script.google.com/macros/s/AKfycbyCx6S3OWudfF4IL4me3W3pUAGKx0Bzq_FNLDyEnbFY-mx74sMNhNF83A3YWhtKXCH5/exec';
-let lastRaw='',soXong=30,googleLuuAnh=false; // googleLuuAnh: cầu nối tự lưu ảnh vào đơn và chống gửi trùng (bản 12)
-function call(body,giuMay){const p0=phien,ac=body.a==='list'&&typeof AbortController!=='undefined'?new AbortController():null,hz=ac?setTimeout(()=>ac.abort(),25000):0;return fetch(API,Object.assign({method:'POST',body:JSON.stringify(Object.assign({ma:MA},body))},ac?{signal:ac.signal}:{},giuMay?{keepalive:true}:{})).then(r=>{clearTimeout(hz);return r},e=>{clearTimeout(hz);throw new Error(ac&&ac.signal.aborted?'Mạng chậm, quá 25 giây chưa tải xong':'Không kết nối được mạng')}).then(r=>r.text()).then(t=>{try{return JSON.parse(t)}catch(e){throw new Error('Máy chủ Google đang chậm')}}).then(j=>{if(j.loi)throw new Error(j.loi);if(body.a==='list'&&phien!==p0)return j;if(body.a!=='list')phien++;const raw=JSON.stringify(j.ds||[]);cuBan=!(j.v>=3);googleLuuAnh=!!j.luuAnh;if(!!j.tg!==SV){SV=!!j.tg;try{document.getElementById('tgst').textContent=SV?'🔔 Telegram: Google gửi thông báo (không cần cài từng máy)':TGST}catch(e){}}if(raw===lastRaw&&!body.a.match(/save|patch|del/))return j;lastRaw=raw;gocDs=j.ds||[];orders=phu(gocDs);try{localStorage.setItem('tk-cache',raw)}catch(e){}pending=false;renderList();if(!body.a.match(/patch/))setTimeout(guiCho,0);setTimeout(nhacThu,1500);return j})}
+let soXong=30,googleLuuAnh=false; // googleLuuAnh: cầu nối tự lưu ảnh vào đơn và chống gửi trùng (bản 12)
+let veLuc='';const mocNgay=()=>today()+(new Date().getHours()>=15); // lúc vẽ danh sách lần cuối thuộc ngày nào, trước hay sau 15 giờ
+let chuCu='',docBd=0,cacheHen=0; // chuCu: nguyên văn lần đọc trước · docBd: lúc bắt đầu lần đọc gần nhất (để biết bản đang có còn mới không)
+const catCache=()=>{clearTimeout(cacheHen);cacheHen=0;try{localStorage.setItem('tk-cache',JSON.stringify(gocDs))}catch(e){}};
+function call(body,giuMay){const p0=phien,bd=Date.now(),doc=body.a==='list',ac=doc&&typeof AbortController!=='undefined'?new AbortController():null,hz=ac?setTimeout(()=>ac.abort(),25000):0;
+  return fetch(API,Object.assign({method:'POST',body:JSON.stringify(Object.assign({ma:MA},body))},ac?{signal:ac.signal}:{},giuMay?{keepalive:true}:{})).then(r=>{clearTimeout(hz);return r},e=>{clearTimeout(hz);throw new Error(ac&&ac.signal.aborted?'Mạng chậm, quá 25 giây chưa tải xong':'Không kết nối được mạng')}).then(r=>r.text()).then(t=>{
+    if(doc&&t===chuCu&&phien===p0){docBd=bd;if(veLuc!==mocNgay())renderList();return} // y hệt lần trước: khỏi đọc lại, khỏi vẽ lại (trừ khi vừa qua ngày mới)
+    let j;try{j=JSON.parse(t)}catch(e){throw new Error('Máy chủ Google đang chậm')}
+    if(j.loi)throw new Error(j.loi);if(doc&&phien!==p0)return;if(!doc)phien++;
+    chuCu=t;docBd=bd;cuBan=!(j.v>=3);googleLuuAnh=!!j.luuAnh;
+    if(!!j.tg!==SV){SV=!!j.tg;try{localStorage.setItem('tk-sv',SV?'1':'')}catch(e){}ghiTgst()}
+    gocDs=j.ds||[];soatLai();orders=phu(gocDs);if(!cacheHen)cacheHen=setTimeout(catCache,400);pending=false;renderList();if(hop.length)luuHop();
+    if(body.a!=='patch')setTimeout(guiCho,0);setTimeout(nhacThu,1500)})}
 // Gọi thẳng, chờ Google trả lời (dùng cho tải danh sách, xoá đơn, chuyển tháng)
 function apiCham(fn,a,b){
   if(fn!=='list'&&chiXemQ())return Promise.reject(new Error('Mã này chỉ để xem, không sửa được đơn'));
@@ -318,44 +335,111 @@ function apiCham(fn,a,b){
   return fn==='list'?call({a:'list'}):fn==='save'?call({a:'save',don:a}):fn==='patch'?call({a:'patch',id:a,sua:b}):call({a:'del',id:a})}
 /* ---------- Bấm là đổi ngay trên màn hình, lưu lên Google chạy ngầm ----------
    hop = các thao tác chưa lưu xong, cất trong máy nên đóng trang / mất mạng mở lại vẫn lưu tiếp.
-   Màn hình luôn = dữ liệu Google (gocDs) + các thao tác trong hop. Nút 1 chạm được giữ GIU_MS để kịp bấm "Hoàn tác". */
+   Màn hình luôn = dữ liệu Google (gocDs) + các thao tác trong hop. Nút 1 chạm được giữ GIU_MS để kịp bấm "Hoàn tác".
+   Thao tác có e.lam (bảng LAM): lúc lưu thì đọc bản mới nhất rồi TÍNH LẠI trên bản đó, nên người bấm không phải chờ
+   mà cũng không đè mất việc người khác vừa làm. */
 const GIU_MS=4000;
 const boNhom={};
-let gocDs=[],hop=[],hopTg=[],phien=0,hopChay=false,hopTgChay=false,hopHen=0,giuSan=false,giuNhom='',giuLe=false; // giuLe: bấm nhiều đơn 1 lần, mỗi đơn lưu độc lập
-try{hop=JSON.parse(localStorage.getItem('tk-hop')||'[]');hopTg=JSON.parse(localStorage.getItem('tk-hoptg')||'[]').filter(t=>!t.gui);hop.concat(hopTg).forEach(e=>{e.giu=0})}catch(e){hop=[];hopTg=[]}
-function catHop(){try{localStorage.setItem('tk-hop',JSON.stringify(hop));localStorage.setItem('tk-hoptg',JSON.stringify(hopTg))}catch(e){}}
-function phu(ds){let L=ds;hop.forEach(e=>{if(e.a==='patch')L=L.map(o=>o.id===e.id||o.goc===e.id?Object.assign({},o,e.sua):o);else if(!L.some(o=>o.id===e.don.id))L=L.concat(e.don)});return L}
-function veLai(){orders=phu(gocDs);renderList();veHang()}
+let gocDs=[],hop=[],hopTg=[],phien=0,hopChay=false,hopTgChay=false,hopHen=0,hopSo=Date.now(),giuSan=false,giuNhom='',giuLe=false,giuCa=false,giuHet=0,gopVe=false,bamTay=false,soat=[]; // giuHet: lúc hết giờ hoàn tác của cả nhóm · gopVe: đang xếp nhiều đơn 1 lượt, để vẽ 1 lần ở cuối · giuLe: bấm nhiều đơn 1 lần, mỗi đơn lưu độc lập · giuCa: cả nhóm phải lưu được hết (ghép xe) · bamTay: đang xử lý cú bấm của người dùng
+// Mở trang: lấy lại các việc chưa lưu xong lần trước. Từng phần đọc riêng, phần này hỏng không làm mất phần kia
+const docMay=k=>{try{const L=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(L)?L.filter(Boolean):[]}catch(e){return []}};
+const cungTin=(e,x)=>e.g===x.g&&(e.id||(e.don||{}).id)===(x.b||{}).id; // tin x là của thao tác e
+hop=docMay('tk-hop');soat=docMay('tk-soat');
+// tin đang gửi dở lúc trang bị tắt: đơn đi kèm chưa lưu xong thì "nghi" là chưa tới, chờ xem lại lúc lưu đơn (hetNghi); không thì coi như đã gửi
+hopTg=docMay('tk-hoptg').filter(t=>{if(!t.gui&&!t.nghi)return true;t.gui=0;return t.nghi=hop.some(e=>t.s&&e.s===t.s||cungTin(e,t))});
+hop.concat(hopTg).forEach(e=>{e.giu=0;e.chay=0});
+function catHop(){try{localStorage.setItem('tk-hop',JSON.stringify(hop));localStorage.setItem('tk-hoptg',JSON.stringify(hopTg));localStorage.setItem('tk-soat',JSON.stringify(soat))}catch(e){}}
+const cuaDon=(o,id)=>o.id===id||o.goc===id; // goc: mã cũ của đơn đã chuyển sang tháng mới
+const tinhLam=(e,o)=>{try{return LAM[e.lam](o,e.t)}catch(x){return {loi:'Dữ liệu đơn vừa thay đổi'}}};
+function phu(ds){let L=ds;hop.forEach(e=>{
+  if(e.a==='del'){L=L.filter(o=>!cuaDon(o,e.id));return}
+  if(e.a==='save'){if(!L.some(o=>o.id===e.don.id))L=L.concat(e.don);return}
+  let them=null;L=L.map(o=>{if(!cuaDon(o,e.id))return o;const k=e.lam?tinhLam(e,o):e;if(k.them)them=k.them;return k.sua?Object.assign({},o,k.sua):o});
+  if(them&&!L.some(o=>o.id===them.id))L=L.concat(them)});return L}
+function veLai(){orders=phu(gocDs);if(gopVe)return;renderList();veHang()}
+// Xếp 1 thao tác vào hàng chờ lưu rồi vẽ lại màn hình ngay
+function xep(e){
+  if(!giuSan||!giuNhom){giuNhom='g'+Date.now()+Math.random().toString(36).slice(2,6);giuHet=Date.now()+GIU_MS}
+  e.g=giuNhom;e.s=++hopSo;e.luc=Date.now();if(giuLe)e.le=1;if(giuCa)e.ca=1;
+  e.giu=giuSan?giuHet:0;
+  if(!giuSan)thaGiu();else hop.concat(hopTg).forEach(x=>{if(x.g!==giuNhom)x.giu=0});
+  if(bamTay){const a=document.activeElement;if(a&&a.matches&&a.matches('input,select,textarea')&&$('#list').contains(a))a.blur()} // iPhone: bấm nút xong con trỏ vẫn nằm trong ô, không bỏ ra thì danh sách chưa vẽ lại
+  hop.push(e);catHop();veLai();
+  // tranh thủ lúc chờ hoàn tác đọc bản mới. Việc phải tính lại lúc lưu thì đọc muộn hơn 1 chút cho sát giờ lưu
+  if(giuSan&&hop.filter(x=>x.g===giuNhom).length===1)setTimeout(()=>{if(hop.includes(e))docNgay(e.luc).catch(()=>{})},e.lam||e.ca?Math.max(0,GIU_MS-2500):0);
+  luuHop()}
 function api(fn,a,b){
   if(fn==='list'||chiXemQ())return apiCham(fn,a,b);
-  if(fn==='del')return choLuu().then(()=>apiCham('del',a));
-  if(fn==='patch'&&!find(a))return Promise.reject(new Error('Không tìm thấy đơn '+a));
-  if(!giuSan||!giuNhom)giuNhom='g'+Date.now()+Math.random().toString(36).slice(2,6);
-  const e=fn==='save'?{a:'save',don:a}:{a:'patch',id:a,sua:b};e.g=giuNhom;if(giuLe)e.le=1;if(fn==='patch'){const c=find(a);if(b.status)e.tu=c.status;if((b.soan||b.xuat||b.xuatDiem||b.xes)&&!b.hangSu)e.hs=(c.hangSu||[]).length} // bước lúc bấm, hàng lúc bấm
-  e.giu=giuSan?Date.now()+GIU_MS:0;
-  if(!giuSan)thaGiu();else hop.concat(hopTg).forEach(x=>{if(x.g!==giuNhom)x.giu=0});
-  hop.push(e);catHop();veLai();if(giuSan&&hop.filter(x=>x.g===giuNhom).length===1)apiCham('list').catch(()=>{}); // tranh thủ lúc chờ hoàn tác xem người khác có vừa đổi đơn không
-  luuHop();return Promise.resolve()}
+  const c=fn==='save'?null:find(a);if(fn!=='save'&&!c)return Promise.reject(new Error('Không tìm thấy đơn '+a));
+  const e=fn==='save'?{a:'save',don:a}:fn==='del'?{a:'del',id:a,tu:c.status}:{a:'patch',id:a,sua:b};
+  if(fn==='patch'){if(b.status)e.tu=c.status;if((b.soan||b.xuat||b.xuatDiem||b.xes)&&!b.hangSu)e.hs=(c.hangSu||[]).length} // bước lúc bấm, hàng lúc bấm
+  xep(e);return Promise.resolve()}
+/* Làm 1 việc trong bảng LAM: hiện kết quả ngay. moi=true: việc ghi đè cả cụm dữ liệu (2 nơi bốc, nhiều xe, ngày, phụ phí…) nên lúc lưu phải tính lại trên bản mới nhất.
+   Đơn chỉ 1 nơi bốc / 1 xe thì không ai khác ghi cùng chỗ, lưu thẳng. Trả về null nếu không làm được (đã báo lý do) */
+async function lam(ten,id,t,moi){const o=find(id);if(!o)throw new Error('Không tìm thấy đơn '+id);if(chiXemQ())throw new Error('Mã này chỉ để xem, không sửa được đơn');
+  t=Object.assign({by:myName(),at:Date.now()},t);const k=LAM[ten](o,t);if(k.loi){toast((k.lau?'⚠️ ':'')+k.loi+'.',k.lau);return null}
+  if(!moi){await api('patch',id,k.sua);k.bao.forEach(x=>bao(x[0],x[1]))}
+  else{const e={a:'patch',id,lam:ten,t};if(DO_LAI.test(ten))e.hs=(o.hangSu||[]).length;xep(e)}
+  toast(k.tb,k.lau);return k}
 function thaGiu(){hop.concat(hopTg).forEach(e=>{e.giu=0})}
+// Người dùng đang ở app khác thì để dành lời báo, quay lại trang mới hiện
+const vuongCho=[],baoVuong=(m,lau)=>{if(anDi())vuongCho.push(m);else toast(m,lau)};
 const loiTam=m=>!/^(Không tìm thấy đơn|Sai mã)/.test(m);
+// Đọc bản mới nhất trước khi lưu. Trang sắp tắt / chuyển qua app khác thì thôi chờ, lưu luôn trên bản đang có (bản đó chưa quá 2 phút)
+let voi=null,docDo=null;const conMoi=ms=>Date.now()-docBd<ms;
+// đang có lần đọc bắt đầu sau mốc `tu` thì dùng chung, khỏi đọc thêm lần nữa
+function docNgay(tu){if(docDo&&docDo.bd>=(tu||Date.now()-4000))return docDo.p;const x=docDo={bd:Date.now(),p:call({a:'list'})},het=()=>{if(docDo===x)docDo=null};x.p.then(het,het);return x.p}
+let dangTat=false;const anDi=()=>document.hidden||dangTat; // iPhone đời cũ đóng trang chỉ báo pagehide
+const docMoi=tu=>anDi()&&conMoi(120e3)?Promise.resolve():Promise.race([docNgay(tu),new Promise(r=>{voi=()=>{if(conMoi(120e3))r()}})]);
+// Tin Telegram của việc vừa lưu xong: lấy đúng nhóm của thao tác đó, xếp đúng thứ tự so với các tin bấm sau
+let baoSo=0;
+function baoSau(L,e){const a=giuNhom,b=giuSan,c=giuLe;giuNhom=e.g;giuSan=giuLe=false;baoSo=e.s;try{(L||[]).forEach(x=>bao(x[0],x[1]))}catch(x){}finally{giuNhom=a;giuSan=b;giuLe=c;baoSo=0}}
+/* Lỡ 2 máy cùng lưu 1 đơn trong 1 giây thì máy sau đè mất phần của máy trước. Nên lưu xong còn dò lại, thấy mất thì tự lưu lại:
+   xác nhận từng nơi bốc / từng xe dò 10 phút, đổi ngày và phụ phí dò 25 giây. Đơn đã bị trả về, đổi xe, đổi hàng thì thôi */
+const DO_LAI=/^(soan|xuat|giao)/,DO_NGAN=/^(themPp|doiNgay)$/,dauDon=o=>(o.su||[]).length+'|'+(o.hangSu||[]).length;
+function soatLai(){if(!soat.length)return;const bay=Date.now();
+  soat=soat.filter(z=>{const o=bay-z.luc<(DO_LAI.test(z.lam)?600e3:25e3)&&gocDs.find(x=>cuaDon(x,z.id));if(!o||dauDon(o)!==z.dau)return false;const k=tinhLam(z,o);if(k.da)return true;
+    if(!k.loi&&z.lan<2)hop.push({a:'patch',id:o.id,lam:z.lam,t:z.t,hs:(o.hangSu||[]).length,g:'s'+(++hopSo),s:hopSo,giu:0,luc:docBd,lan:z.lan+1,daBao:z.bao});return false});catHop()}
+const baoViec=(e,k)=>{if(!e.tgDi){e.tgDi=1;baoSau(k.bao.filter(x=>!(e.daBao||[]).includes(x[0])),e)}};
+function xongViec(e,k){hop=hop.filter(x=>x!==e);if(k){orders=gocDs;baoViec(e,k);orders=phu(gocDs)}catHop();guiHopTg()} // tin lấy đúng bản vừa lưu, không lẫn việc bấm sau
+// Tin gửi dở: đơn đã có trên Google nghĩa là lúc đó còn mạng, tin cũng đã đi => bỏ; đơn chưa có => tin cũng chưa đi, gửi lại
+function hetNghi(e,da){const cua=x=>x.nghi&&(x.s===e.s||cungTin(e,x));if(da)hopTg=hopTg.filter(x=>!cua(x));else hopTg.forEach(x=>{if(cua(x))x.nghi=false})}
+const giongNhau=(a,b)=>JSON.stringify(a==null?null:a)===JSON.stringify(b==null?null:b);
 async function luuHop(){if(hopChay||!MA||!ready)return;hopChay=true;clearTimeout(hopHen);
   while(hop.length){const e=hop[0],cho=e.giu-Date.now();if(cho>0){hopHen=setTimeout(luuHop,cho+20);break}
-    if(e.loi&&(e.tu||e.hs!=null))try{await call({a:'list'})}catch(x){e.loi++;veHang();hopHen=setTimeout(luuHop,Math.min(2000*e.loi,20000));break} // vừa mất mạng: xem bản mới nhất trước khi lưu
-    const s0=(e.tu||e.hs!=null)&&gocDs.find(x=>x.id===e.id||x.goc===e.id);
-    const cung=x=>x.g===e.g&&(!e.le||(x.id||(x.b||{}).id)===e.id),doiHg=s0&&e.hs!=null&&(s0.hangSu||[]).length!==e.hs; // cung: thao tác / tin đi chung với e. Chọn nhiều đơn thì chỉ bỏ đúng đơn bị vướng
-    if(s0&&(doiHg||e.tu&&s0.status!==e.tu&&s0.status!==e.sua.status)){if(!e.le)boNhom[e.g]=1;hop=hop.filter(x=>x!==e&&!cung(x));hopTg=hopTg.filter(x=>!cung(x));catHop();veLai();
-      toast(doiHg?`⚠️ Đơn ${e.id} vừa được đổi hàng nên xác nhận của bạn chưa được lưu. Xem lại danh sách hàng rồi xác nhận lại nhé.`:`⚠️ Đơn ${e.id} vừa được người khác chuyển sang "${TEN_BUOC[s0.status]||s0.status}" nên thao tác của bạn không được lưu. Xem lại đơn nhé.`,9000);continue}
-    try{const o=e.a==='patch'&&find(e.id),B=e.a==='save'?{a:'save',don:Object.assign({},e.don,cuBan?{}:{_cot:cot(e.don)})}:{a:'patch',id:e.id,sua:Object.assign({},e.sua,{_cot:cuBan||!o?null:cot(o)})};
-      await call(B,!e.loi&&JSON.stringify(B).length<18000);hop.splice(hop.indexOf(e),1);catHop();guiHopTg()}
+    const hoan=()=>{e.loi=(e.loi||0)+1;veHang();hopHen=setTimeout(luuHop,Math.min(2000*e.loi,20000))},
+      cung=x=>x.g===e.g&&(!e.le||(x.id||(x.b||{}).id)===e.id), // thao tác / tin đi chung với e. Chọn nhiều đơn thì chỉ bỏ đúng đơn bị vướng
+      bo=(m,lau)=>{if(!e.le)boNhom[e.g]=1;hop=hop.filter(x=>x!==e&&!cung(x));hopTg=hopTg.filter(x=>!cung(x));catHop();veLai();baoVuong(m,lau||9000)};
+    // Vừa mất mạng, hoặc việc phải tính trên bản mới nhất: lưu trên bản đọc SAU lúc bấm, để thấy cả việc người khác vừa làm
+    if(e.loi&&(e.tu||e.hs!=null||e.lam)||(e.lam||e.ca)&&(docBd<(e.luc||0)||!conMoi(4000)))try{await docMoi(e.loi?0:e.luc)}catch(x){hoan();break}
+    const s0=e.a!=='save'&&gocDs.find(x=>cuaDon(x,e.id)),doiHg=s0&&e.hs!=null&&(s0.hangSu||[]).length!==e.hs;let k=null;
+    if(e.ca){const hong=hop.filter(x=>x.g===e.g&&x.ca).filter(x=>{const y=gocDs.find(z=>cuaDon(z,x.id));return !y||y.status!==x.tu});
+      if(hong.length){bo(`⚠️ Chưa ghép xe được: đơn ${hong.map(x=>x.id).join(', ')} vừa được người khác điều xe / chuyển bước. Xem lại gợi ý rồi ghép lại nhé.`);continue}
+      hop.forEach(x=>{if(x.g===e.g)delete x.ca});catHop();guiHopTg()}
+    if(e.a==='del'){if(!s0){xongViec(e);continue} // có người xoá rồi
+      if(s0.status!==e.tu){bo(`⚠️ Đơn ${e.id} vừa được chuyển sang "${TEN_BUOC[s0.status]||s0.status}" nên không xoá nữa.`);continue}}
+    else if(e.lam){if(!s0){bo(`⚠️ Không thấy đơn ${e.id} nữa nên thao tác vừa rồi của bạn không được lưu.`);continue}
+      k=tinhLam(e,s0);if(k.da){hetNghi(e,true);xongViec(e,k);continue} // lần trước đã lưu rồi, chỉ là chưa nhận được trả lời
+      if(!doiHg&&k.loi){k.nhe?bo(`ℹ️ Đơn ${s0.id}: ${k.loi}.`,5000):bo(`⚠️ Đơn ${s0.id}: ${k.loi}, nên thao tác vừa rồi của bạn không được lưu. Xem lại đơn nhé.`);continue}}
+    if(s0&&(doiHg||e.sua&&e.tu&&s0.status!==e.tu&&s0.status!==e.sua.status)){bo(doiHg?`⚠️ Đơn ${e.id} vừa được đổi hàng nên xác nhận của bạn chưa được lưu. Xem lại danh sách hàng rồi xác nhận lại nhé.`:`⚠️ Đơn ${e.id} vừa được người khác chuyển sang "${TEN_BUOC[s0.status]||s0.status}" nên thao tác của bạn không được lưu. Xem lại đơn nhé.`);continue}
+    hetNghi(e,!k&&(e.a==='save'?gocDs.some(x=>x.id===e.don.id):!!e.sua&&!!s0&&Object.keys(e.sua).every(n=>giongNhau(s0[n],e.sua[n]))));
+    try{const o=e.sua&&find(e.id),B=e.a==='save'?{a:'save',don:Object.assign({},e.don,cuBan?{}:{_cot:cot(e.don)})}:e.a==='del'?{a:'del',id:s0.id}
+        :k?{a:'patch',id:s0.id,sua:Object.assign({},k.sua,{_cot:cuBan?null:cot(Object.assign({},s0,k.sua))})}:{a:'patch',id:e.id,sua:Object.assign({},e.sua,{_cot:cuBan||!o?null:cot(o)})};
+      if(k&&anDi()){baoViec(e,k);catHop()} // trang sắp tắt: gửi tin luôn cùng lúc, lần sau mở lại không gửi nữa
+      if(k&&k.them&&!gocDs.some(x=>x.id===k.them.id))await call({a:'save',don:Object.assign({},k.them,cuBan?{}:{_cot:cot(k.them)})},!e.loi);
+      const luu=call(B,!e.loi&&JSON.stringify(B).length<18000);e.chay=1;guiHopTg();await luu;
+      if(k&&(DO_LAI.test(e.lam)||DO_NGAN.test(e.lam))){const y=gocDs.find(x=>cuaDon(x,e.id));if(y){soat.push({id:e.id,lam:e.lam,t:e.t,dau:dauDon(y),luc:Date.now(),lan:e.lan||0,bao:(e.daBao||[]).concat(k.bao.map(x=>x[0]))});setTimeout(load,7000)}}
+      xongViec(e,k)}
     catch(err){const m=err&&err.message||String(err);
-      if(loiTam(m)){e.loi=(e.loi||0)+1;veHang();hopHen=setTimeout(luuHop,Math.min(2000*e.loi,20000));break}
+      if(loiTam(m)){hoan();break}
+      if(e.a==='del'&&/^Không tìm thấy đơn/.test(m)){xongViec(e);continue}
       const o=gocDs.find(x=>x.goc===e.id);if(o&&!e.doi){e.doi=1;e.id=o.id;continue} // đơn vừa chuyển sang tháng mới
-      if(!e.le)boNhom[e.g]=1;hop.splice(hop.indexOf(e),1);hopTg=hopTg.filter(x=>!cung(x)||x.gui);catHop();veLai();toast('⚠️ CHƯA LƯU được thao tác đơn '+(e.id||e.don.id)+': '+m+'. Xem lại đơn rồi làm lại.',9000)}}
+      if(!e.le)boNhom[e.g]=1;hop=hop.filter(x=>x!==e);hopTg=hopTg.filter(x=>!cung(x)||x.gui);catHop();veLai();baoVuong('⚠️ CHƯA LƯU được thao tác đơn '+(e.id||e.don.id)+': '+m+'. Xem lại đơn rồi làm lại.',9000)}}
   hopChay=false;veHang()}
-const choLuu=async()=>{thaGiu();luuHop();for(let i=0;i<60&&hop.length;i++)await new Promise(r=>setTimeout(r,500));if(hop.length)throw new Error('còn thao tác chưa lưu xong, thử lại sau')};
-// Tin Telegram: gửi song song với việc lưu; đơn mới thì chờ lưu xong đã. Không tự gửi lại khi không chắc, để nhóm không bị 2 tin
+// Tin Telegram: gửi song song với việc lưu đơn đó (e.chay: đã kiểm tra xong, đang lưu); đơn mới / việc phải tính lại thì chờ lưu xong đã. Không tự gửi lại khi không chắc, để nhóm không bị 2 tin
+const tinCho=x=>x.nghi||hop.some(e=>e.loi||!e.lam&&!e.chay&&cungTin(e,x)||e.a==='save'&&e.don.id===x.b.id||e.ca&&e.g===x.g||e.lam&&!e.tgDi&&e.s<x.s&&(e.id===x.b.id||String(x.b.id).indexOf(e.id+'-D')===0));
 async function guiHopTg(){if(hopTgChay||!MA||!ready)return;hopTgChay=true;let t;
-  while(t=hopTg.find(x=>x.giu<=Date.now()&&!hop.some(e=>e.loi||e.a==='save'&&e.don.id===x.b.id))){t.gui=1;catHop();
+  while(t=hopTg.find(x=>x.giu<=Date.now()&&!tinCho(x))){t.gui=1;catHop();
     try{await cauNoi(t.b,true)}catch(e){const mat=()=>navigator.onLine===false||hop.some(x=>x.loi);let dut=false;for(let i=0;i<6;i++){dut=dut||mat();await new Promise(r=>setTimeout(r,250))}
       if(dut||mat()){t.gui=0;catHop();if(mat())break;continue}} // việc lưu cũng hỏng = mất mạng thật, tin chưa đi: để gửi lại sau, mạng có lại rồi thì gửi luôn
     hopTg.splice(hopTg.indexOf(t),1);catHop()}
@@ -363,16 +447,20 @@ async function guiHopTg(){if(hopTgChay||!MA||!ready)return;hopTgChay=true;let t;
 function hoanTac(g){if(!hop.some(e=>e.g===g&&e.giu>Date.now()))return toast('Đã lưu rồi, không hoàn tác được nữa. Dùng "Trả về bước trước" nếu cần.');
   hop=hop.filter(e=>e.g!==g);hopTg=hopTg.filter(e=>e.g!==g);catHop();veLai();toast('↩ Đã hoàn tác, chưa báo ai.')}
 const day=()=>{luuHop();guiHopTg()};
-window.addEventListener('online',day);window.addEventListener('pagehide',()=>{thaGiu();day()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)thaGiu();day()});
+// Trang sắp tắt / chuyển qua app khác: thôi giữ, thôi chờ, gửi luôn
+const sapTat=()=>{thaGiu();if(cacheHen)catCache();if(voi)voi();day()};
+window.addEventListener('online',day);window.addEventListener('pagehide',()=>{dangTat=true;sapTat()});window.addEventListener('pageshow',()=>{dangTat=false;day()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return sapTat();dangTat=false;day();if(vuongCho.length)toast(vuongCho.splice(0).join(' '),12000)});
 /* ---------- Thông báo Telegram cho từng bộ phận ---------- */
 // Token bot và mã nhóm KHÔNG để trong mã nguồn: mỗi máy mở 1 lần link cài đặt riêng (…trien-khai.html#tg=…) để lưu vào máy.
 let TG={token:'',nhom:{}},SV=false,MA=''; // SV: cầu nối Google tự gửi Telegram (mọi máy dùng được)
+try{SV=localStorage.getItem('tk-sv')==='1'}catch(e){}
 const cauNoi=(b,giuMay)=>fetch(API,Object.assign({method:'POST',body:JSON.stringify(Object.assign({ma:MA},b))},giuMay?{keepalive:true}:{})).then(r=>r.json()).then(j=>{if(j.loi)throw new Error(j.loi);return j});
 try{if(/^#tg=/.test(location.hash)){const c=JSON.parse(decodeURIComponent(location.hash.slice(4)));if(c&&c.token){localStorage.setItem('tk-tg',JSON.stringify(c));history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>toast('Đã bật thông báo Telegram trên máy này'),500)}}}catch(e){}
 try{TG=JSON.parse(localStorage.getItem('tk-tg')||'null')||TG;TG.nhom=TG.nhom||{}}catch(e){}
 const TGST=TG.token?'🔔 Telegram: đã bật trên máy này':'🔕 Telegram: chưa bật trên máy này (tin báo sẽ nhờ máy đã bật gửi giúp)';
-try{document.getElementById('tgst').textContent=TG.token?'🔔 Telegram: đã bật trên máy này':'🔕 Telegram: chưa bật trên máy này (tin báo sẽ nhờ máy đã bật gửi giúp)'}catch(e){}
+function ghiTgst(){try{document.getElementById('tgst').textContent=SV?'🔔 Telegram: Google gửi thông báo (không cần cài từng máy)':TGST}catch(e){}}
+ghiTgst();
 const WEB='https://tanglinhdan578-debug.github.io/bao-gia-cuoc/trien-khai.html';
 function tg(nhom,text){if(SV){cauNoi({a:'tg',ms:[{n:nhom,t:text}]}).catch(()=>{});return}
   const c=TG.nhom[nhom];if(!c||!TG.token)return;
@@ -382,15 +470,16 @@ const dongHang=(o,its)=>its.map(i=>`${itNoi(o,i)==='xuong'?'🟧 [XƯỞNG'+(itX
 // Định vị: link Google Map của sale, nếu không có thì tự tạo link tìm theo địa chỉ
 const dinhVi=o=>safeUrl(o.map)||(o.dc?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(o.dc):'');
 const dongDinhVi=o=>{const u=dinhVi(o);return u?`\n📍 Định vị${safeUrl(o.map)?'':' (tìm theo địa chỉ)'}: ${h(u)}`:''};
-const ngay=s=>s?dLocal(s).toLocaleDateString('vi-VN'):'';
+const ngay=s=>{if(!s)return '';const d=dLocal(s);return isNaN(d)?'Invalid Date':NGAY.format(d)};
 function dongXe(o){const L=dsXe(o);if(L.length<2){const X=o.xe||{};return `Xe: ${h(X.bs)}${X.tx?' · '+h(X.tx):''}${X.sdt?' · '+h(X.sdt):''}`}
   return `Xe (${L.length} xe):\n`+L.map((x,i)=>`  ${i+1}. <b>${h(x.bs)}</b>${x.tx?' · '+h(x.tx):''}${x.sdt?' · '+h(x.sdt):''} – bốc ${h(x.diem.map(diemTen).join(' + '))}`).join('\n')}
 const soAnhXe=o=>soAnh(o,'anhXe')+(nhieuXe(o)?o.xes.reduce((a,x,i)=>a+soAnh(o,'anhXe'+i),0):0);
 const khoaKhach=o=>{const d=String(o.sdt||'').replace(/\D/g,'');return d.length>=8?d.slice(-9):String(o.kh||'').trim().toLowerCase()};
 const thangTao=o=>{const d=new Date(o.createdAt||0);return d.getFullYear()*100+d.getMonth()};
-function soDon(o){const k=khoaKhach(o),m=thangTao(o);if(!k)return 0;
-  const L=orders.filter(x=>khoaKhach(x)===k&&thangTao(x)===m).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)||String(a.id).localeCompare(String(b.id)));
-  return L.length>1?L.findIndex(x=>x.id===o.id)+1:0}
+let soGoc=null,soTt={}; // tính 1 lần cho cả danh sách, chỉ tính lại khi danh sách đổi
+function soDon(o){if(soGoc!==orders){soGoc=orders;soTt={};const M={};orders.forEach(x=>{const k=khoaKhach(x);if(k){const m=k+'|'+thangTao(x);(M[m]=M[m]||[]).push(x)}});
+    Object.keys(M).forEach(m=>{const L=M[m];if(L.length>1)L.sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)||String(a.id).localeCompare(String(b.id))).forEach((x,i)=>{if(!soTt[x.id])soTt[x.id]=i+1})})}
+  return soTt[o.id]||0}
 function tenDon(o){const n=soDon(o);return [String(o.kh||'').trim()||'(chưa có tên khách)',String(o.sdt||'').trim(),n?'Đơn '+n:''].filter(Boolean).join(' · ')}
 function bao(loai,id){const o=find(id);if(!o)return;const ms=[],tg=(n,t)=>ms.push({n:n,t:t,at:Date.now()});const its=o.items||[],D=o.duyet||{},dau=`📦 <b>${h(tenDon(o))}</b>${layKho(o)?'\n🏬 <b>KHÁCH TỰ LẤY TẠI KHO</b>':''}\nSale: ${h(o.sale)} · Mã: ${h(o.id)}${o.goc?' (gốc '+h(o.goc)+')':''}${String(o.gc||'').trim()?`\n📝 Ghi chú: <b>${h(String(o.gc).trim())}</b>`:''}`;
   const daTra=(o.su||[]).filter(x=>x.loai==='tra'&&x.den===NHAP),sua=loai==='moi'&&daTra.length?daTra[daTra.length-1]:null;let xoa=sua?{tatCa:1}:null;
@@ -437,7 +526,7 @@ function bao(loai,id){const o=find(id);if(!o)return;const ms=[],tg=(n,t)=>ms.pus
   ms.forEach(m=>{if(m.k==null)m.k=loai});if(!xoa&&['moi','duyet','xe','xuat'].includes(loai)&&ms.length)xoa={k:[loai]};guiBao(id,ms,xoa)}
 /* Máy chưa bật Telegram (hoặc thiếu nhóm): lưu tin chờ vào đơn, máy khác đã bật Telegram sẽ tự gửi giúp */
 const coNhom=n=>SV||!!(TG.token&&TG.nhom[n]);
-function guiBao(id,ms,xoa){if(SV){if(ms.length){if(boNhom[giuNhom])return;hopTg.push({b:{a:'tg',ms:ms.map(m=>({n:m.n,t:m.t,k:m.k,x:m.x==null?null:m.x})),id,xoa},g:giuNhom,giu:giuSan?Date.now()+GIU_MS:0});catHop();guiHopTg()}return}
+function guiBao(id,ms,xoa){if(SV){if(ms.length){if(boNhom[giuNhom])return;const x={b:{a:'tg',ms:ms.map(m=>({n:m.n,t:m.t,k:m.k,x:m.x==null?null:m.x})),id,xoa},g:giuNhom,s:baoSo||++hopSo,giu:giuSan?giuHet:0},vt=hopTg.findIndex(y=>y.s>x.s);if(vt<0)hopTg.push(x);else hopTg.splice(vt,0,x);catHop();guiHopTg()}return}
   const gui=ms.filter(m=>coNhom(m.n)),cho=ms.filter(m=>!coNhom(m.n));gui.forEach(m=>tg(m.n,m.t));
   if(cho.length){const o=find(id)||{};api('patch',id,{tgCho:(o.tgCho||[]).concat(cho)}).catch(()=>{})}}
 let dangGuiCho=false;
@@ -476,7 +565,7 @@ function load(){if(/DAN_LINK_CAU_NOI/.test(API)){$('#st').hidden=false;$('#st').
   // Đã có dữ liệu lưu trong máy thì vẫn xem/làm bình thường, chỉ báo khi chậm thật lâu
   let cham=setTimeout(function bao1(lan){if(ready)return;const coSan=orders.length>0;if(coSan&&lan!==2){cham=setTimeout(()=>bao1(2),7000);return}
     $('#st').hidden=false;$('#st').textContent=coSan?'Mạng đang chậm – đang hiện dữ liệu lần trước, vẫn đang tải bản mới…':'Đang tải dữ liệu, mạng hơi chậm, chờ chút…'},8000);
-  api('list').then(()=>{ready=true;loiLien=0;$('#st').hidden=true;chuyenThang();moHang();day()},err=>{loiLien++;
+  api('list').then(()=>{const dau=!ready;ready=true;loiLien=0;$('#st').hidden=true;if(dau&&view==='dieu-xe')renderList();else hienAnhTg($('#list'));chuyenThang();moHang();day()},err=>{loiLien++;
     // Đã có dữ liệu rồi thì chỉ báo nhẹ, tự thử lại sau 5 giây; chưa có thì báo rõ
     if((ready||orders.length)&&loiLien<3){$('#st').hidden=true}
     else{$('#st').hidden=false;$('#st').textContent='Chưa tải được dữ liệu ('+(err&&err.message||err)+'). Trang đang tự thử lại…'}
@@ -817,35 +906,11 @@ async function luuSuaHang(its){const C=cheDoHang,nut=$('#sub'),tan=num($('#tan')
   if(!(tan>0)){toast('Nhập số tấn của đơn (không được để trống).');return nhay('#tan')}
   if(!await soTanOK(tan))return nhay('#tan');
   nut.disabled=true;
-  try{
-    try{await api('list')}catch(e){} // lấy bản mới nhất, lỡ Kho vừa xác nhận
-    const o=find(C.id);if(!o||o.status!==C.st||JSON.stringify(o.items||[])!==C.cu)return daDoi();
-    const s=soHang(o,its),ds=s.ds.slice(),me=myName(),gcCu=String(o.gc||'').trim();
-    if(s.doi.length&&tan===(+o.tan||0)&&Math.abs(estTan(its)-estTan(o.items||[]))>.05&&!await ask(`Hàng đã đổi nhưng số tấn vẫn để ${fmt(tan)} tấn. Giữ nguyên số tấn này?`))return nhay('#tan');
-    if(tan!==(+o.tan||0))ds.push(`⚖️ Số tấn: ${o.tan?fmt(o.tan)+' tấn':'chưa có'} → ${fmt(tan)} tấn`);
-    if(!lay&&(cuoc!==(+o.cuoc||0)||ha!==(o.haHang||'')))ds.push(`💵 Cước sale báo: ${cuocTxt(o)} → ${cuocTxt({cuoc,haHang:ha})}`);
-    if(!ds.length&&gc===gcCu)return toast('Chưa thay đổi gì.');
-    const now=Date.now(),doiGc=gc===gcCu?{}:{gc,gcSu:(o.gcSu||[]).concat({tu:o.gc||'',den:gc,by:me,at:now})};
-    if(!ds.length){await api('patch',o.id,doiGc);bao('ghichu',o.id);toast('Đã lưu ghi chú mới và báo các nhóm');const t=editTu;resetForm();return go(t)}
-    const ks=diemDs(Object.assign({},o,{items:its})),S={},D=Object.assign({},o.duyet||{}),ngayMoi={};
-    ks.forEach(k=>{const x=xongDiem(o,k);if(x&&!s.tang.includes(k))S[k]=x;ngayMoi[k]=chonNgay[k]||(D.ngay||{})[k]||D.han||today()});
-    const ns=[...new Set(its.map(i=>i.noi))],xs=[...new Set(its.filter(i=>i.noi==='xuong').map(i=>xw(i.xuong)))],P=Object.assign({items:its,tan,cuoc,haHang:ha,duyet:Object.assign(D,{noi:ns.length>1?'ca-hai':ns[0],xuong:xs.join(', '),ngay:ngayMoi})},doiGc);
-    let den=o.status;
-    if(den===XUAT){ // xe đã book: giữ nguyên xe, chỉ xoá xác nhận "đã xuất" của điểm bốc vừa đổi hàng
-      const giu=d=>{const r={};Object.keys(d||{}).forEach(k=>{if(ks.includes(k)&&!s.doi.includes(k))r[k]=d[k]});return r};
-      if(nhieuXe(o)){let vuong='';
-        s.doi.forEach(k=>{const T=o.xes.filter(x=>x.diem.includes(k));if(!T.length)vuong=vuong||`Chưa có xe nào bốc ở ${diemTen(k)}. Trả đơn về bước Điều xe để chọn xe trước.`;else if(T.every(x=>x.xuat))vuong=vuong||`Xe bốc ở ${diemTen(k)} đã xuất hàng rồi, không đổi món được nữa.`});
-        const rong=o.xes.find(x=>!x.xuat&&!x.diem.some(k=>ks.includes(k)));if(rong)vuong=vuong||`Sửa vậy thì xe ${rong.bs} không còn hàng để chở. Trả đơn về bước Điều xe để bỏ xe đó trước.`;
-        if(vuong)return toast('⚠️ '+vuong,8000);
-        P.xes=o.xes.map(x=>{if(x.xuat)return x;const diem=x.diem.filter(k=>ks.includes(k)),d=giu(x.xuatDiem);return Object.assign({},x,{diem,xuatDiem:diem.every(k=>d[k])?null:d})})}
-      else{const d=giu(o.xuatDiem);P.xuatDiem=ks.every(k=>d[k])?null:d}}
-    else{const du=ks.every(k=>S[k]);den=du?(lay?XUAT:'xe'):'soan';P.soan=S;
-      if(du){const S0=o.soan||{};S.at=o.status==='xe'&&S0.at||now;S.by=ks.map(k=>S[k].by).filter((v,i,a)=>v&&a.indexOf(v)===i).join(', ');S.role=[ks.includes('kho')&&'Kho',ks.some(k=>k!=='kho')&&'Trưởng phòng'].filter(Boolean).join(' + ')}
-      if(den===XUAT)Object.assign(P,{xes:null,xuatDiem:null,xe:{bs:'KHÁCH TỰ LẤY',tuLay:1,cuocTT:0,cuocXe:0,by:me,at:now}})}
-    P.status=den;P.hangSu=(o.hangSu||[]).concat({by:me,at:now,tu:o.status,den,ds,ly,diem:s.doi,moi:s.moi});
-    await api('patch',o.id,P);bao('suahang',o.id);if(den==='xe')bao('xe',o.id);else if(den===XUAT&&o.status!==XUAT)bao('layhang',o.id);
-    toast(den==='soan'&&o.status==='xe'?'✅ Đã đổi hàng. Đơn về Soạn hàng để soạn thêm, xong tự qua Điều xe':den==='xe'&&o.status==='soan'?'✅ Đã đổi hàng. Phần còn lại đã soạn đủ → Điều xe':'✅ Đã đổi hàng, đã báo Kho và sale',5000);
-    resetForm();go(viewCua({status:den}));const c=document.querySelector(`.card[data-id="${o.id}"]`);if(c)c.scrollIntoView({block:'start'});
+  try{const o=find(C.id);if(!o||o.status!==C.st||JSON.stringify(o.items||[])!==C.cu)return daDoi();
+    if(soHang(o,its).doi.length&&tan===(+o.tan||0)&&Math.abs(estTan(its)-estTan(o.items||[]))>.05&&!await ask(`Hàng đã đổi nhưng số tấn vẫn để ${fmt(tan)} tấn. Giữ nguyên số tấn này?`))return nhay('#tan');
+    const k=await lam('doiMon',o.id,{its,tan,cuoc,ha,gc,ly,ngay:chonNgay,st:C.st,cu:C.cu},true);if(!k)return;
+    const t=editTu;resetForm();if(!k.den)return go(t); // chỉ sửa ghi chú
+    go(viewCua({status:k.den}));const c=document.querySelector(`.card[data-id="${o.id}"]`);if(c)c.scrollIntoView({block:'start'});
   }catch(err){toast('Lưu không được: '+(err&&err.message||err))}
   finally{nut.disabled=false}}
 
@@ -1022,7 +1087,7 @@ function card(o){const chiXem=view==='cua-toi'||chiXemQ()||!duocXem(viewCua(o)||
     ['Số tấn',o.tan?esc(fmt(o.tan))+' tấn':'—'],
     o.duyet?['Nơi bốc',o.status==='duyet'?esc(noiText(o)):diemDs(o).map(k=>`${esc(diemTen(k))} ${nhanNgay(o,k)}`).join('<br>')]:null,
     o.can?['Khách cần',esc(canTxt(o))]:null,
-    han?['Hạn giao khách',esc(dLocal(han).toLocaleDateString('vi-VN'))]:null,
+    han?['Hạn giao khách',esc(ngay(han))]:null,
     nhieuXe(o)?[o.xes.length+' xe',o.xes.map((x,i)=>`${i+1}. <b>${esc(x.bs)}</b>${x.tx?` · ${esc(x.tx)}`:''}${x.sdt?` · ${esc(x.sdt)}`:''} · bốc ${esc(x.diem.map(diemTen).join(' + '))}${x.tien!=null&&x.tien!==''?` · ${esc(money(x.tien))}`:''}`).join('<br>')]
     :o.xe?['Xe',esc(o.xe.bs)+(o.xe.tx?` · ${esc(o.xe.tx)}`:'')+(o.xe.sdt?` · ${esc(o.xe.sdt)}`:'')]:null,
     o.xe&&o.xe.ghep?['Ghép xe',`🔗 Điểm giao <b>${o.xe.ghep.thu}/${o.xe.ghep.tong}</b> – cùng xe với ${(o.xe.ghep.ds||[]).filter(x=>x!==o.id).map(x=>{const y=find(x);return esc(y?tenDon(y):x)}).join('; ')}${o.xe.ghep.link?` · <a href="${esc(o.xe.ghep.link)}" target="_blank" rel="noopener">Lộ trình</a>`:''}`]:null,
@@ -1067,7 +1132,7 @@ function actionBox(o){const st=o.status,tq=toanQuyen();
         <label><input type="radio" name="noi${i}" value="xuong"${n==='xuong'?' checked':''}><span>Xưởng</span></label></div>
         <div data-xw${n==='xuong'?'':' hidden'}><input name="xuong${i}" list="xuongs" value="${esc(x)}" placeholder="Xưởng nào?" aria-label="Tên xưởng"></div></div>`}).join('');
     const hanCu=d.han&&d.han>=today()?d.han:'';
-    return `<form class="act" data-act="duyet" novalidate>
+    return `<form class="act" data-act="duyet" data-mac="${khoMacDinh(o)}" novalidate>
       <div><label>Từng hàng bốc ở đâu?${nDoan?' <b class="doanHd">Dòng vàng là web đoán, xem lại giúp</b>':''}${its.length>1&&nDoan+its.filter(it=>it.noi).length<its.length?` <button type="button" class="link" data-all="kho" style="min-height:32px">Tất cả Kho</button><button type="button" class="link" data-all="xuong" style="min-height:32px">Tất cả Xưởng</button>`:''}</label><div class="picks">${rows}</div></div>
       <div class="ngayDs"></div>
       <div class="hanO"><label>Hạn giao khách *</label><input type="date" name="han" value="${esc(hanCu)}" min="${today()}" aria-label="Hạn giao khách"${hanCu?' data-tay="1"':''}></div><div class="hanBao"></div>
@@ -1079,7 +1144,7 @@ function actionBox(o){const st=o.status,tq=toanQuyen();
     const rows=L.map(k=>{const x=xongDiem(o,k);return x?`<div class="dongXong">✓ ${esc(diemTen(k))} đã xong ${esc(dt(x.at))}${esc(who(x.by))}</div>`
       :`<div class="viec"><div class="xeHd"><span>${esc(diemTen(k))}</span>${nhanNgay(o,k)}</div>${duocSoan(k)?`<button type="button" class="pri chinh" data-soan="${esc(k)}">✅ ${k==='kho'?'Kho xác nhận đã soạn xong':'Xác nhận '+esc(diemTen(k))+' đã xong'}</button>`:`<span class="cho">⏳ Chờ ${k==='kho'?'Kho':'Trưởng phòng'} xác nhận</span>`}</div>`}).join('');
     const doiNgay=tq?con.map(k=>`<details${moKhung(o,'ngay-'+k)}><summary>📅 Đổi ngày xong ${esc(diemTen(k))} (đang là ${esc(dm(ngayDiem(o,k))||'—')})</summary><div class="grid"><input type="date" data-nd value="${esc(ngayDiem(o,k))}" aria-label="Ngày xong mới"><input data-ly placeholder="Lý do: thiếu đá, máy hỏng, xong sớm…" aria-label="Lý do"></div><button type="button" class="pri" data-doi-ngay="${esc(k)}" style="margin-top:6px">Lưu ngày mới &amp; báo Sale</button></details>`).join(''):'';
-    const han=tq?`<details${moKhung(o,'ngay-han')}><summary>📅 Đổi hạn giao khách (đang là ${esc(D.han?dLocal(D.han).toLocaleDateString('vi-VN'):'—')})</summary><div class="grid"><input type="date" data-nd value="${esc(D.han||'')}" aria-label="Hạn giao khách mới"><input data-ly placeholder="Lý do" aria-label="Lý do"></div><button type="button" class="pri" data-doi-ngay="han" style="margin-top:6px">Lưu hạn mới &amp; báo Sale</button></details>`:'';
+    const han=tq?`<details${moKhung(o,'ngay-han')}><summary>📅 Đổi hạn giao khách (đang là ${esc(ngay(D.han)||'—')})</summary><div class="grid"><input type="date" data-nd value="${esc(D.han||'')}" aria-label="Hạn giao khách mới"><input data-ly placeholder="Lý do" aria-label="Lý do"></div><button type="button" class="pri" data-doi-ngay="han" style="margin-top:6px">Lưu hạn mới &amp; báo Sale</button></details>`:'';
     const tach=tq&&done.length&&con.length?`<details class="xeBox"${moKhung(o,'tach')}><summary>✂️ Tách giao trước phần đã xong (${esc(done.map(diemTen).join(' + '))})</summary>
         <div class="hint" style="margin:0">Phần đã xong thành đơn mới đi Điều phối xe ngay. Phần còn lại (${esc(con.map(diemTen).join(' + '))}) ở lại chờ xưởng.</div>
         <div><label>Cước sale báo cho đợt giao trước (đ)</label><input data-cuoc-d1 data-tien inputmode="numeric" placeholder="Cước cả đơn: ${esc(money(o.cuoc))}"></div>
@@ -1151,6 +1216,101 @@ function khoiAnh(o,tr,nhan,nut){const ds=o[tr]||[],cho=anhCho(o,tr),coUp=!cuBan|
   if(!anh&&!nut)return '';
   return `<div>${anh?`<label>${esc(nhan)} (${soAnh(o,tr)})</label>`:''}${anh?`<div class="anh">${anh}</div>`:''}
     ${!nut?'':coUp?`<label class="up" style="margin-top:6px"><input type="file" accept="image/*" multiple data-up-anh="${tr}">${nut}</label>${cho.length?'<div class="hint" style="margin:4px 0 0">⏳ Ảnh đang gửi ngầm – bấm xác nhận luôn được, không cần chờ.</div>':''}`:`<div class="hint" style="margin:6px 0 0">Để thêm ảnh: mở link cài đặt Telegram (quản lý gửi trong nhóm) trên máy này một lần.</div>`}</div>`}
+/* ---------- Các việc ghi đè cả cụm dữ liệu của đơn ----------
+   Mỗi việc là 1 hàm (đơn, thông số) => {sua: phần cần ghi, bao: tin cần báo, tb: câu hiện ra} · {loi} không làm được · {da:1} việc này đã lưu rồi.
+   Lúc bấm: tính trên đơn đang có để hiện ngay. Lúc lưu: tính lại trên bản mới nhất (xem luuHop). t.by, t.at: ai bấm, bấm lúc nào. */
+const cuaEm=(x,t)=>!!x&&x.at===t.at&&(x.by||'')===(t.by||'');
+const gomTen=(S,L)=>L.map(k=>xongDiem({soan:S},k).by).filter((v,i,a)=>v&&a.indexOf(v)===i).join(', ');
+const gomVai=L=>[L.includes('kho')&&'Kho',L.some(k=>k!=='kho')&&'Trưởng phòng'].filter(Boolean).join(' + ');
+const LAM={
+  soan(o,t){const k=t.k,x=xongDiem(o,k),L=diemDs(o),tuLay=layKho(o);
+    if(cuaEm(x,t))return {da:1,bao:(o.soan||{}).at===t.at?[[tuLay?'layhang':'xe',o.id]]:[]};
+    if(x)return {loi:diemTen(k)+' đã được xác nhận rồi',nhe:1};
+    if(o.status!=='soan'||!L.includes(k))return {loi:'Đơn đã chuyển bước'};
+    const S=Object.assign({},o.soan||{});S[k]={by:t.by,at:t.at};const xong=L.every(y=>xongDiem({soan:S},y));
+    if(xong){S.at=t.at;S.by=gomTen(S,L);S.role=gomVai(L)}
+    return {sua:xong&&tuLay?{status:XUAT,soan:S,xes:null,xuatDiem:null,xe:{bs:'KHÁCH TỰ LẤY',tuLay:1,cuocTT:0,cuocXe:0,by:t.by,at:t.at}}:{status:xong?'xe':'soan',soan:S},
+      bao:xong?[[tuLay?'layhang':'xe',o.id]]:[],tb:xong?`${o.id} đã soạn đủ → ${tuLay?'Chờ khách đến lấy':'Điều phối xe'}`:`Đã ghi nhận ${diemTen(k)}. Còn chờ: ${L.filter(y=>!xongDiem({soan:S},y)).map(diemTen).join(', ')}`}},
+  // Xe bốc nhiều nơi: từng nơi xác nhận phần hàng của mình đã lên xe
+  xuatDiem(o,t){const i=t.i,k=t.k,nx=nhieuXe(o),x=dsXe(o)[i],d0=x?xdOf(o,i):{},tin=!nx&&layKho(o)?'xong':'giao';
+    if(cuaEm(d0[k],t))return {da:1,bao:(o.xuat||{}).at===t.at?[[tin,o.id]]:[]};
+    if(o.status!==XUAT||!x)return {loi:'Đơn đã chuyển bước'};if(d0[k])return {loi:'Hàng '+diemTen(k)+' đã được xác nhận rồi',nhe:1};
+    if(t.bs!==(x.bs||'')||!x.diem.includes(k))return {loi:'Xe vừa được đổi sang '+x.bs};
+    const y={by:t.by,at:t.at},d=Object.assign({},d0,{[k]:y}),xong=x.diem.every(z=>d[z]);let sua,het=xong;
+    if(!nx)sua=!xong?{xuatDiem:d}:layKho(o)?{xuatDiem:d,status:THU,xuat:y,xe:Object.assign({},o.xe||{},{giaoAt:t.at,giaoBy:t.by})}:{xuatDiem:d,status:GIAO,xuat:y};
+    else{const xes=o.xes.map((z,j)=>j===i?Object.assign({},z,{xuatDiem:d},xong?{xuat:y}:{}):z);het=xes.every(z=>z.xuat);sua=het?{xes,status:GIAO,xuat:y}:{xes}}
+    return {sua,bao:het?[[tin,o.id]]:[],tb:het?(tin==='xong'?'Khách đã nhận đủ hàng → Thu tiền':'Đã xuất đủ hàng → Đang giao'):xong?`Xe ${x.bs} đã xuất đủ. Còn xe khác chưa xuất`:`Đã ghi nhận hàng ${diemTen(k)}. Còn chờ: ${x.diem.filter(z=>!d[z]).map(diemTen).join(', ')}`}},
+  xuatXe(o,t){const x=nhieuXe(o)&&o.xes[t.i];
+    if(x&&cuaEm(x.xuat,t))return {da:1,bao:(o.xuat||{}).at===t.at?[['giao',o.id]]:[]};
+    if(o.status!==XUAT||!x)return {loi:'Đơn đã chuyển bước'};if(x.xuat)return {loi:`Xe ${x.bs} đã được xác nhận xuất hàng rồi`,nhe:1};if(t.bs!==(x.bs||''))return {loi:'Xe vừa được đổi sang '+x.bs};
+    const y={by:t.by,at:t.at},xes=o.xes.map((z,j)=>j===t.i?Object.assign({},z,{xuat:y}):z),con=xes.filter(z=>!z.xuat).length;
+    return con?{sua:{xes},bao:[],tb:`Đã ghi nhận xe ${x.bs}. Còn ${con} xe chưa xuất`}:{sua:{xes,status:GIAO,xuat:y},bao:[['giao',o.id]],tb:`Đủ ${xes.length} xe đã xuất → Đang giao`}},
+  giaoXe(o,t){const x=nhieuXe(o)&&o.xes[t.i];
+    if(x&&cuaEm(x.giao,t))return {da:1,bao:(o.xe||{}).giaoAt===t.at?[['xong',o.id]]:[]};
+    if(o.status!==GIAO||!x)return {loi:'Đơn đã chuyển bước'};if(x.giao)return {loi:`Xe ${x.bs} đã được xác nhận giao rồi`,nhe:1};
+    const xes=o.xes.map((z,j)=>j===t.i?Object.assign({},z,{giao:{by:t.by,at:t.at}}):z),con=xes.filter(z=>!z.giao).length;
+    return con?{sua:{xes},bao:[],tb:`Đã ghi nhận xe ${x.bs}. Còn ${con} xe đang giao`}
+      :{sua:{xes,status:THU,xe:Object.assign({},o.xe||{},{giaoAt:t.at,giaoBy:t.by})},bao:[['xong',o.id]],tb:`Đơn ${o.id} đã giao xong (đủ ${xes.length} xe) → Thu tiền`}},
+  doiNgay(o,t){const k=t.k,D=Object.assign({},o.duyet||{}),tu=k==='han'?(D.han||''):ngayDiem(o,k);
+    if((o.doiNgay||[]).some(x=>cuaEm(x,t)))return {da:1,bao:[['ngay',o.id]]};
+    if([HUY,'xong',NHAP,'duyet'].includes(o.status))return {loi:'Đơn đã chuyển bước'};
+    if(k!=='han'&&(!diemDs(o).includes(k)||xongDiem(o,k)))return {loi:diemTen(k)+' đã xong rồi, không cần đổi ngày'};
+    if(t.d===tu)return {loi:'Ngày mới trùng ngày cũ',nhe:1};
+    if(k==='han')D.han=t.d;else D.ngay=Object.assign({},D.ngay||{},{[k]:t.d});
+    return {sua:{duyet:D,doiNgay:(o.doiNgay||[]).concat({k,tu,den:t.d,ly:t.ly,by:t.by,at:t.at})},bao:[['ngay',o.id]],tb:`Đã đổi ${k==='han'?'hạn giao khách':'ngày xong '+diemTen(k)} → ${ngay(t.d)}, đã báo Sale`}},
+  cuocTT(o,t){const X=o.xe||{};if(X.ttAt===t.at&&X.ttBy===t.by)return {da:1,bao:t.v==null?[]:[['cuoc',o.id]]};
+    return {sua:{xe:Object.assign(datTT(Object.assign({},X),t.v,tongPP(o)),{ttBy:t.by,ttAt:t.at})},bao:t.v==null?[]:[['cuoc',o.id]],tb:(t.v==null?'Đã bỏ':'Đã lưu')+' cước thực tế '+o.id}},
+  themPp(o,t){const L=o.phuPhi||[];if(L.some(x=>cuaEm(x,t)))return {da:1,bao:[['phuphi',o.id]]};
+    if(![GIAO,THU,'xong'].includes(o.status))return {loi:'Đơn đã chuyển bước'};
+    const M=L.concat({tien:t.tien,ly:t.ly,by:t.by,at:t.at});
+    return {sua:{phuPhi:M,xe:datTT(Object.assign({},o.xe||{}),cuocXe(o),tongPP({phuPhi:M}))},bao:[['phuphi',o.id]],tb:`Đã cộng phụ phí ${money(t.tien)} – ${o.id}`}},
+  boPp(o,t){const L=(o.phuPhi||[]).slice(),i=L.findIndex(x=>x.at===t.luc&&x.ly===t.ly&&+x.tien===+t.tien);if(i<0)return {da:1,bao:[]};L.splice(i,1);
+    return {sua:{phuPhi:L,xe:datTT(Object.assign({},o.xe||{}),cuocXe(o),tongPP({phuPhi:L}))},bao:[],tb:`Đã bỏ khoản phụ phí – ${o.id}`}},
+  doiXe(o,t){const i=t.i,nx=nhieuXe(o),cu=dsXe(o)[i],moi={bs:t.bs,tx:t.tx,sdt:t.sdt};
+    if((o.su||[]).some(x=>x.loai==='doixe'&&cuaEm(x,t)))return {da:1,bao:[['doixe',o.id]]};
+    if(o.status!==XUAT||!cu)return {loi:'Đơn đã chuyển bước, không đổi xe được nữa'};if(cu.xuat)return {loi:'Xe này đã xuất hàng rồi'};
+    if(xeTen(cu)!==t.cu)return {loi:'Xe vừa được người khác đổi sang '+xeTen(cu)};
+    const su=(o.su||[]).concat({loai:'doixe',n:nx?i+1:0,cu:t.cu,moi:xeTen(moi),ly:t.ly,by:t.by,at:t.at}),kq=sua=>({sua,bao:[['doixe',o.id]],tb:`Đã đổi xe đơn ${o.id} → ${t.bs}`});
+    if(!nx){const X=Object.assign({},o.xe||{},moi,{by:t.by,at:t.at});delete X.ghep;return kq({xe:datTT(X,t.tien,tongPP(o)),su,xuatDiem:null})}
+    const xes=o.xes.map((y,j)=>j===i?Object.assign({},y,moi,{tien:t.tien,xuatDiem:null}):y),cos=xes.filter(y=>y.tien!=null),noi=k=>xes.map(y=>y[k]).filter(Boolean).join(', ');
+    return kq({xes,xe:datTT(Object.assign({},o.xe||{},{bs:xes.map(y=>y.bs).join(', '),tx:noi('tx'),sdt:noi('sdt')}),cos.length?cos.reduce((a,y)=>a+y.tien,0):null,tongPP(o)),su})},
+  // Tách phần đã soạn xong thành đơn mới (them) đi trước
+  tach(o,t){const cu=(o.tach||[]).find(x=>cuaEm(x,t));if(cu)return {da:1,bao:[['xe',cu.id],['tach',o.id]]};
+    const L=diemDs(o),done=L.filter(k=>xongDiem(o,k)),con=L.filter(k=>!xongDiem(o,k)),cuoc=+o.cuoc||0;
+    if(o.status!=='soan'||!done.length||!con.length)return {loi:'Chỉ tách được khi đã có điểm xong và còn điểm chưa xong'};
+    if(t.c1>cuoc)return {loi:'Cước đợt này lớn hơn cước sale báo cả đơn'};if(t.xong!=null&&t.xong!==done.join('|'))return {loi:'Vừa có thêm nơi xác nhận xong'};
+    const D=o.duyet||{},S=o.soan||{},loc=(m,ks)=>{const r={};ks.forEach(k=>{if(m&&m[k])r[k]=m[k]});return r},phan=ks=>(o.items||[]).filter(it=>ks.includes(diemKey(o,it))),nid=o.id+'-D'+((o.tach||[]).length+1),sd=loc(S,done);
+    if(S.xuong)done.forEach(k=>{if(k!=='kho'&&!sd[k])sd[k]=S.xuong});sd.at=t.at;sd.by=gomTen(sd,done);sd.role=gomVai(done);
+    return {them:Object.assign({},o,{id:nid,status:'xe',items:phan(done),cuoc:t.c1,soan:sd,duyet:Object.assign({},D,{ngay:loc(D.ngay,done)}),dotCua:o.id,tachAt:t.at,tachBy:t.by,tan:'',tach:null,xe:null,xes:null,xuat:null,anh:[],anhXe:[],tgCho:[],doiNgay:(o.doiNgay||[]).filter(x=>done.includes(x.k))}),
+      sua:{tan:'',items:phan(con),cuoc:cuoc-t.c1,soan:loc(S,con),duyet:Object.assign({},D,{ngay:loc(D.ngay,con)}),tach:(o.tach||[]).concat({id:nid,at:t.at,by:t.by,diem:done,cuoc:t.c1})},
+      bao:[['xe',nid],['tach',o.id]],tb:`Đã tách ${nid} → Điều phối xe. ${o.id} ở lại chờ ${con.map(diemTen).join(', ')}`}},
+  // Khách đổi món khi đơn đã duyệt. t.its, tan, cuoc, ha, gc, ly, ngay: nội dung trong form · t.st, t.cu: bước và hàng của đơn lúc mở form
+  doiMon(o,t){const daSua=(o.hangSu||[]).find(x=>cuaEm(x,t)),baoGi=(den,tu)=>[['suahang',o.id]].concat(den==='xe'?[['xe',o.id]]:den===XUAT&&tu!==XUAT?[['layhang',o.id]]:[]);
+    if(daSua)return {da:1,bao:baoGi(daSua.den,daSua.tu)};if((o.gcSu||[]).some(x=>cuaEm(x,t)))return {da:1,bao:[['ghichu',o.id]]};
+    if(o.status!==t.st||JSON.stringify(o.items||[])!==t.cu)return {loi:'Đơn vừa được người khác chuyển bước hoặc sửa hàng'};
+    const its=t.its,lay=layKho(o),s=soHang(o,its),ds=s.ds.slice(),now=t.at;
+    if(t.tan!==(+o.tan||0))ds.push(`⚖️ Số tấn: ${o.tan?fmt(o.tan)+' tấn':'chưa có'} → ${fmt(t.tan)} tấn`);
+    if(!lay&&(t.cuoc!==(+o.cuoc||0)||t.ha!==(o.haHang||'')))ds.push(`💵 Cước sale báo: ${cuocTxt(o)} → ${cuocTxt({cuoc:t.cuoc,haHang:t.ha})}`);
+    const doiGc=t.gc===String(o.gc||'').trim()?{}:{gc:t.gc,gcSu:(o.gcSu||[]).concat({tu:o.gc||'',den:t.gc,by:t.by,at:now})};
+    if(!ds.length)return doiGc.gcSu?{sua:doiGc,bao:[['ghichu',o.id]],tb:'Đã lưu ghi chú mới và báo các nhóm'}:{loi:'Chưa thay đổi gì',nhe:1};
+    const ks=diemDs(Object.assign({},o,{items:its})),S={},D=Object.assign({},o.duyet||{}),ngayMoi={};
+    ks.forEach(k=>{const x=xongDiem(o,k);if(x&&!s.tang.includes(k))S[k]=x;ngayMoi[k]=t.ngay[k]||(D.ngay||{})[k]||D.han||today()});
+    const ns=[...new Set(its.map(i=>i.noi))],xs=[...new Set(its.filter(i=>i.noi==='xuong').map(i=>xw(i.xuong)))],P=Object.assign({items:its,tan:t.tan,cuoc:t.cuoc,haHang:t.ha,duyet:Object.assign(D,{noi:ns.length>1?'ca-hai':ns[0],xuong:xs.join(', '),ngay:ngayMoi})},doiGc);
+    let den=o.status;
+    if(den===XUAT){ // xe đã book: giữ nguyên xe, chỉ xoá xác nhận "đã xuất" của điểm bốc vừa đổi hàng
+      const giu=d=>{const r={};Object.keys(d||{}).forEach(k=>{if(ks.includes(k)&&!s.doi.includes(k))r[k]=d[k]});return r};
+      if(nhieuXe(o)){let vuong='';
+        s.doi.forEach(k=>{const T=o.xes.filter(x=>x.diem.includes(k));if(!T.length)vuong=vuong||`Chưa có xe nào bốc ở ${diemTen(k)}. Trả đơn về bước Điều xe để chọn xe trước`;else if(T.every(x=>x.xuat))vuong=vuong||`Xe bốc ở ${diemTen(k)} đã xuất hàng rồi, không đổi món được nữa`});
+        const rong=o.xes.find(x=>!x.xuat&&!x.diem.some(k=>ks.includes(k)));if(rong)vuong=vuong||`Sửa vậy thì xe ${rong.bs} không còn hàng để chở. Trả đơn về bước Điều xe để bỏ xe đó trước`;
+        if(vuong)return {loi:vuong,lau:8000};
+        P.xes=o.xes.map(x=>{if(x.xuat)return x;const diem=x.diem.filter(k=>ks.includes(k)),d=giu(x.xuatDiem);return Object.assign({},x,{diem,xuatDiem:diem.every(k=>d[k])?null:d})})}
+      else{const d=giu(o.xuatDiem);P.xuatDiem=ks.every(k=>d[k])?null:d}}
+    else{const du=ks.every(k=>S[k]);den=du?(lay?XUAT:'xe'):'soan';P.soan=S;
+      if(du){S.at=o.status==='xe'&&(o.soan||{}).at||now;S.by=gomTen(S,ks);S.role=gomVai(ks)}
+      if(den===XUAT)Object.assign(P,{xes:null,xuatDiem:null,xe:{bs:'KHÁCH TỰ LẤY',tuLay:1,cuocTT:0,cuocXe:0,by:t.by,at:now}})}
+    P.status=den;P.hangSu=(o.hangSu||[]).concat({by:t.by,at:now,tu:o.status,den,ds,ly:t.ly,diem:s.doi,moi:s.moi});
+    return {sua:P,den,bao:baoGi(den,o.status),lau:5000,tb:den==='soan'&&o.status==='xe'?'✅ Đã đổi hàng. Đơn về Soạn hàng để soạn thêm, xong tự qua Điều xe':den==='xe'&&o.status==='soan'?'✅ Đã đổi hàng. Phần còn lại đã soạn đủ → Điều xe':'✅ Đã đổi hàng, đã báo Kho và sale'}}
+};
 /* ---------- Bảng tổng hợp đầu trang ---------- */
 // Lúc đơn vào bước hiện tại (để cảnh báo nằm lâu)
 function vaoBuoc(o){const st=o.status,X=o.xe||{},c=[];
@@ -1201,7 +1361,7 @@ function veBang(){const el=$('#bang');if(!el||!USER)return;
     if(thayTien){const C=T.filter(x=>x.status!==HUY&&coTT(x)),b=C.reduce((a,x)=>a+(+x.cuoc||0),0),t=C.reduce((a,x)=>a+(+x.xe.cuocTT||0),0),d=b-t;
       if(C.length)tt+=`<br>Cước ${C.length} đơn đã có xe: sale báo <b>${esc(money(b))}</b> · thực tế <b>${esc(money(t))}</b> · chênh <b>${d>0?'+':d<0?'−':''}${esc(money(Math.abs(d))||'0 đ')}</b>`}
     tt+='</div>'}
-  el.innerHTML=canh+`<details class="bg-th" data-bg="th"${bgMo.th?' open':''}><summary>📊 Tổng hợp${giaoHN.length&&q!=='kho'?' · hôm nay giao '+giaoHN.length+' đơn':''}</summary><div class="bg-o">${o}</div>${hnDs}${tt}</details>`}
+  const moi=canh+`<details class="bg-th" data-bg="th"${bgMo.th?' open':''}><summary>📊 Tổng hợp${giaoHN.length&&q!=='kho'?' · hôm nay giao '+giaoHN.length+' đơn':''}</summary><div class="bg-o">${o}</div>${hnDs}${tt}</details>`;if(el._h!==moi){el._h=moi;el.innerHTML=moi}}
 $('#bang').addEventListener('click',e=>{const a=e.target.closest('[data-bg-don]'),b=e.target.closest('[data-bg-v]');
   if(a){const o=find(a.dataset.bgDon);if(!o)return;const v=Object.keys(VIEWS).find(k=>VIEWS[k].st===o.status&&k!=='tao-don');go(v&&duocXem(v)?v:'cua-toi');$('#q').value=o.id;renderListForce();$('#v-list').scrollIntoView({behavior:'smooth'});return}
   if(b){const v=b.dataset.bgV;if(v==='bg-hn'){const d=$('#bgHn');if(d){d.open=true;d.scrollIntoView({behavior:'smooth',block:'nearest'})}return}
@@ -1221,7 +1381,7 @@ const ghep={key:'',at:0,kq:null,dang:false,loi:'',mo:{},val:{}};
 const gocCua=o=>{const L=diemDs(o);if(L.length!==1||layKho(o))return null;return L[0]==='kho'?'kho':/sok/i.test(L[0])?'soklu':null};
 const GOC_TEN={kho:'Kho',soklu:'Xưởng Soklu'};
 function dsGhep(){return orders.filter(o=>o.status==='xe'&&gocCua(o)).map(o=>({id:o.id,goc:gocCua(o),map:o.map||'',dc:o.dc||''})).sort((a,b)=>a.id<b.id?-1:1)}
-function taiGhep(ep){if(!SV||!toanQuyen()||ghep.dang)return;const ds=dsGhep();if(ds.length<2){ghep.kq={nhom:[]};return}
+function taiGhep(ep){if(!SV||!ready||!toanQuyen()||ghep.dang)return;const ds=dsGhep();if(ds.length<2){ghep.kq={nhom:[]};return}
   const key=JSON.stringify(ds);if(!ep&&key===ghep.key&&Date.now()-ghep.at<10*60e3)return;
   ghep.dang=true;ghep.key=key;ghep.loi='';cauNoi({a:'tuyen',ds}).then(kq=>{if(!kq||!kq.nhom)throw new Error('cầu nối Google chưa cập nhật bản 11');ghep.kq=kq;ghep.at=Date.now()}).catch(e=>{ghep.loi=e&&e.message||String(e);ghep.at=Date.now()}).then(()=>{ghep.dang=false;if(view==='dieu-xe')renderList()})}
 function chiaCuoc(os,tong){const w=os.map(o=>+o.tan||0),sw=w.reduce((a,b)=>a+b,0);let con=tong;return os.map((o,i)=>{if(i===os.length-1)return con;const v=Math.round(tong*(sw?w[i]/sw:1/os.length)/1000)*1000;con-=v;return v})}
@@ -1273,13 +1433,25 @@ $('#thanhChon').addEventListener('click',async e=>{
   const thu=view==='thu-tien',ko=thu?0:veChon().filter(o=>!soAnh(o,'anh')).length;
   if(ko&&!await ask(`${ko} đơn trong số đã chọn chưa có ảnh hàng đã giao. Vẫn xác nhận đã giao xong? (Đơn sẽ có nhãn "Thiếu ảnh" để bổ sung sau)`))return;
   const L=veChon(),me=myName(),now=Date.now();if(!L.length)return toast('Các đơn vừa chọn đã được chuyển bước rồi.');
-  giuSan=true;giuNhom='';giuLe=true; // cả nhóm hoàn tác chung, nhưng lưu độc lập: 1 đơn vướng thì các đơn khác vẫn lưu
+  giuSan=giuLe=gopVe=true;giuNhom=''; // cả nhóm hoàn tác chung, nhưng lưu độc lập: 1 đơn vướng thì các đơn khác vẫn lưu
   try{for(const o of L){await api('patch',o.id,thu?{status:'xong',thu:{by:me,at:now}}:{status:THU,xe:Object.assign({},o.xe||{},{giaoAt:now,giaoBy:me})});bao(thu?'thu':'xong',o.id)}
     chon={};veChon();toast(thu?`💰 ${L.length} đơn đã thu đủ tiền → Hoàn tất`:`✅ ${L.length} đơn đã giao xong → Thu tiền`)}
   catch(err){toast('Lưu không được: '+(err&&err.message||err))}
-  finally{giuSan=false;giuNhom='';giuLe=false}});
+  finally{giuSan=giuLe=gopVe=false;giuNhom='';veLai()}});
 const viewCua=o=>Object.keys(VIEWS).find(k=>VIEWS[k].st===o.status&&k!=='tao-don');
+/* Chỉ thay đúng khung có thay đổi, các khung khác để nguyên: ảnh không nháy lại, không mất chữ đang gõ, máy cũ không phải dựng lại cả danh sách.
+   P: [[khoá, html của 1 phần tử, giữ khung cũ?]]. Khung đang mở / ô đang đánh dấu không tính là khác nhau. Trả về các phần tử vừa dựng. */
+const soSanh=m=>m.replace(/( data-kg="[^"]*") open/g,'$1').replace(/( data-chon) checked/g,'$1').replace('<article class="card daChon"','<article class="card"');
+const khuon=document.createElement('div');
+function datKhung(el,P){const cu=el._p||{},moi={},L=[],can=[];
+  P.forEach(p=>{let k=p[0];while(moi[k])k+='#';const c=cu[k],m=soSanh(p[1]);if(c&&c.n.parentNode===el&&(c.m===m||p[2]))moi[k]=c;else can.push([moi[k]={m,n:null},p[1]]);L.push(moi[k])});
+  khuon.innerHTML=can.map(x=>x[1]).join('');const N=[].slice.call(khuon.children);if(N.length===can.length)can.forEach((x,i)=>{x[0].n=N[i]});else can.forEach(x=>{khuon.innerHTML=x[1];x[0].n=khuon.firstElementChild||document.createElement('div')});
+  const con=new Set(L.map(x=>x.n));[].slice.call(el.childNodes).forEach(n=>{if(!con.has(n))el.removeChild(n)});
+  let vt=el.firstChild;L.forEach(x=>{if(x.n===vt)vt=vt.nextSibling;else el.insertBefore(x.n,vt)});
+  el._p=moi;khuon.textContent='';return can.map(x=>x[0].n)}
+let chuXuong='';
 function renderList(){
+  if(!USER)return;
   counts();
   if(view==='tao-don')return;
   const v=VIEWS[view],q=$('#q').value.trim().toLowerCase();
@@ -1301,21 +1473,27 @@ function renderList(){
   if(el.contains(document.activeElement)&&document.activeElement.matches('input,select,textarea')){pending=true;return} // không làm mất ô đang gõ
   if(nhanTu&&Date.now()-nhanTu<3000){pending=true;setTimeout(()=>{if(pending)renderList()},3100);return} // tay đang nhấn: vẽ lại lúc này là bấm trượt nút
   pending=false;
-  let sum='';
-  if(view==='dieu-xe'&&!q){taiGhep();sum+=ghepHtml()}
+  let sum='';const P=[];
+  if(view==='dieu-xe'&&!q){taiGhep();const g=ghepHtml();if(g)P.push(['ghep','<div class="ghepDs">'+g+'</div>'])}
   if(v.st==='xong'&&!q){const L=full.filter(coTT);if(L.length){const b=L.reduce((a,o)=>a+(+o.cuoc||0),0),t=L.reduce((a,o)=>a+(+o.xe.cuocTT||0),0);
     sum=`<div class="sum"><b>Tổng ${L.length} đơn đã có cước thực tế</b><span>Sale báo: ${esc(money(b))} · Thực tế: ${esc(money(t))}</span><span>Chênh lệch (sale báo − thực tế): ${chenhHtml(b-t)}</span></div>`}}
   const the=o=>gonDuoc(o)&&!(q&&tong<=2)?(moDon[o.id]?card(o).replace(/(<article[^>]*>)/,'$1<button type="button" class="thuGon" data-gon-don>▲ Thu gọn</button>'):theGon(o)):card(o);
   // Đơn đang gõ / chọn dở mà dữ liệu đơn không đổi thì giữ nguyên khung cũ, khỏi mất chữ
-  const giuLai=[].filter.call(el.querySelectorAll('.card[data-nhap]'),c=>{const o=find(c.dataset.id);return o&&veCu[o.id]===chuKy(o)});
-  veCu={};list.concat(doi).forEach(o=>{if(!gonDuoc(o))veCu[o.id]=chuKy(o)});
-  el.innerHTML=tHtml+(list.length?sum+list.map(veThe(the)).join('')+(list.length<tong?`<button type="button" class="link" id="xemThem" style="grid-column:1/-1;justify-self:center">Xem thêm đơn cũ hơn (còn ${tong-list.length} đơn)</button>`:''):`<div class="empty">${q?'Không có đơn khớp tìm kiếm.':tHtml?'Chưa có đơn nào trong '+tenThang(thangXem||maThang()).toLowerCase()+'. Bấm tháng khác ở trên để xem.':doi.length?'👍 Kho không còn việc nào ở bước này.':'Chưa có đơn nào ở bước này.'}</div>`)
-    +(doi.length?`<details class="nhomCho"${moKhung(null,'cho')}><summary>⏳ <b>${doi.length} đơn</b> đang chờ xưởng, Kho không cần làm gì</summary><div class="list">${doi.map(veThe(card)).join('')}</div></details>`:'');
-  giuLai.forEach(c=>{const m=el.querySelector(`.card[data-id="${c.dataset.id}"]`);if(!m)return;m.parentNode.replaceChild(c,m);const k=c.querySelector('[data-chon]');if(k){k.checked=!!chon[c.dataset.id];c.classList.toggle('daChon',k.checked)}});
+  const giuLai={};[].forEach.call(el.querySelectorAll('.card[data-nhap]'),c=>{const o=find(c.dataset.id),v=o&&veCu[o.id];if(v&&v.k===khoaPhu(o)&&(v.o===o||chuDon(v.o)===chuDon(o)))giuLai[o.id]=1});
+  veCu={};list.concat(doi).forEach(o=>{if(!gonDuoc(o))veCu[o.id]={o,k:khoaPhu(o)}});
+  const khung1=f=>o=>[o.id,veThe(f)(o),giuLai[o.id]];
+  if(tHtml)P.unshift(['thang',tHtml]);if(sum)P.push(['tong',sum]);
+  if(list.length)list.forEach(o=>P.push(khung1(the)(o)));
+  else P.splice(tHtml?1:0,9,['trong',`<div class="empty">${q?'Không có đơn khớp tìm kiếm.':tHtml?'Chưa có đơn nào trong '+tenThang(thangXem||maThang()).toLowerCase()+'. Bấm tháng khác ở trên để xem.':doi.length?'👍 Kho không còn việc nào ở bước này.':'Chưa có đơn nào ở bước này.'}</div>`]);
+  if(list.length&&list.length<tong)P.push(['themCu',`<button type="button" class="link" id="xemThem" style="grid-column:1/-1;justify-self:center">Xem thêm đơn cũ hơn (còn ${tong-list.length} đơn)</button>`]);
+  if(doi.length)P.push(['nhomCho',`<details class="nhomCho"${moKhung(null,'cho')}><summary></summary><div class="list"></div></details>`]);
+  let moi=datKhung(el,P);veLuc=mocNgay();
+  if(doi.length){const d=el.querySelector('.nhomCho'),t=`⏳ <b>${doi.length} đơn</b> đang chờ xưởng, Kho không cần làm gì`;if(d._t!==t){d._t=t;d.firstElementChild.innerHTML=t}moi=moi.concat(datKhung(d.lastElementChild,doi.map(khung1(card))))}
   veChon();
-  hienAnhTg(el);[].forEach.call(el.querySelectorAll('form[data-act=duyet]'),veNgay);
-  const xs=[...new Set(orders.reduce((a,o)=>a.concat((o.items||[]).map(it=>it.noi==='xuong'?xw(it.xuong):'')),[]).concat(orders.map(o=>o.duyet&&o.duyet.noi==='xuong'?xw(o.duyet.xuong):'')).filter(Boolean))];
-  $('#xuongs').innerHTML=xs.map(x=>`<option value="${esc(x)}">`).join('');
+  [].forEach.call(el.querySelectorAll('[data-chon]'),k=>{const c=k.closest('.card');k.checked=!!chon[c.dataset.id];c.classList.toggle('daChon',k.checked)});
+  moi.forEach(n=>{[].forEach.call(n.querySelectorAll('form[data-act=duyet]'),veNgay)});hienAnhTg(el);
+  const xs=[...new Set(orders.reduce((a,o)=>a.concat((o.items||[]).map(it=>it.noi==='xuong'?xw(it.xuong):'')),[]).concat(orders.map(o=>o.duyet&&o.duyet.noi==='xuong'?xw(o.duyet.xuong):'')).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');
+  if(xs!==chuXuong){chuXuong=xs;$('#xuongs').innerHTML=xs}
 }
 const find=id=>orders.find(o=>o.id===id);
 // 1 đơn có dữ liệu lạ thì chỉ đơn đó báo lỗi, các đơn khác vẫn hiện
@@ -1326,7 +1504,7 @@ let nhanTu=0;const nhaTay=()=>{const t=nhanTu;setTimeout(()=>{if(nhanTu===t)nhan
 ['touchstart','mousedown'].forEach(n=>document.addEventListener(n,()=>{nhanTu=Date.now()},{capture:true,passive:true}));
 ['touchend','touchcancel','mouseup'].forEach(n=>document.addEventListener(n,nhaTay,{capture:true,passive:true}));
 document.addEventListener('click',()=>{nhanTu=0},true);
-const chuKy=o=>JSON.stringify(o,(k,v)=>k==='tin'||k==='tgCho'||k==='nhacThu'?undefined:v)+hang.filter(j=>j.id===o.id||j.id===o.goc).map(j=>j.k+j.n+j.tt).join()+view+timTatCa;
+const chuDon=o=>JSON.stringify(o,(k,v)=>k==='tin'||k==='tgCho'||k==='nhacThu'?undefined:v),khoaPhu=o=>hang.filter(j=>j.id===o.id||j.id===o.goc).map(j=>j.k+j.n+j.tt).join()+view+timTatCa; // dữ liệu đơn · ảnh đang gửi và chỗ đang xem
 const danhDau=e=>{const c=e.target.closest('.card');if(c&&!e.target.matches('[type=file],[data-chon]'))c.dataset.nhap='1'};
 $('#list').addEventListener('input',danhDau);$('#list').addEventListener('change',danhDau);
 let moHD=false;$('#l-hd').onclick=()=>{moHD=!moHD;$('#l-desc').hidden=!moHD;$('#l-hd').textContent=moHD?'Ẩn hướng dẫn':'Hướng dẫn'};
@@ -1349,10 +1527,11 @@ async function layAnh(f){const c=await mayAnh('doc',f);if(c)return tgFile[f]=URL
 const mat=typeof IntersectionObserver!=='undefined'?new IntersectionObserver(L=>L.forEach(x=>{if(x.isIntersecting){mat.unobserve(x.target);const g=x.target._thay;x.target._thay=null;if(g)g()}}),{rootMargin:'200px'}):null;
 function khiThay(a,g){if(!mat)return g();a._thay=g;mat.observe(a)}
 setTimeout(()=>mayAnh('don'),15000);
-function hienAnhTg(el){if(!TG.token&&!SV)return;[].forEach.call(el.querySelectorAll('a[data-tg]'),a=>{const f=a.dataset.tg,dat=u=>{a.href=u;a.firstChild.src=u};
-  if(tgFile[f])return SV&&a.removeAttribute('target'),dat(tgFile[f]);
-  if(SV){a.removeAttribute('target');khiThay(a,()=>{const ch=tgFile[f+'?']||(tgFile[f+'?']=layAnh(f));ch.then(dat).catch(()=>{delete tgFile[f+'?']})});return}
-  fetch('https://api.telegram.org/bot'+TG.token+'/getFile',{method:'POST',body:new URLSearchParams({file_id:f})}).then(r=>r.json()).then(j=>{if(j.ok){tgFile[f]='https://api.telegram.org/file/bot'+TG.token+'/'+j.result.file_path;dat(tgFile[f])}}).catch(()=>{})})}
+function hienAnhTg(el){if(!TG.token&&!SV)return;[].forEach.call(el.querySelectorAll('a[data-tg]'),a=>{if(a._tt)return; // _tt: 1 đang chờ tải, 2 đã hiện
+  const f=a.dataset.tg,dat=u=>{a._tt=2;a.href=u;a.firstChild.src=u},hong=()=>{a._tt=0};
+  if(tgFile[f])return SV&&a.removeAttribute('target'),dat(tgFile[f]);a._tt=1;
+  if(SV){a.removeAttribute('target');khiThay(a,()=>{const ch=tgFile[f+'?']||(tgFile[f+'?']=layAnh(f));ch.then(dat).catch(()=>{delete tgFile[f+'?'];hong()})});return}
+  fetch('https://api.telegram.org/bot'+TG.token+'/getFile',{method:'POST',body:new URLSearchParams({file_id:f})}).then(r=>r.json()).then(j=>{if(!j.ok)return hong();tgFile[f]='https://api.telegram.org/file/bot'+TG.token+'/'+j.result.file_path;dat(tgFile[f])}).catch(hong)})}
 function b64Blob(b){const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:'image/jpeg'})}
 const xeAnh=(o,tr)=>{const k=/^anhXe\d+$/.test(tr)?+tr.slice(5):-1;return k>=0&&nhieuXe(o)?o.xes[k]:(dsXe(o)[0]||{diem:diemDs(o)})};
 const capAnh=(o,tr,dem)=>{const x=xeAnh(o,tr);return `📷 ${/^anhXe/.test(tr)?'Ảnh hàng trên xe '+(x.bs||'')+' (bốc '+(x.diem||[]).map(diemTen).join(' + ')+')':'Ảnh hàng đã giao'} – ${tenDon(o)}${dem||''} (${o.id})${String(o.gc||'').trim()?'\n📝 Ghi chú: '+String(o.gc).trim().slice(0,300):''}`};
@@ -1420,6 +1599,7 @@ $('#list').addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target,id=f.closest('.card').dataset.id,btn=f.querySelector('button.pri:not([type=button])');if(f.dataset.act==='duyet'){const loi=kiemDuyet(f,find(id)||{});if(loi)return toast(loi)}btn.disabled=true;
   const me=myName();
   if(!me){btn.disabled=false;$('#me').focus();return toast('Nhập tên của bạn ở ô "Bạn là" trước khi xác nhận.')}
+  bamTay=true;
   try{
     if(f.dataset.act==='duyet'){
       const o=find(id),items=(o.items||[]).map((it,i)=>{const n=f['noi'+i].value;return Object.assign({},it,{noi:n,xuong:n==='xuong'?f['xuong'+i].value.trim():''})});
@@ -1429,9 +1609,7 @@ $('#list').addEventListener('submit',async e=>{
       bao('duyet',id);toast(`Đã duyệt ${id} → Soạn hàng`);
     }else if(f.dataset.act==='tt'){
       if(!f.cuocTT){btn.disabled=false;return}
-      const o=find(id),v=f.cuocTT.value.trim(),X=Object.assign({},o.xe||{});
-      datTT(X,v?soTien(v):null,tongPP(o));X.ttBy=me;X.ttAt=Date.now();
-      await api('patch',id,{xe:X});if(v)bao('cuoc',id);toast(v?`Đã lưu cước thực tế ${id}`:`Đã bỏ cước thực tế ${id}`);btn.disabled=false;
+      const v=f.cuocTT.value.trim();await lam('cuocTT',id,{v:v?soTien(v):null},true);btn.disabled=false;
     }else{
       const rows1=row=>[].filter.call(row.querySelectorAll('[data-diem] input'),c=>c.checked).map(c=>c.value);
       const o=find(id),D=diemDs(o),rows=[].map.call(f.querySelectorAll('[data-xe-row]'),row=>{const g=k=>row.querySelector(`[data-x="${k}"]`).value.trim();
@@ -1450,90 +1628,58 @@ $('#list').addEventListener('submit',async e=>{
     }
     document.activeElement.blur();
   }catch(err){toast('Lưu không được: '+(err&&err.message||err));btn.disabled=false}
+  finally{bamTay=false}
 });
+/* Bấm xong là màn hình đổi ngay, nút khác trồi lên đúng chỗ ngón tay. Lỡ chạm đúp thì bỏ cú chạm thứ hai, để không xác nhận nhầm */
+let chamCu={t:0,x:0,y:0,b:null};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b||!e.detail)return;const t=Date.now(),z=chamCu;
+  if(z.b&&t-z.t<450&&b.closest('#list,.toast,#thanhChon')&&!z.b.getClientRects().length&&Math.abs(e.clientX-z.x)<40&&Math.abs(e.clientY-z.y)<40){e.preventDefault();e.stopImmediatePropagation();return}
+  chamCu={t,x:e.clientX,y:e.clientY,b}},true);
 $('#list').addEventListener('click',async e=>{
   const c=e.target.closest('.card');if(!c)return;const id=c.dataset.id;let o=find(id);if(!o)return;
   const b=e.target.closest('button');if(!b||b.type==='submit'&&!b.dataset.soan&&!b.closest('.act:not(form)'))return;
-  // Các nút ghi đè cả cụm dữ liệu (soạn hàng, ngày, tách, từng xe): tải bản mới nhất trước để không xoá mất xác nhận của người khác vừa làm
-  // Đơn chỉ 1 điểm bốc / 1 xe thì không ai khác ghi cùng chỗ, khỏi tải lại cho nhanh
+  // Nút nào cũng đổi màn hình ngay. Đơn nhiều nơi bốc / nhiều xe thì có thể người khác cũng vừa xác nhận: lúc lưu (chạy ngầm) sẽ tính lại trên bản mới nhất
   const nhieu=diemDs(o).length>1||nhieuXe(o);
-  if(b.dataset.doiNgay||'tach' in b.dataset||'themPp' in b.dataset||b.dataset.boPp!=null||b.dataset.doiXe!=null||nhieu&&(b.dataset.soan||b.dataset.xuatDiem||b.dataset.xuatXe!=null||b.dataset.giaoXe!=null)){b.disabled=true;try{await api('list')}catch(err){}b.disabled=false;o=find(id);if(!o)return toast('Đơn '+id+' không còn.')}
-  giuSan=!nhieu&&!!(b.dataset.soan||b.dataset.xuatDiem||b.dataset.xuatXe!=null||b.dataset.giaoXe!=null||['thu','gui','giaoXong','xuat'].some(k=>k in b.dataset));giuNhom='';
+  giuSan=!!(b.dataset.soan||b.dataset.xuatDiem||b.dataset.xuatXe!=null||b.dataset.giaoXe!=null||['thu','gui','giaoXong','xuat','rm'].some(k=>k in b.dataset));giuNhom='';bamTay=true;
   try{
-    if(b.dataset.soan){if(xongDiem(o,b.dataset.soan))return toast(diemTen(b.dataset.soan)+' đã được xác nhận rồi.');b.disabled=true;const k=b.dataset.soan,S=Object.assign({},o.soan||{}),now=Date.now();S[k]={by:myName(),at:now};
-      const L=diemDs(o),xong=L.every(x=>xongDiem({soan:S},x));
-      if(xong){S.at=now;S.by=L.map(x=>xongDiem({soan:S},x).by).filter((v,i,a)=>v&&a.indexOf(v)===i).join(', ');S.role=[L.includes('kho')&&'Kho',L.some(x=>x!=='kho')&&'Trưởng phòng'].filter(Boolean).join(' + ')}
-      if(xong&&layKho(o)){await api('patch',id,{status:XUAT,soan:S,xes:null,xuatDiem:null,xe:{bs:'KHÁCH TỰ LẤY',tuLay:1,cuocTT:0,cuocXe:0,by:myName(),at:now}});bao('layhang',id)}
-      else{await api('patch',id,{status:xong?'xe':'soan',soan:S});if(xong)bao('xe',id);}
-      toast(xong?`${id} đã soạn đủ → Điều phối xe`:`Đã ghi nhận ${diemTen(k)}. Còn chờ: ${L.filter(x=>!xongDiem({soan:S},x)).map(diemTen).join(', ')}`)}
-    else if('thu' in b.dataset){{b.disabled=true;await api('patch',id,{status:'xong',thu:{by:myName(),at:Date.now()}});bao('thu',id);toast(`💰 Đơn ${id} đã thu đủ tiền → Hoàn tất`)}}
-    else if('gui' in b.dataset){b.disabled=true;await api('patch',id,{status:'duyet',gui:{by:myName(),at:Date.now()}});bao('moi',id);if(vuaTao===id)vuaTao='';vuaGui=id;toast('🚀 Đã gửi đơn '+id+' cho Trưởng phòng duyệt')}
-    else if(b.dataset.doiNgay){const k=b.dataset.doiNgay,box=b.closest('details'),d=box.querySelector('[data-nd]').value,ly=box.querySelector('[data-ly]').value.trim();
-      const D=Object.assign({},o.duyet||{}),ng=Object.assign({},D.ngay||{}),tu=k==='han'?(D.han||''):ngayDiem(o,k);
-      if(!d)return toast('Chọn ngày mới.');if(d===tu)return toast('Ngày mới trùng ngày cũ.');
-      if(k==='han')D.han=d;else{ng[k]=d;D.ngay=ng}
-      b.disabled=true;await api('patch',id,{duyet:D,doiNgay:(o.doiNgay||[]).concat({k,tu,den:d,ly,by:myName(),at:Date.now()})});bao('ngay',id);
-      toast(`Đã đổi ${k==='han'?'hạn giao khách':'ngày xong '+diemTen(k)} → ${dLocal(d).toLocaleDateString('vi-VN')}, đã báo Sale`)}
-    else if('tach' in b.dataset){const box=b.closest('details'),c1=soTien(box.querySelector('[data-cuoc-d1]').value),L=diemDs(o),done=L.filter(k=>xongDiem(o,k)),con=L.filter(k=>!xongDiem(o,k));
-      if(!done.length||!con.length)return toast('Chỉ tách được khi đã có điểm xong và còn điểm chưa xong.');
-      if(c1>(+o.cuoc||0))return toast('Cước đợt này lớn hơn cước sale báo cả đơn.');
+    if(b.dataset.soan)await lam('soan',id,{k:b.dataset.soan},nhieu);
+    else if('thu' in b.dataset){if(o.status!==THU)return;b.disabled=true;await api('patch',id,{status:'xong',thu:{by:myName(),at:Date.now()}});bao('thu',id);toast(`💰 Đơn ${id} đã thu đủ tiền → Hoàn tất`)}
+    else if('gui' in b.dataset){if(o.status!==NHAP)return;b.disabled=true;await api('patch',id,{status:'duyet',gui:{by:myName(),at:Date.now()}});bao('moi',id);if(vuaTao===id)vuaTao='';vuaGui=id;toast('🚀 Đã gửi đơn '+id+' cho Trưởng phòng duyệt')}
+    else if(b.dataset.doiNgay){const box=b.closest('details'),d=box.querySelector('[data-nd]').value,ly=box.querySelector('[data-ly]').value.trim();
+      if(!d)return toast('Chọn ngày mới.');await lam('doiNgay',id,{k:b.dataset.doiNgay,d,ly},true)}
+    else if('tach' in b.dataset){const c1=soTien(b.closest('details').querySelector('[data-cuoc-d1]').value),L=diemDs(o),done=L.filter(k=>xongDiem(o,k)),con=L.filter(k=>!xongDiem(o,k)),k=LAM.tach(o,{c1});
+      if(k.loi)return toast(k.loi+'.');
       if(!await ask(`Tách đơn ${id}: giao trước ${done.map(diemTen).join(' + ')} (cước ${money(c1)}). Phần còn lại ${con.map(diemTen).join(' + ')} ở lại chờ (cước ${money((+o.cuoc||0)-c1)}). Đồng ý?`))return;
-      b.disabled=true;const now=Date.now(),me=myName(),D=o.duyet||{},S=o.soan||{},loc=(m,ks)=>{const r={};ks.forEach(k=>{if(m&&m[k])r[k]=m[k]});return r};
-      const nid=o.id+'-D'+((o.tach||[]).length+1),sd=loc(S,done);if(S.xuong)done.forEach(k=>{if(k!=='kho'&&!sd[k])sd[k]=S.xuong});
-      sd.at=now;sd.by=done.map(k=>sd[k].by).filter((v,i,a)=>v&&a.indexOf(v)===i).join(', ');sd.role=[done.includes('kho')&&'Kho',done.some(k=>k!=='kho')&&'Trưởng phòng'].filter(Boolean).join(' + ');
-      const moi=Object.assign({},o,{id:nid,status:'xe',items:(o.items||[]).filter(it=>done.includes(diemKey(o,it))),cuoc:c1,soan:sd,
-        duyet:Object.assign({},D,{ngay:loc(D.ngay,done)}),dotCua:o.id,tachAt:now,tachBy:me,tan:'',tach:null,xe:null,xes:null,xuat:null,anh:[],anhXe:[],tgCho:[],doiNgay:(o.doiNgay||[]).filter(x=>done.includes(x.k))});
-      await api('save',moi);
-      await api('patch',id,{tan:'',items:(o.items||[]).filter(it=>con.includes(diemKey(o,it))),cuoc:(+o.cuoc||0)-c1,soan:loc(S,con),duyet:Object.assign({},D,{ngay:loc(D.ngay,con)}),tach:(o.tach||[]).concat({id:nid,at:now,by:me,diem:done,cuoc:c1})});
-      bao('xe',nid);bao('tach',id);toast(`Đã tách ${nid} → Điều phối xe. ${id} ở lại chờ ${con.map(diemTen).join(', ')}`)}
+      await lam('tach',id,{c1,xong:done.join('|')},true)}
     else if('themXe' in b.dataset){const f=b.closest('form'),L=f.querySelector('.xeList');L.insertAdjacentHTML('beforeend',xeRow(o,L.children.length,false));xeMoi(f);b.closest('.card').dataset.nhap='1';L.lastElementChild.querySelector('input').focus()}
     else if('boXe' in b.dataset){const f=b.closest('form');b.closest('[data-xe-row]').remove();xeMoi(f)}
-    else if(b.dataset.xuatDiem){const [si,k]=b.dataset.xuatDiem.split('|'),i=+si,nx=nhieuXe(o),x=dsXe(o)[i];
-      if(o.status!==XUAT||!x)return toast('Đơn đã chuyển bước.');const d0=xdOf(o,i);if(d0[k])return toast('Hàng '+diemTen(k)+' đã được xác nhận rồi.');
-      const tr=nx?'anhXe'+i:'anhXe';
-      if(soAnh(o,tr)||await ask(`Xe chưa có ảnh hàng. Xác nhận hàng ${diemTen(k)} (${hangXe(o,x).filter(it=>diemKey(o,it)===k).map(it=>it.ten+' '+slTxt(it)).join(', ')}) đã xuất lên xe ${x.bs}?`)){
-        b.disabled=true;const now=Date.now(),me=myName(),d=Object.assign({},d0,{[k]:{by:me,at:now}}),xong=x.diem.every(z=>d[z]),con=x.diem.filter(z=>!d[z]).map(diemTen).join(', ');let p,het=false;
-        if(!nx){p=xong?(layKho(o)?{xuatDiem:d,status:THU,xuat:{by:me,at:now},xe:Object.assign({},o.xe||{},{giaoAt:now,giaoBy:me})}:{xuatDiem:d,status:GIAO,xuat:{by:me,at:now}}):{xuatDiem:d};het=xong}
-        else{const xes=o.xes.map((y,j)=>j===i?Object.assign({},y,{xuatDiem:d},xong?{xuat:{by:me,at:now}}:{}):y);het=xes.every(y=>y.xuat);p=het?{xes,status:GIAO,xuat:{by:me,at:now}}:{xes}}
-        await api('patch',id,p);if(het)bao(!nx&&layKho(o)?'xong':'giao',id);
-        toast(het?(!nx&&layKho(o)?`Khách đã nhận đủ hàng → Thu tiền`:`Đã xuất đủ hàng → Đang giao`):xong?`Xe ${x.bs} đã xuất đủ. Còn xe khác chưa xuất`:`Đã ghi nhận hàng ${diemTen(k)}. Còn chờ: ${con}`)}}
+    else if(b.dataset.xuatDiem){const q=b.dataset.xuatDiem,j=q.indexOf('|'),i=+q.slice(0,j),k=q.slice(j+1),x=dsXe(o)[i];
+      if(o.status!==XUAT||!x)return toast('Đơn đã chuyển bước.');if(xdOf(o,i)[k])return toast('Hàng '+diemTen(k)+' đã được xác nhận rồi.');
+      if(soAnh(o,nhieuXe(o)?'anhXe'+i:'anhXe')||await ask(`Xe chưa có ảnh hàng. Xác nhận hàng ${diemTen(k)} (${hangXe(o,x).filter(it=>diemKey(o,it)===k).map(it=>it.ten+' '+slTxt(it)).join(', ')}) đã xuất lên xe ${x.bs}?`))await lam('xuatDiem',id,{i,k,bs:x.bs||''},nhieu)}
     else if(b.dataset.xuatXe!=null){const i=+b.dataset.xuatXe,x=o.xes[i];
-      if(soAnh(o,'anhXe'+i)||await ask(`Xe ${x.bs} chưa có ảnh hàng trên xe. Vẫn xác nhận đã xuất hàng?`)){
-        b.disabled=true;const now=Date.now(),xes=o.xes.map((y,j)=>j===i?Object.assign({},y,{xuat:{by:myName(),at:now}}):y),het=xes.every(y=>y.xuat);
-        await api('patch',id,het?{xes,status:GIAO,xuat:{by:myName(),at:now}}:{xes});if(het)bao('giao',id);
-        toast(het?`Đủ ${xes.length} xe đã xuất → Đang giao`:`Đã ghi nhận xe ${x.bs}. Còn ${xes.filter(y=>!y.xuat).length} xe chưa xuất`)}}
+      if(soAnh(o,'anhXe'+i)||await ask(`Xe ${x.bs} chưa có ảnh hàng trên xe. Vẫn xác nhận đã xuất hàng?`))await lam('xuatXe',id,{i,bs:x.bs||''},true)}
     else if(b.dataset.giaoXe!=null){const i=+b.dataset.giaoXe,x=o.xes[i],con=o.xes.filter((y,j)=>j!==i&&!y.giao).length;
-      if(con||soAnh(o,'anh')||await ask(`Xe ${x.bs} là xe cuối. Đơn chưa có ảnh hàng đã giao, vẫn xác nhận đã giao xong?`)){
-        b.disabled=true;const now=Date.now(),xes=o.xes.map((y,j)=>j===i?Object.assign({},y,{giao:{by:myName(),at:now}}):y);
-        if(!con){await api('patch',id,{xes,status:THU,xe:Object.assign({},o.xe||{},{giaoAt:now,giaoBy:myName()})});bao('xong',id);toast(`Đơn ${id} đã giao xong (đủ ${xes.length} xe) → Thu tiền`)}
-        else{await api('patch',id,{xes});toast(`Đã ghi nhận xe ${x.bs}. Còn ${con} xe đang giao`)}}}
+      if(con||soAnh(o,'anh')||await ask(`Xe ${x.bs} là xe cuối. Đơn chưa có ảnh hàng đã giao, vẫn xác nhận đã giao xong?`))await lam('giaoXe',id,{i},true)}
     else if(b.dataset.all){const f=b.closest('form');[].forEach.call(f.querySelectorAll('.pick'),row=>{const ra=row.querySelector(`input[value="${b.dataset.all}"]`);ra.checked=true;row.classList.remove('doan');setNoi(row,b.dataset.all)});veNgay(f);b.closest('.card').dataset.nhap='1'}
     else if('motPhan' in b.dataset){if(await ask(`Ghi nhận đã thu được 1 PHẦN tiền của khách ${o.kh||''} (đơn ${id})? Đơn vẫn ở bước Thu tiền cho tới khi thu đủ.`)){b.disabled=true;await api('patch',id,{thuMotPhan:(o.thuMotPhan||[]).concat({by:myName(),at:Date.now()})});bao('motphan',id);toast('Đã ghi nhận thu 1 phần – '+id)}}
     else if('huy' in b.dataset){const ly=await askLy(`Huỷ đơn ${id} của ${o.kh||''}? Đơn vẫn được lưu ở tab "Đã huỷ". Ghi lý do:`);if(ly){b.disabled=true;const x={loai:'huy',tu:o.status,ly,by:myName(),at:Date.now()};await api('patch',id,{status:HUY,huy:x,su:(o.su||[]).concat(x)});bao('huy',id);toast('Đã huỷ đơn '+id)}}
     else if('khoiPhuc' in b.dataset){const to=(o.huy&&o.huy.tu)||'duyet';if(await ask(`Khôi phục đơn ${id} về bước ${TEN_BUOC[to]||to}?`)){b.disabled=true;await api('patch',id,{status:to,huy:null,su:(o.su||[]).concat({loai:'khoiphuc',den:to,by:myName(),at:Date.now()})});bao('khoiphuc',id);toast('Đã khôi phục đơn '+id)}}
-    else if('themPp' in b.dataset||b.dataset.boPp!=null){const L=(o.phuPhi||[]).slice();let moi=null;
-      if('themPp' in b.dataset){const bx=b.closest('[data-pp-box]'),r=bx.querySelector('input[type=radio]:checked'),gc=bx.querySelector('[data-pp=gc]').value.trim(),tien=soTien(bx.querySelector('[data-pp=tien]').value);
-        if(!r&&!gc)return toast('Chọn loại phí.');if(!tien)return toast('Nhập số tiền phụ phí.');
-        moi={tien,ly:[r&&r.value,gc].filter(Boolean).join(' – '),by:myName(),at:Date.now()};L.push(moi)}
-      else{const x=L[+b.dataset.boPp];if(!x||!await ask(`Bỏ khoản phụ phí "${x.ly}" ${money(x.tien)}? (nhập nhầm)`))return;L.splice(+b.dataset.boPp,1)}
-      b.disabled=true;const X=datTT(Object.assign({},o.xe||{}),cuocXe(o),tongPP({phuPhi:L}));
-      await api('patch',id,{phuPhi:L,xe:X});if(moi)bao('phuphi',id);toast(moi?`Đã cộng phụ phí ${money(moi.tien)} – ${id}`:`Đã bỏ khoản phụ phí – ${id}`)}
+    else if('themPp' in b.dataset){const bx=b.closest('[data-pp-box]'),r=bx.querySelector('input[type=radio]:checked'),gc=bx.querySelector('[data-pp=gc]').value.trim(),tien=soTien(bx.querySelector('[data-pp=tien]').value);
+      if(!r&&!gc)return toast('Chọn loại phí.');if(!tien)return toast('Nhập số tiền phụ phí.');
+      await lam('themPp',id,{tien,ly:[r&&r.value,gc].filter(Boolean).join(' – ')},true)}
+    else if(b.dataset.boPp!=null){const x=(o.phuPhi||[])[+b.dataset.boPp];if(x&&await ask(`Bỏ khoản phụ phí "${x.ly}" ${money(x.tien)}? (nhập nhầm)`))await lam('boPp',id,{luc:x.at,ly:x.ly,tien:x.tien},true)}
     else if(b.dataset.doiXe!=null){const i=+b.dataset.doiXe,bx=b.closest('[data-dx-box]'),g=k=>bx.querySelector(`[data-dx="${k}"]`).value.trim(),cu=dsXe(o)[i];
       if(o.status!==XUAT||!cu)return toast('Đơn đã chuyển bước, không đổi xe được nữa.');if(cu.xuat)return toast('Xe này đã xuất hàng rồi.');
       const bs=g('bs').toUpperCase(),tx=g('tx'),sdt=g('sdt'),tien=g('tien')?soTien(g('tien')):null,r=bx.querySelector('input[type=radio]:checked'),ly=[r&&r.value,g('khac')].filter(Boolean).join(' – ');
       if(!bs)return toast('Nhập biển số xe mới.');if(!ly)return toast('Chọn lý do đổi xe.');
-      const moi={bs,tx,sdt};if(bs===cu.bs&&tx===(cu.tx||'')&&sdt===(cu.sdt||'')&&tien===(cu.tien!=null?cu.tien:null))return toast('Chưa thay đổi gì.');
-      const now=Date.now(),me=myName(),su=(o.su||[]).concat({loai:'doixe',n:nhieuXe(o)?i+1:0,cu:xeTen(cu),moi:xeTen(moi),ly,by:me,at:now});let p;
-      if(!nhieuXe(o)){const X=Object.assign({},o.xe||{},moi,{by:me,at:now});delete X.ghep;datTT(X,tien,tongPP(o));p={xe:X,su,xuatDiem:null}}
-      else{const xes=o.xes.map((y,j)=>j===i?Object.assign({},y,moi,{tien,xuatDiem:null}):y),cos=xes.filter(y=>y.tien!=null),X=Object.assign({},o.xe||{},{bs:xes.map(y=>y.bs).join(', '),tx:xes.map(y=>y.tx).filter(Boolean).join(', '),sdt:xes.map(y=>y.sdt).filter(Boolean).join(', ')});
-        datTT(X,cos.length?cos.reduce((a,y)=>a+y.tien,0):null,tongPP(o));p={xes,xe:X,su}}
-      b.disabled=true;await api('patch',id,p);bao('doixe',id);toast(`Đã đổi xe đơn ${id} → ${bs}`)}
+      if(bs===cu.bs&&tx===(cu.tx||'')&&sdt===(cu.sdt||'')&&tien===(cu.tien!=null?cu.tien:null))return toast('Chưa thay đổi gì.');
+      await lam('doiXe',id,{i,cu:xeTen(cu),bs,tx,sdt,tien,ly},true)}
     else if('traSale' in b.dataset){const ly=await askLy(`Trả đơn ${id} về cho sale ${o.sale||''} sửa (đang ở bước "${TEN_BUOC[o.status]}"). Sale sửa xong phải gửi Trưởng phòng duyệt lại từ đầu. Ghi cần sửa gì:`);if(ly){await api('patch',id,{status:NHAP,soan:null,xe:null,xes:null,xuat:null,xuatDiem:null,thu:null,su:(o.su||[]).concat({loai:'tra',tu:o.status,den:NHAP,ly,by:myName(),at:Date.now()})});bao('tra',id);toast(`Đã trả đơn ${id} về sale ${o.sale||''} sửa`)}}
     else if('back' in b.dataset){const i=STEP_ORDER.indexOf(o.status),to0=(t=>layKho(o)&&t==='xe'?'soan':layKho(o)&&t===GIAO?XUAT:t)(STEP_ORDER[i-1]),ly=i>0?await askLy(to0===NHAP?`Trả đơn ${id} về cho sale ${o.sale||''} sửa. Ghi cần sửa gì:`:`Trả đơn ${id} về bước "${TEN_BUOC[to0]}"? Ghi lý do:`):null;if(ly){const to=to0,p={status:to,su:(o.su||[]).concat({loai:'tra',tu:o.status,den:to,ly,by:myName(),at:Date.now()})};if(to==='soan')p.soan=null;if(to==='xe'){p.xe=null;p.xes=null;p.xuatDiem=null}if(to===XUAT){p.xuat=null;p.xuatDiem=null;if(nhieuXe(o))p.xes=o.xes.map(y=>Object.assign({},y,{xuat:null,giao:null,xuatDiem:null}))}if(to===THU)p.thu=null;if(to===GIAO&&o.xe){p.xe=Object.assign({},o.xe);delete p.xe.giaoAt;delete p.xe.giaoBy;if(nhieuXe(o))p.xes=o.xes.map(y=>Object.assign({},y,{giao:null}))}await api('patch',id,p);bao('tra',id);toast(to===NHAP?`Đã trả đơn ${id} về sale sửa`:`Đã trả đơn ${id} về ${TEN_BUOC[to]}`)}}
-    else if('giaoXong' in b.dataset){if(!myName()){$('#me').focus();return toast('Nhập tên của bạn ở ô "Bạn là" trước khi xác nhận.')}
+    else if('giaoXong' in b.dataset){if(o.status!==GIAO)return;if(!myName()){$('#me').focus();return toast('Nhập tên của bạn ở ô "Bạn là" trước khi xác nhận.')}
       if(soAnh(o,'anh')||await ask(`Đơn ${id} chưa có ảnh hàng đã giao. Vẫn xác nhận đã giao xong?`)){
         b.disabled=true;await api('patch',id,{status:THU,xe:Object.assign({},o.xe||{},{giaoAt:Date.now(),giaoBy:myName()})});bao('xong',id);toast(`Đơn ${id} đã giao xong → Thu tiền`)}}
-    else if('xuat' in b.dataset){if(!myName()){$('#me').focus();return toast('Nhập tên của bạn ở ô "Bạn là" trước khi xác nhận.')}
+    else if('xuat' in b.dataset){if(o.status!==XUAT)return;if(!myName()){$('#me').focus();return toast('Nhập tên của bạn ở ô "Bạn là" trước khi xác nhận.')}
       if(soAnh(o,'anhXe')||await ask(`Đơn ${id} chưa có ảnh hàng trên xe. Vẫn xác nhận đã xuất hàng?`)){
         b.disabled=true;if(layKho(o)){const now=Date.now();await api('patch',id,{status:THU,xuat:{by:myName(),at:now},xe:Object.assign({},o.xe||{},{giaoAt:now,giaoBy:myName()})});bao('xong',id);toast(`Đơn ${id}: khách đã nhận hàng → Thu tiền`)}
         else{await api('patch',id,{status:GIAO,xuat:{by:myName(),at:Date.now()}});bao('giao',id);toast(`Đơn ${id} đã xuất hàng → Đang giao`)}}}
@@ -1542,9 +1688,10 @@ $('#list').addEventListener('click',async e=>{
     else if('edit' in b.dataset)moSua(o);
     else if('doiMon' in b.dataset){if(toanQuyen()&&DOI_DUOC.includes(o.status))moSua(o,true)}
   }catch(err){giuSan=false;toast('Lưu không được: '+(err&&err.message||err));b.disabled=false}
-  finally{giuSan=false;giuNhom=''}
+  finally{giuSan=false;giuNhom='';bamTay=false;b.disabled=false}
 });
-$('#q').addEventListener('input',renderListForce);
+// Gõ tìm: chờ ngừng gõ 1 chút rồi mới vẽ, chỉ thay các đơn khác đi
+let timHen=0;$('#q').addEventListener('input',()=>{clearTimeout(timHen);timHen=setTimeout(()=>{nhanTu=0;renderList()},120)});
 $('#list').addEventListener('input',e=>{const bx=e.target.closest('[data-ghep]');if(!bx)return;const k=bx.dataset.ghep,v=ghep.val[k]=ghep.val[k]||{};
   if(e.target.dataset.g){v[e.target.dataset.g]=e.target.value;if(e.target.dataset.g==='tong'){const os=k.split(',').map(find).filter(Boolean),c=chiaCuoc(os,soTien(e.target.value));v.chia=c;bx.querySelectorAll('[data-chia]').forEach((x,i)=>x.value=c[i]?Number(c[i]).toLocaleString('vi-VN'):'')}}
   if(e.target.dataset.chia!=null)v.chia=[].map.call(bx.querySelectorAll('[data-chia]'),x=>soTien(x.value))});
@@ -1555,9 +1702,9 @@ $('#list').addEventListener('click',async e=>{if(e.target.closest('[data-ghep-la
     const bs=g('bs').toUpperCase(),tx=g('tx'),sdt=g('sdt'),tong=soTien(g('tong')),chia=[].map.call(bx.querySelectorAll('[data-chia]'),x=>soTien(x.value));
     if(!bs)return toast('Nhập biển số xe.');if(!tong)return toast('Nhập cước cả chuyến.');
     const tc=chia.reduce((a,b)=>a+b,0);if(tc!==tong)return toast(`Cước chia các đơn cộng lại ${money(tc)} – khác cước cả chuyến ${money(tong)}. Sửa lại cho khớp.`);
-    lgh.disabled=true;try{await api('list')}catch(err){}
-    const os=ids.map(find);if(os.some(o=>!o||o.status!=='xe')){lgh.disabled=false;renderList();return toast('Có đơn trong nhóm vừa được điều xe / chuyển bước. Xem lại gợi ý.')}
+    const os=ids.map(find);if(os.some(o=>!o||o.status!=='xe')){renderList();return toast('Có đơn trong nhóm vừa được điều xe / chuyển bước. Xem lại gợi ý.')}
     const ng=(ghep.kq.nhom||[]).find(x=>x.ids.join(',')===bx.dataset.ghep)||{},gid='G'+Date.now().toString(36).toUpperCase(),now=Date.now(),me=myName();
+    giuSan=giuCa=bamTay=gopVe=true;giuNhom='';
     try{for(let i=0;i<os.length;i++){const o=os[i],X={bs,tx,sdt,by:me,at:now,ghep:{ma:gid,ds:ids,thu:i+1,tong:ids.length,cuocChuyen:tong,km:ng.km||null,link:ng.link||''}};datTT(X,chia[i],tongPP(o));
         await api('patch',o.id,{status:XUAT,xe:X,xes:null,xuatDiem:null})}
       const goc=gocCua(os[0])||'kho',nh=goc==='kho'?'kho':'tp',o2=ids.map(find).filter(Boolean);
@@ -1565,11 +1712,12 @@ $('#list').addEventListener('click',async e=>{if(e.target.closest('[data-ghep-la
       guiBao(ids[0],[{n:nh,t,k:'xuat'},{n:'sale',t:t.replace('CHUẨN BỊ XUẤT HÀNG','ĐÃ BOOK')}],null);
       delete ghep.val[bx.dataset.ghep];ghep.kq=null;ghep.key='';toast(`Đã ghép ${ids.length} đơn vào xe ${bs} → Xuất hàng`)}
     catch(err){toast('Lưu xe ghép không được: '+(err&&err.message||err))}
-    lgh.disabled=false;renderList();return}
+    finally{giuSan=giuCa=bamTay=gopVe=false;giuNhom=''}
+    veLai();return}
   const lg=e.target.closest('[data-luu-gc]');if(lg){const id=lg.closest('.card').dataset.id,o=find(id),ta=lg.parentNode.querySelector('[data-gc-moi]'),moi=ta.value.trim();if(!o)return;
     if(!myName()){$('#me').focus();return toast('Nhập tên của bạn ở ô "Bạn là" trước.')}
     if(moi===String(o.gc||'').trim())return toast('Ghi chú chưa thay đổi.');
-    lg.disabled=true;try{await api('patch',id,{gc:moi,gcSu:(o.gcSu||[]).concat({tu:o.gc||'',den:moi,by:myName(),at:Date.now()})});bao('ghichu',id);toast('Đã lưu ghi chú mới và báo các nhóm')}catch(err){toast('Lưu ghi chú không được: '+(err&&err.message||err))}lg.disabled=false;renderList();return}
+    lg.disabled=bamTay=true;try{await api('patch',id,{gc:moi,gcSu:(o.gcSu||[]).concat({tu:o.gc||'',den:moi,by:myName(),at:Date.now()})});bao('ghichu',id);toast('Đã lưu ghi chú mới và báo các nhóm')}catch(err){toast('Lưu ghi chú không được: '+(err&&err.message||err))}lg.disabled=bamTay=false;renderList();return}
   if(e.target.id==='xemThem'){soXong+=30;renderList()}const m=e.target.closest('[data-mo-tab]');if(m){const id=m.closest('.card').dataset.id;go(m.dataset.moTab);$('#q').value=id;renderListForce();window.scrollTo({top:$('#v-list').offsetTop-10,behavior:'smooth'})}});
 $('#list').addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!$('#list').contains(document.activeElement))renderList()},0));
 /* ---------- Thao tác của kế toán ở tab Mã hàng ---------- */
@@ -1612,12 +1760,12 @@ $('#nav').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)retur
 /* ---------- Khởi động ---------- */
 try{const d=JSON.parse(localStorage.getItem('tk-draft')||'null');d?fillForm(d):renderItems()}catch(e){renderItems()}
 let v0='tao-don';try{v0=localStorage.getItem('tk-view')||v0}catch(e){}
-go(v0);counts();
-try{const c=JSON.parse(localStorage.getItem('tk-cache')||'null');if(c){gocDs=c;orders=phu(c);renderList();if(!ready)$('#st').hidden=true}}catch(e){}
-(function(){let m='';try{m=localStorage.getItem('tk-ma')||''}catch(e){}if(!m||!dangNhap(m,false)){$('#login').hidden=false;setTimeout(()=>$('#ma').focus(),100)}})();
+try{const c=JSON.parse(localStorage.getItem('tk-cache')||'null');if(Array.isArray(c)){gocDs=c;orders=phu(c);$('#st').hidden=true}}catch(e){}
+view=VIEWS[v0]?v0:'tao-don';
+(function(){let m='';try{m=localStorage.getItem('tk-ma')||''}catch(e){}if(!m||!dangNhap(m,false)){go(v0);$('#login').hidden=false;setTimeout(()=>$('#ma').focus(),100)}})();
 load();setInterval(()=>{if(!document.hidden)load()},30000);
 /* ---------- Tự cập nhật bản web mới: điện thoại hay giữ bản cũ trong bộ nhớ ---------- */
-const BAN='2027-01-01b';
+const BAN='2027-01-01c';
 try{const e=document.getElementById('tgst');if(e)e.title='Bản web '+BAN;const v=document.createElement('div');v.textContent='Bản web: '+BAN;e&&e.parentNode&&e.parentNode.insertBefore(v,e.nextSibling)}catch(e){}
 function kiemBan(){if(/^file:/.test(location.protocol))return;
   fetch('trien-khai-ver.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===BAN||!/^[\w.-]{4,30}$/.test(v))return;
