@@ -1,0 +1,42 @@
+const MA=JSON.parse(process.env.TK_MA||'{}'); // mã truy cập KHÔNG để trong kho mã công khai: truyền qua biến TK_MA
+// Đổi món ở Điều xe, Xuất hàng, khách lấy tại kho, nhiều xe
+(async()=>{const T=await require('./chung')();const {kt,don,tin,nhom,ngay,id,m2,bao}=T;const t0=Date.now()-3600e3;
+ const k2=[m2('Đá ong','30x60x2',50,'kho'),bao('Keo dán đá',10,'kho')],x2=[m2('Đá ong','30x60x2',40,'kho'),m2('Đá bazan','30x60x3',20,'xuong','Soklu')];
+ const ok=ks=>{const S={};ks.forEach(k=>S[k]={by:k==='kho'?'Kho':'Văn',at:t0});S.at=t0;S.by='Kho';return S};
+ const A=id('0201AA'),C=id('0203CC'),D=id('0204DD'),E=id('0205EE'),F=id('0206FF');
+ const p=await T.mo(MA.tu);
+ // A: đi đường thật để có tin Telegram cũ cần xoá
+ T.them({id:A,status:'duyet',items:k2.map(i=>{const o={...i};delete o.noi;delete o.xuong;return o}),gui:{by:'Hương',at:Date.now()-60e3}});
+ T.them({id:C,status:'Chờ xuất hàng',items:x2,duyet:T.duyet(x2,{kho:ngay(0),'x:Soklu':ngay(0)},ngay(1)),soan:ok(['kho','x:Soklu']),xe:{bs:'51C-1',tx:'',sdt:'',by:'Tú',at:t0,cuocXe:5e5,cuocTT:5e5},xuatDiem:{kho:{by:'Kho',at:t0}}});
+ const X=(bs,diem,xuat)=>({bs,tx:'',sdt:'',tien:3e5,diem,xuat:xuat?{by:'Kho',at:t0}:null,giao:null});
+ T.them({id:D,status:'Chờ xuất hàng',items:x2,duyet:T.duyet(x2,{kho:ngay(0),'x:Soklu':ngay(0)},ngay(1)),soan:ok(['kho','x:Soklu']),xe:{bs:'51C-2, 51C-3',by:'Tú',at:t0,cuocXe:6e5,cuocTT:6e5},xes:[X('51C-2',['kho'],true),X('51C-3',['x:Soklu'])]});
+ const lay=[m2('Đá ong','30x60x2',10,'kho'),m2('Đá bazan','30x60x3',5,'xuong','Soklu')];
+ T.them({id:E,status:'soan',layKho:true,dc:'Khách tự lấy tại kho',cuoc:0,haHang:'',tan:.9,items:lay,duyet:T.duyet(lay,{kho:ngay(0),'x:Soklu':ngay(1)},ngay(1)),soan:{kho:{by:'Kho',at:t0}}});
+ T.them({id:F,status:'xe',items:x2,duyet:T.duyet(x2,{kho:ngay(0),'x:Soklu':ngay(0)},ngay(1)),soan:ok(['kho','x:Soklu'])});
+ const mo=async(i,tab)=>{await T.tab(p,tab);await T.mo1(p,i,'them');await p.click(`.card[data-id="${i}"] [data-doi-mon]`);await T.cho(p)};
+ const luu=async()=>{await p.click('#sub');const h=await T.hoi(p);await T.cho(p,700);return h};
+ console.log('B1. Đơn đi từ Duyệt tới Điều xe rồi khách lấy thêm');
+ await T.tab(p,'duyet');const f=`.card[data-id="${A}"]`;for(const i of [0,1])await p.click(`${f} .pick[data-i="${i}"] input[value=kho]+span`);await p.click(`${f} form button.pri:not([type=button])`);await T.cho(p,600);
+ kt('duyệt xong sang Soạn',don(A).status==='soan',don(A).status);await T.tab(p,'soan-hang');await p.click(`${f} [data-soan=kho]`);await T.cho(p,700);kt('soạn đủ sang Điều xe',don(A).status==='xe');
+ let t=tin();kt('đã có tin cho Kho và Xe',nhom(t).length>=2,nhom(t));
+ await mo(A,'dieu-xe');await p.fill('.item[data-i="1"] [data-k=sl]','15');kt('hỏi ngày xong phần thêm của Kho',await p.$$eval('#ngaySua [data-ngay]',x=>x.length)===1);await luu();let o=don(A);t=tin();
+ kt('đơn quay lại Soạn hàng, không phải duyệt lại',o.status==='soan'&&o.duyet&&o.duyet.at>0,o.status);kt('Kho phải xác nhận lại',!o.soan.kho&&!o.soan.at,o.soan);
+ kt('tin: Sale, Kho, Xe (báo Xe chờ)',JSON.stringify(t.gui.map(x=>x.n).sort())==='["KHO","SALE","XE"]',nhom(t));kt('xoá tin cũ của Kho (cần soạn) và của Xe (cần điều)',t.xoa.map(x=>x.n).sort().join()==='KHO,XE',t.xoa);
+ kt('màn hình nhảy về Soạn hàng',await p.$eval('nav a[aria-current]',a=>a.dataset.v)==='soan-hang');
+ await p.click(`${f} [data-soan=kho]`);await T.cho(p,700);t=tin();kt('Kho xác nhận xong: Xe nhận tin điều xe mới',don(A).status==='xe'&&t.gui.some(x=>x.n==='XE'),nhom(t));
+ console.log('B2. Ở Điều xe, khách bớt hàng');
+ await mo(A,'dieu-xe');await p.fill('.item[data-i="1"] [data-k=sl]','5');await luu();o=don(A);t=tin();kt('vẫn ở Điều xe, không phải soạn lại',o.status==='xe'&&!!o.soan.kho,o.status);kt('Xe nhận tin mới, tin cũ của Xe bị xoá',t.gui.filter(x=>x.n==='XE').length===1&&t.xoa.some(x=>x.n==='XE'),[nhom(t),t.xoa]);
+ console.log('B3. Chờ xuất, 1 xe bốc 2 nơi: đổi hàng Kho');
+ await mo(C,'xuat-hang');await p.fill('.item[data-i="0"] [data-k=m2]','30');kt('đã book xe thì không hỏi ngày xong',await p.$$eval('#ngaySua [data-ngay]',x=>x.length)===0);await luu();o=don(C);t=tin();
+ kt('vẫn Chờ xuất, giữ xe',o.status==='Chờ xuất hàng'&&o.xe.bs==='51C-1');kt('bỏ dấu "Kho đã xuất" để Kho kiểm lại',!(o.xuatDiem||{}).kho,o.xuatDiem);kt('tin: Sale, Kho, Xe; không phiền TP',JSON.stringify(t.gui.map(x=>x.n).sort())==='["KHO","SALE","XE"]',nhom(t));
+ kt('tin nhắc kiểm lại trước khi xác nhận xuất',/Kiểm lại hàng/.test(t.gui[0].t)&&/51C-1/.test(t.gui[0].t));
+ console.log('B4. Đơn 2 xe: xe Kho đã xuất');
+ await mo(D,'xuat-hang');await p.fill('.item[data-i="0"] [data-k=m2]','45');await luu();kt('từ chối đổi món của xe đã xuất',/Kho đã xuất hàng rồi/.test(await T.toast(p))&&don(D).items[0].m2===40,await T.toast(p));
+ await p.fill('.item[data-i="0"] [data-k=m2]','40');await p.click('.item[data-i="1"] [data-del]');await luu();kt('từ chối bỏ hết hàng của xe còn lại',/51C-3 không còn hàng/.test(await T.toast(p)),await T.toast(p));
+ await p.click('#cancelEdit');await T.cho(p);await mo(D,'xuat-hang');await p.fill('.item[data-i="1"] [data-k=m2]','25');await luu();o=don(D);t=tin();kt('đổi hàng của xe chưa xuất thì được, xe kia giữ nguyên',o.items[1].m2===25&&!!o.xes[0].xuat&&!o.xes[1].xuat&&o.xes.length===2,o.xes);kt('tin: Sale, TP, Xe',JSON.stringify(t.gui.map(x=>x.n).sort())==='["SALE","TP","XE"]',nhom(t));
+ console.log('B5. Khách lấy tại kho: bỏ món xưởng thì sang chờ khách đến lấy');
+ await mo(E,'soan-hang');kt('đơn lấy tại kho: không hỏi cước',!(await p.isVisible('#cuoc')));await p.click('.item[data-i="1"] [data-del]');await luu();o=don(E);t=tin();kt('sang Xuất hàng, không qua Điều xe',o.status==='Chờ xuất hàng'&&o.xe.tuLay===1,o.status);kt('có tin chờ khách đến lấy cho Kho và Sale',t.gui.filter(x=>/CHỜ KHÁCH ĐẾN KHO LẤY/.test(x.t)).map(x=>x.n).sort().join()==='KHO,SALE',nhom(t));
+ await mo(E,'xuat-hang');await p.fill('.item[data-i="0"] [data-k=m2]','12');await luu();o=don(E);t=tin();kt('đổi tiếp khi chờ khách: vẫn ở Xuất hàng, không báo nhóm Xe',o.status==='Chờ xuất hàng'&&o.items[0].m2===12&&!t.gui.some(x=>x.n==='XE'),nhom(t));
+ console.log('B6. Chuyển 1 món từ xưởng về Kho khi đang chờ xe');
+ await mo(F,'dieu-xe');await p.click('.item[data-i="1"] .noiSua .seg label:nth-child(1)');await luu();o=don(F);kt('coi như Kho có hàng thêm → soạn lại phần Kho',o.status==='soan'&&!o.soan.kho&&o.duyet.noi==='kho'&&!o.soan['x:Soklu'],[o.status,o.soan,o.duyet.noi]);
+ await T.het()})().catch(e=>{console.log('✗ HỎNG',e.message.slice(0,600));process.exit(1)});

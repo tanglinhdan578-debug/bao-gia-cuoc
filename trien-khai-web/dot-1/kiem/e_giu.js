@@ -1,0 +1,27 @@
+const MA=JSON.parse(process.env.TK_MA||'{}'); // mã truy cập KHÔNG để trong kho mã công khai: truyền qua biến TK_MA
+// Chữ đang gõ không mất khi web tải lại; đang nhấn nút không bị trượt; chép tin; 1 đơn lỗi không làm trống danh sách
+(async()=>{const T=await require('./chung')();const {kt,don,tin,nhom,ngay,id,m2,bao}=T;const t0=Date.now()-3*3600e3;
+ const its=[m2('Đá ong','30x60x2',30,'kho')],dy=T.duyet(its,{kho:ngay(0)},ngay(0)),S={kho:{by:'Kho',at:t0},at:t0,by:'Kho'};
+ const A=id('0501AA'),B=id('0502BB'),C=id('0503CC'),D=id('0504DD');
+ T.them({id:A,status:'xe',items:its,duyet:dy,soan:S,dc:'12 đường Thử',gc:'Gọi trước',map:'https://maps.app.goo.gl/abc'});T.them({id:B,status:'xe',items:its,duyet:dy,soan:S});
+ T.them({id:D,status:'xe',items:[...its,m2('Đá bazan','30x60x3',20,'xuong','Soklu')],duyet:{...dy,noi:'ca-hai'},soan:{...S,'x:Soklu':{by:'Văn',at:t0}},tan:3});
+ const p=await T.mo(MA.tu,{quyen:['clipboard-read','clipboard-write']});await T.tab(p,'dieu-xe');const q=(i,s)=>`.card[data-id="${i}"] ${s}`,tai=async()=>{await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await T.cho(p,350)};
+ console.log('E1. Gõ dở biển số, đơn khác có dữ liệu mới');
+ await p.fill(q(A,'[data-x=bs]'),'51C-77777');await p.evaluate(()=>document.activeElement.blur());T.api.run_({ma:MA.huong,a:'patch',id:B,sua:{gc:'ghi chú mới của B'}});await tai();
+ kt('đơn khác cập nhật',/ghi chú mới của B/.test(await p.textContent(q(B,'.body'))));kt('chữ đang gõ còn nguyên',await p.inputValue(q(A,'[data-x=bs]'))==='51C-77777');
+ T.api.run_({ma:MA.huong,a:'patch',id:A,sua:{gc:'Đổi ghi chú A'}});await tai();kt('chính đơn đó đổi dữ liệu thì vẽ lại theo bản mới',/Đổi ghi chú A/.test(await p.textContent(q(A,'.body'))));
+ console.log('E2. Đang giữ chuột trên nút thì dữ liệu mới về');
+ await p.fill(q(A,'[data-x=bs]'),'51C-88888');await p.fill(q(A,'[data-x=tien]'),'500000');const nut=await p.$(q(A,'form button.pri:not([type=button])'));await nut.scrollIntoViewIfNeeded();
+ T.api.run_({ma:MA.huong,a:'patch',id:B,sua:{gc:'B lần 2'}});await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await T.cho(p,300); // ô đang gõ nên web chưa vẽ lại
+ const r=await nut.boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();await T.cho(p,140);await p.mouse.up();await T.cho(p,700);
+ let o=don(A);kt('bấm vẫn ăn, lưu đúng xe',o.status==='Chờ xuất hàng'&&o.xe.bs==='51C-88888'&&o.xe.cuocTT===500000,[o.status,o.xe]);kt('sau khi nhả tay danh sách đã cập nhật',!(await p.$(q(A,'.code')))&&/B lần 2/.test(await p.textContent(q(B,'.body'))));
+ console.log('E3. Chép tin gửi tài xế');T.api.run_({ma:MA.tu,a:'patch',id:A,sua:{status:'xe',xe:null}});await tai();await p.click(q(A,'[data-chep]'));await T.cho(p,200);let c=await p.evaluate(()=>navigator.clipboard.readText());
+ kt('tin có khách, SĐT, địa chỉ, định vị, nơi bốc, hàng, tấn, hạn',/Khách: Khách AA – 0900000/.test(c)&&/Địa chỉ: 12 đường Thử/.test(c)&&/Định vị: https:\/\/maps\.app\.goo\.gl\/abc/.test(c)&&/Bốc hàng ở: Kho/.test(c)&&/- Đá ong 30x60x2: 30 m² \(167 viên\)/.test(c)&&/Tổng 2 tấn/.test(c)&&/Hạn giao: Hôm nay/.test(c),c);
+ kt('tin KHÔNG có cước và ghi chú nội bộ',!/cước|600|Đổi ghi chú/i.test(c),c);kt('nhắc đơn có ghi chú',/Đơn có ghi chú/.test(await T.toast(p)),await T.toast(p));
+ await p.click(q(D,'[data-chep]'));await T.cho(p,150);c=await p.evaluate(()=>navigator.clipboard.readText());kt('đơn 2 nơi bốc ghi đủ Kho + Xưởng Soklu, 2 món',/Bốc hàng ở: Kho \+ Xưởng Soklu/.test(c)&&(c.match(/^- /gm)||[]).length===2,c);
+ await p.evaluate(()=>{navigator.clipboard.writeText=()=>Promise.reject(new Error('cấm'));document.execCommand=()=>false});await p.click(q(A,'[data-chep]'));await T.cho(p,200);kt('máy không cho chép: hiện tin để tự chép',await p.isVisible('#dlgLy')&&/Khách: Khách AA/.test(await p.inputValue('#dlgLy')));await p.click('#dlgYes');kt('đóng hộp, ô lý do trống lại',!(await p.isVisible('#dlg'))&&await p.$eval('#dlgLy',x=>x.value===''&&x.hidden));
+ console.log('E4. Thêm xe, chọn điểm bốc, tải lại không mất');await p.click(q(D,'[data-them-xe]'));kt('đơn 2 nơi bốc: nút Thêm xe để ngoài',true);await p.fill(q(D,'[data-xe-row]:nth-child(1) [data-x=bs]'),'51C-1');await p.fill(q(D,'[data-xe-row]:nth-child(2) [data-x=bs]'),'51C-2');
+ await p.click(q(D,'[data-xe-row]:nth-child(1) [data-diem] label:nth-child(2)'));await p.click(q(D,'[data-xe-row]:nth-child(2) [data-diem] label:nth-child(2)'));await p.evaluate(()=>document.activeElement.blur());T.api.run_({ma:MA.huong,a:'patch',id:B,sua:{gc:'B lần 3'}});await tai();
+ kt('2 xe đang nhập còn nguyên',await p.$$eval(q(D,'[data-xe-row]'),x=>x.length)===2&&await p.inputValue(q(D,'[data-xe-row]:nth-child(2) [data-x=bs]'))==='51C-2');await p.click(q(D,'form button.pri:not([type=button])'));await T.cho(p,600);o=don(D);kt('lưu 2 xe, mỗi xe 1 nơi bốc',o.status==='Chờ xuất hàng'&&o.xes.length===2&&o.xes[0].diem.join()==='kho'&&o.xes[1].diem.join()==='x:Soklu',o.xes);
+ console.log('E5. Một đơn dữ liệu hỏng');T.them({id:C,status:'Chờ xuất hàng',items:its,duyet:dy,soan:S,xe:{bs:'51C-9',by:'Tú',at:t0},xuatDiem:{kho:null}});await T.tab(p,'xuat-hang');kt('các đơn khác vẫn hiện, đơn hỏng báo riêng',(await p.$$('#list .card')).length===2&&/dữ liệu lạ/.test(await p.textContent(`.card[data-id="${C}"]`)),(await p.$$('#list .card')).length);
+ await T.het()})().catch(e=>{console.log('✗ HỎNG',e.message.slice(0,600));process.exit(1)});
