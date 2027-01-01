@@ -236,8 +236,9 @@ button:not(:disabled):active,nav a:active,summary:active,.up:active,.seg label:a
             <div class="seg" id="canSeg"><label><input type="radio" name="can" value="0"><span>Hôm nay</span></label><label><input type="radio" name="can" value="1"><span>Mai</span></label><label><input type="radio" name="can" value="d"><span>Chọn ngày</span></label><label style="flex-basis:100%"><input type="radio" name="can" value="som"><span>Càng sớm càng tốt</span></label></div>
             <input type="date" id="can" hidden style="margin-top:6px" aria-label="Ngày khách cần hàng"></div>
           <div style="grid-column:1/-1" class="chiGiao dcMap"><label for="dc">Địa chỉ nhận hàng *</label><input id="dc" required></div>
-          <div style="grid-column:1/-1" class="chiGiao dcMap"><label for="map">Link Google Map địa chỉ khách</label><input id="map" inputmode="url" placeholder="https://maps.app.goo.gl/…">
-            <div class="hint">Chưa có link? <a id="mapq" href="https://www.google.com/maps" target="_blank" rel="noopener">Tìm địa chỉ trên Google Maps</a> rồi dán link vào đây.</div></div>
+          <div style="grid-column:1/-1" class="chiGiao dcMap"><label for="map">Định vị Google Map nhà khách *</label><input id="map" inputmode="url" autocomplete="off" placeholder="Dán link https://maps.app.goo.gl/…">
+            <div class="hint" id="mapOk" role="status"></div>
+            <div class="hint">Lấy link: mở vị trí khách gửi bằng Google Maps, bấm <b>Chia sẻ</b> → <b>Sao chép đường liên kết</b>, rồi dán vào đây. Khách chưa gửi thì <a id="mapq" href="https://www.google.com/maps" target="_blank" rel="noopener">tìm địa chỉ trên Google Maps</a>.</div></div>
           <div class="chiGiao"><label for="cuoc">Cước vận chuyển (đ) *</label><input id="cuoc" inputmode="numeric"></div>
           <div style="grid-column:1/-1" class="chiGiao"><label>Cước đã gồm phí hạ hàng chưa? *</label>
             <div class="seg" id="haSeg"><label><input type="radio" name="haHang" value="co" required><span>Đã gồm</span></label><label><input type="radio" name="haHang" value="chua"><span>Chưa gồm</span></label></div></div>
@@ -784,6 +785,16 @@ const saleVal=()=>{const c=document.querySelector('[name=sale]:checked');return 
 const setSale=v=>document.querySelectorAll('[name=sale]').forEach(i=>i.checked=i.value===v);
 $('#saleSeg').innerHTML=SALES.map(n=>`<label><input type="radio" name="sale" value="${esc(n)}" required><span>${esc(n)}</span></label>`).join('');
 $('#saleSeg').addEventListener('change',()=>{try{localStorage.setItem('tk-sale',saleVal())}catch(e){}});
+/* Định vị khách: nhận link Google Map (dán kèm chữ cũng được) hoặc toạ độ "10.55, 106.41". Không phải định vị thì trả về rỗng */
+function layMap(t){t=String(t||'').trim();
+  const m=/(?:https?:\/\/)?(?:maps\.app\.goo\.gl\/[\w-]{4,}|goo\.gl\/maps\/[\w-]{4,}|(?:www\.|maps\.)?google\.[a-z]{2,3}(?:\.[a-z]{2})?\/(?:maps\/?(?:[?@]|[a-z]+\/)|\?q=)[^\s<>"]+|maps\.google\.[a-z]{2,3}(?:\.[a-z]{2})?\/[^\s<>"]+)[^\s<>"]*/i.exec(t);
+  if(m)return 'https://'+m[0].replace(/^https?:\/\//i,'').replace(/[.,;)]+$/,'');
+  const c=/^\(?\s*(\d{1,2}\.\d{3,})\s*[,; ]\s*(\d{3}\.\d{3,})\s*\)?$/.exec(t);
+  return c&&+c[1]>7&&+c[1]<24&&+c[2]>101&&+c[2]<111?`https://www.google.com/maps/search/?api=1&query=${c[1]},${c[2]}`:''}
+const loiMap=t=>!String(t||'').trim()?'Chưa có định vị Google Map của khách. Dán link vào để tài xế giao đúng nhà.':/maps\.apple\.com/i.test(t)?'Đây là link bản đồ Apple. Cần link Google Map.':'Link này không phải định vị Google Map. Chép lại link từ Google Maps.';
+function veMap(){const t=$('#map').value.trim(),u=layMap(t),h=$('#mapOk');h.innerHTML=u?`✅ Đã có định vị. <a href="${esc(u)}" target="_blank" rel="noopener">Mở xem đúng nhà chưa</a>`:t?'⚠️ '+esc(loiMap(t)):'';h.hidden=!t}
+$('#map').addEventListener('input',veMap);
+$('#map').addEventListener('change',()=>{const u=layMap($('#map').value);if(u&&u!==$('#map').value){$('#map').value=u;veMap();saveDraft()}});
 const FIELDS=['kh','sdt','dc','map','cuoc','tan','gc'];
 const haVal=()=>{const x=document.querySelector('input[name=haHang]:checked');return x?x.value:''};
 const setHa=v=>document.querySelectorAll('input[name=haHang]').forEach(x=>x.checked=x.value===v);
@@ -809,13 +820,13 @@ $('#can').addEventListener('input',()=>saveDraft());
 function saveDraft(){if(cheDoHang)return veNgaySua();if(editing)return;try{const o={items,haHang:haVal(),layKho:layVal(),can:canVal()};if(toDon)o.td=toDon;if(toDon)o.sale=saleVal();FIELDS.forEach(f=>o[f]=$('#'+f).value);localStorage.setItem('tk-draft',JSON.stringify(o))}catch(e){}}
 $('#f').addEventListener('input',e=>{if(FIELDS.includes(e.target.id))saveDraft()});
 $('#haSeg').addEventListener('change',saveDraft);
-$('#laySeg').addEventListener('change',()=>{veLay();saveDraft()});
+$('#laySeg').addEventListener('change',()=>{veLay();if(toDon)tdVe();saveDraft()});
 function fillForm(o){
   tdMo(o.td);
   let sv=o.sale;if(sv==null){try{sv=localStorage.getItem('tk-sale')||''}catch(e){sv=''}}setSale(sv);
   FIELDS.forEach(f=>$('#'+f).value=o[f]==null?'':o[f]);setHa(o.haHang||'');setLay(o.layKho);setCan(o.can);delete $('#tan').dataset.tu;
   items=(o.items&&o.items.length?o.items:[blank()]).map(x=>({...blank(),...x,m2:laM2(x)?String(x.m2==null?'':x.m2):'',vien:laM2(x)?String(x.vien==null?'':x.vien):'',sl:String(x.sl==null?'':x.sl).replace('.',',')}));
-  $('#dc').dispatchEvent(new Event('input'));renderItems();tdVe();
+  $('#dc').dispatchEvent(new Event('input'));veMap();renderItems();tdVe();
 }
 // Sửa xong / huỷ sửa: trả lại đơn đang gõ dở (nếu có). Tạo xong / bấm Xoá form: làm trống
 function resetForm(){let d=null;if(editing)try{d=JSON.parse(localStorage.getItem('tk-draft')||'null')}catch(e){}
@@ -853,8 +864,9 @@ $('#f').addEventListener('submit',async e=>{
   const lay=layVal(),can=canVal();
   if(canO()==='d'&&!can){toast('Chọn ngày khách cần hàng.');return nhay('#can')}
   if(can&&can!=='som'&&can<today()){toast('Ngày khách cần hàng đã qua, chọn lại.');return nhay('#canSeg')}
+  if(!lay&&!layMap($('#map').value)){toast(loiMap($('#map').value),5000);return nhay('#map')}
   if(!lay&&!haVal()){toast('Chọn cước đã gồm phí hạ hàng hay chưa.');$('#haSeg').scrollIntoView({block:'center'});return}
-  const data={sale:saleVal(),kh:$('#kh').value.trim(),sdt:$('#sdt').value.trim(),items:its,dc:$('#dc').value.trim(),map:$('#map').value.trim(),
+  const data={sale:saleVal(),kh:$('#kh').value.trim(),sdt:$('#sdt').value.trim(),items:its,dc:$('#dc').value.trim(),map:layMap($('#map').value),
     cuoc:Number($('#cuoc').value.replace(/\D/g,''))||0,tan:num($('#tan').value),gc:$('#gc').value.trim(),haHang:haVal(),layKho:lay,can};
   if(lay)Object.assign(data,{dc:'Khách tự lấy tại kho',map:'',cuoc:0,haHang:''});
   if(!lay&&!(data.cuoc>0)){toast('Nhập cước vận chuyển (không được để trống).');return nhay('#cuoc')}
@@ -935,6 +947,7 @@ function tdDoi(r,anh){const s=(v,n)=>String(v==null||typeof v==='object'?'':v).r
   if(N.canh)ghi('can',N.canh,!N.v&&!/không ghi/.test(N.canh));
   if(lay)ghi('lay','Tờ đơn ghi khách lấy tại kho.');
   else{if(!dc)ghi('dc','Chưa có địa chỉ nhận hàng.',1);else if(!/\d|duong|thon|ap |hem|ngo |lo |kcn|khu |cong trinh|resort|khach san|chua |truong/.test(kd+' '))ghi('dc',`Nơi giao mới ghi "${dc}". Xin khách địa chỉ cụ thể hoặc định vị cho tài xế.`);
+    ghi('map','Dán link định vị Google Map nhà khách.',1);
     if(!cuoc)ghi('cuoc',anh&&r.dungTong!==true?'Web không thấy cước xe trong ảnh. Xem lại tờ đơn rồi nhập cước.':r.vc===false?'Tờ đơn ghi CHƯA gồm vận chuyển và không có cước. Nhập cước xe.':'Giá trên tờ đơn đã gồm vận chuyển, không ghi cước riêng. Nhập cước xe.',1);
     else if(anh&&r.dungTong!==true)ghi('cuoc','Cước xe web đọc chưa chắc. So lại với ảnh.');
     if(!ha)ghi('ha','Chưa rõ cước đã gồm phí hạ hàng hay chưa.',1)}
@@ -967,15 +980,16 @@ function tdDoTan(){if(!toDon)return;const x=$('#tan'),u=tdTan(items);toDon.canh=
     toDon.canh.push({o:'tan',t:`Số tấn ${x.value}: web ước theo đơn cũ (${u.uoc.map(y=>`${y.ten} khoảng ${fmt(y.kg,0)} kg/${y.dv}`).join(', ')}). Xem lại.`})}
   if(u.uoc.length&&!u.thieu.length)updTan();
   else if(u.thieu.length){x.value='';delete x.dataset.tu;delete x.dataset.uoc;toDon.canh.push({o:'tan',nang:true,t:`Nhập số tấn: web chưa biết ${u.thieu.slice(0,3).join(', ')} nặng bao nhiêu${u.t?` (phần còn lại khoảng ${tdTanVal(u.t)} tấn)`:''}.`})}}
-const TD_O={kh:'#kh',sdt:'#sdt',dc:'#dc',cuoc:'#cuoc',tan:'#tan',can:'#canSeg',ha:'#haSeg',lay:'#laySeg',sale:'#saleSeg',hang:'#items'};
+const TD_O={kh:'#kh',sdt:'#sdt',dc:'#dc',map:'#map',cuoc:'#cuoc',tan:'#tan',can:'#canSeg',ha:'#haSeg',lay:'#laySeg',sale:'#saleSeg',hang:'#items'};
 const tdHop=o=>{const x=TD_O[o]&&$(TD_O[o]);return x?o==='hang'||o==='sale'?x:x.closest('.grid>div')||x.parentNode:null};
+const tdCan=c=>!c.ok&&!(layVal()&&/^(dc|map|cuoc|ha)$/.test(c.o));
 function tdVe(tien){const el=$('#toDon');[].forEach.call(document.querySelectorAll('#f .tdX'),x=>x.classList.remove('tdX'));
   if(tien){el.hidden=false;el.className='toDon';el.innerHTML=`<b>📷 ${esc(tien.t)}…</b><div class="tdBar"><i style="width:${Math.round(tien.p*100)}%"></i></div><p>Ảnh được đọc ngay trên máy bạn, không gửi đi đâu.</p>`;return}
   if(!toDon||editing){el.hidden=true;el.innerHTML='';return}
-  const con=toDon.canh.filter(c=>!c.ok),nang=con.filter(c=>c.nang);con.forEach(c=>{const h=tdHop(c.o);if(h)h.classList.add('tdX')});
+  const con=toDon.canh.filter(tdCan),nang=con.filter(c=>c.nang);con.forEach(c=>{const h=tdHop(c.o);if(h)h.classList.add('tdX')});
   el.hidden=false;el.className='toDon'+(con.length?' can':'');
   el.innerHTML=`<b>${con.length?`✅ Đã điền sẵn. Còn ${con.length} chỗ cần xem (ô viền vàng)`:'✅ Đã điền sẵn, mọi ô đã có'}</b>
-    ${toDon.canh.length?`<ul>${toDon.canh.map((c,i)=>`<li${c.ok?' class="ok"':''}><button type="button" data-td-toi="${i}">${c.ok?'✓':c.nang?'✏️':'⚠️'} ${esc(c.t)}</button></li>`).join('')}</ul>`:''}
+    ${toDon.canh.length?`<ul>${toDon.canh.map((c,i)=>`<li${!tdCan(c)?' class="ok"':''}><button type="button" data-td-toi="${i}">${!tdCan(c)?'✓':c.nang?'✏️':'⚠️'} ${esc(c.t)}</button></li>`).join('')}</ul>`:''}
     ${tdAnhGoc?`<button type="button" class="tdAnh" data-td-anh aria-label="Phóng to ảnh tờ đơn"><img alt="Ảnh tờ đơn để so lại"></button>`:''}
     <div class="tdNut"><button type="button" class="pri" data-td-gui>${nang.length?`Điền nốt ${nang.length} ô`:'Kiểm tra lại & gửi'}</button><button type="button" class="link" data-td-bo>Bỏ, nhập tay</button></div>`;
   const im=el.querySelector('img');if(im)im.src=tdAnhGoc}
@@ -983,14 +997,14 @@ const tdToi=c=>{const h=tdHop(c.o);if(h){h.scrollIntoView({block:'center'});cons
 $('#toDon').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!toDon)return;const D=b.dataset;
   if(D.tdToi!=null)return tdToi(toDon.canh[+D.tdToi]);
   if('tdAnh' in D){b.classList.toggle('to');return}
-  if('tdGui' in D){const c=toDon.canh.find(x=>x.nang&&!x.ok);return c?tdToi(c):$('#sub').click()}
+  if('tdGui' in D){const c=toDon.canh.find(x=>x.nang&&tdCan(x));return c?tdToi(c):$('#sub').click()}
   if('tdBo' in D&&await ask('Xoá những gì web vừa điền để nhập tay?'))resetForm()});
 // Sale đụng vào ô nào thì ô đó coi như đã xem. Ô để trống thì vẫn còn thiếu
 $('#f').addEventListener('input',e=>{if(!toDon)return;if(e.target.id==='tan')delete e.target.dataset.uoc;
   if($('#tan').dataset.uoc==='1'&&e.target.closest('#items')){const u=tdTan(items);if(u.t&&!u.thieu.length)$('#tan').value=tdTanVal(u.t)}
   tdXem(e.target)});
 $('#f').addEventListener('change',e=>{if(toDon)tdXem(e.target)});
-function tdXem(x){let doi=false;toDon.canh.forEach(c=>{const h=tdHop(c.o);if(c.ok||!h||!h.contains(x))return;if(c.nang&&!/radio|checkbox/.test(x.type)&&!x.value.trim())return;c.ok=true;doi=true});if(doi){const y=x;tdVe();if(document.activeElement!==y&&/text|tel|^$/.test(y.type||''))y.focus();saveDraft()}}
+function tdXem(x){let doi=false;toDon.canh.forEach(c=>{const h=tdHop(c.o);if(c.ok||!h||!h.contains(x))return;if(c.nang&&!/radio|checkbox/.test(x.type)&&!x.value.trim()||c.o==='map'&&!layMap(x.value))return;c.ok=true;doi=true});if(doi){const y=x;tdVe();if(document.activeElement!==y&&/text|tel|^$/.test(y.type||''))y.focus();saveDraft()}}
 /* Nhận từ link: …trien-khai.html#nhan=<dữ liệu>. Đọc xong xoá khỏi thanh địa chỉ ngay */
 function tdHash(){const m=/^#nhan=([\w-]{8,40000})$/.exec(location.hash);if(!m)return;
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
@@ -1016,7 +1030,6 @@ document.addEventListener('paste',e=>{const c=e.clipboardData;if(!c||view!=='tao
 /* ---------- Kiểm tra lại đơn rồi gửi duyệt luôn, hoặc để ở 1b ---------- */
 function moXemLai(d){duLieu=d;const lay=d.layKho,thieu=[];
   if(!d.can)thieu.push('Chưa chọn <b>ngày khách cần hàng</b>.');
-  if(!lay&&!safeUrl(d.map))thieu.push('Chưa có <b>link Google Map</b>, tài xế sẽ tìm theo địa chỉ chữ.');
   $('#xlNd').innerHTML=`<div><div class="code">${esc(d.kh)} · ${esc(d.sdt)}</div><div class="when">Sale ${esc(d.sale)}</div></div>${hangHtml({items:d.items.map(it=>Object.assign({},it,{noi:'',xuong:''}))})}
     <div class="nhanh">${d.can?`<div>📅 Khách cần: <b>${esc(canTxt(d))}</b></div>`:''}${lay?'<div>🏬 <b>Khách tự lấy tại kho</b></div>':`<div>📍 ${esc(d.dc)}${safeUrl(d.map)?` <a href="${esc(safeUrl(d.map))}" target="_blank" rel="noopener">Mở bản đồ</a>`:''}</div>`}${tanCuoc(d)}</div>
     ${d.gc?`<div class="gcn">📝 ${esc(d.gc)}</div>`:''}${thieu.length?`<div class="xlThieu">⚠️ ${thieu.join('<br>⚠️ ')}</div>`:''}`;
@@ -1800,7 +1813,7 @@ $('#list').addEventListener('click',async e=>{
   try{
     if(b.dataset.soan)await lam('soan',id,{k:b.dataset.soan},nhieu);
     else if('thu' in b.dataset){if(o.status!==THU)return;b.disabled=true;await api('patch',id,{status:'xong',thu:{by:myName(),at:Date.now()}});bao('thu',id);toast(`💰 Đơn ${id} đã thu đủ tiền → Hoàn tất`)}
-    else if('gui' in b.dataset){if(o.status!==NHAP)return;b.disabled=true;await api('patch',id,{status:'duyet',gui:{by:myName(),at:Date.now()}});bao('moi',id);if(vuaTao===id)vuaTao='';vuaGui=id;toast('🚀 Đã gửi đơn '+id+' cho Trưởng phòng duyệt')}
+    else if('gui' in b.dataset){if(o.status!==NHAP)return;if(!layKho(o)&&!layMap(o.map)){moSua(o);toast('Đơn này chưa có định vị Google Map. Dán link vào rồi gửi nhé.',6000);return nhay('#map')}b.disabled=true;await api('patch',id,{status:'duyet',gui:{by:myName(),at:Date.now()}});bao('moi',id);if(vuaTao===id)vuaTao='';vuaGui=id;toast('🚀 Đã gửi đơn '+id+' cho Trưởng phòng duyệt')}
     else if(b.dataset.doiNgay){const box=b.closest('details'),d=box.querySelector('[data-nd]').value,ly=box.querySelector('[data-ly]').value.trim();
       if(!d)return toast('Chọn ngày mới.');await lam('doiNgay',id,{k:b.dataset.doiNgay,d,ly},true)}
     else if('tach' in b.dataset){const c1=soTien(b.closest('details').querySelector('[data-cuoc-d1]').value),L=diemDs(o),done=L.filter(k=>xongDiem(o,k)),con=L.filter(k=>!xongDiem(o,k)),k=LAM.tach(o,{c1});
@@ -1921,7 +1934,7 @@ view=VIEWS[v0]?v0:'tao-don';
 (function(){let m='';try{m=localStorage.getItem('tk-ma')||''}catch(e){}if(!m||!dangNhap(m,false)){go(v0);$('#login').hidden=false;setTimeout(()=>$('#ma').focus(),100)}})();
 tdHash();load();setInterval(()=>{if(!document.hidden)load()},30000);
 /* ---------- Tự cập nhật bản web mới: điện thoại hay giữ bản cũ trong bộ nhớ ---------- */
-const BAN='2027-01-01d';
+const BAN='2027-01-01e';
 try{const e=document.getElementById('tgst');if(e)e.title='Bản web '+BAN;const v=document.createElement('div');v.textContent='Bản web: '+BAN;e&&e.parentNode&&e.parentNode.insertBefore(v,e.nextSibling)}catch(e){}
 function kiemBan(){if(/^file:/.test(location.protocol))return;
   fetch('trien-khai-ver.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===BAN||!/^[\w.-]{4,30}$/.test(v))return;

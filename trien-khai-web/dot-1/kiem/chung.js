@@ -3,6 +3,7 @@ const MA=JSON.parse(process.env.TK_MA||'{}'); // mã truy cập KHÔNG để tro
 process.env.GS=process.env.GS||require('path').join(__dirname,'../../Code.gs');
 const {chromium}=require('playwright');const M=require('./gsmock');
 const G={'-1':'TP','-2':'KHO','-3':'XE','-4':'SALE'};
+const dienMap=p=>{const f=p.fill.bind(p);p.fill=async(s,v,...r)=>{const k=await f(s,v,...r);if(s==='#dc'&&v&&await p.isVisible('#map')&&!await p.inputValue('#map'))await f('#map','https://maps.app.goo.gl/ThuNghiem1');return k};return p};
 module.exports=async function(opt){opt=Object.assign({cong:8769},opt);opt.cong=process.env['CONG_'+opt.cong]||opt.cong;const tgLog=[];const ym=(d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))(new Date());
   const d0=new Date();d0.setDate(0);const truoc=d0.getFullYear()+'-'+String(d0.getMonth()+1).padStart(2,'0');
   const {api,book}=M({[truoc]:[['h']],[ym]:[['h']]},tgLog);const b=await chromium.launch();let seen=0,dung=0,sai=0,mat=false,tre=0;
@@ -13,7 +14,7 @@ module.exports=async function(opt){opt=Object.assign({cong:8769},opt);opt.cong=p
   T.mo=async(ma,o)=>{o=Object.assign({W:390,H:844},o);const ctx=await b.newContext(Object.assign({viewport:{width:o.W,height:o.H}},o.cham?{hasTouch:true,isMobile:true}:{},o.quyen?{permissions:o.quyen}:{}));
     await ctx.route('https://script.google.com/**',async r=>{if(mat)return r.abort();const q=JSON.parse(r.request().postData());T.goi.push(q.a);if(tre)await new Promise(x=>setTimeout(x,tre));let j;try{j=api.run_(q)}catch(e){j={loi:e.message}}if(T.dut&&q.a===T.dut){T.dut='';return r.abort()}if(T.sau)await new Promise(x=>setTimeout(x,T.sau));T.nhatKy.push([Date.now(),ma,q.a,q.id||'']);r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(j)}).catch(()=>{})});
     await ctx.route('https://fonts.g*/**',r=>r.abort());
-    const p=await ctx.newPage();p.setDefaultTimeout(6000);p.on('pageerror',e=>T.loi.push(ma+': '+e.message));await p.goto(`http://localhost:${opt.cong}/index.html`);await p.waitForTimeout(150);await p.fill('#ma',ma);await p.waitForTimeout(500);return p};
+    const p=dienMap(await ctx.newPage());p.setDefaultTimeout(6000);p.on('pageerror',e=>T.loi.push(ma+': '+e.message));await p.goto(`http://localhost:${opt.cong}/index.html`);await p.waitForTimeout(150);await p.fill('#ma',ma);await p.waitForTimeout(500);return p};
   T.don=id=>{for(const k of Object.keys(book))for(const r of book[k].rows.slice(1))if(r[24]){const o=JSON.parse(r[24]);if(o.id===id)return o}return null};
   T.hang=id=>{for(const k of Object.keys(book))for(const r of book[k].rows.slice(1))if(r[0]===id)return r;return null};
   T.them=o=>{const don=Object.assign({createdAt:Date.now()-5*3600e3,createdBy:o.sale||'Hương',sale:'Hương',kh:'Khách '+o.id.slice(-2),sdt:'0900000'+String(100+book[ym].rows.length),dc:'Số '+book[ym].rows.length+' đường Thử',map:'',cuoc:600000,tan:2,gc:'',haHang:'co',layKho:false},o);const r=api.run_({ma:MA.tu,a:'save',don});if(r.loi)throw new Error(r.loi);return don};

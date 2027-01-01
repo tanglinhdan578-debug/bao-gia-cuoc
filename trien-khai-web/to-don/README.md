@@ -26,6 +26,8 @@ Web chỉ điền sẵn. Chỗ chưa chắc thì viền vàng, sale xem lại r�
 | `kiem/` | bài kiểm; cần biến `TK_MA` như ở `dot-1/kiem` |
 | `xem-thu/` | dựng bản xem thử (máy chủ giả, khách bịa, bỏ dấu, chữ ký, QR, số tài khoản) |
 
+`va/va_map.py`: định vị Google Map bắt buộc (bản 2027-01-01e, bài kiểm `kiem/n_map.js`).
+
 Các bản vá ghi theo trang 2027-01-01c; trang đang dùng đã có sẵn, chỉ giữ lại để tra cứu.
 
 ## Khi sửa `docanh.js`
