@@ -35,3 +35,5 @@ Các bản vá ghi theo trang 2027-01-01c; trang đang dùng đã có sẵn, ch�
 1. Chép bản mới vào `doc-anh/docanh.js` ở gốc kho mã.
 2. `kiem/sinh.js` tạo ảnh tờ đơn mẫu, `kiem/chup.js` chụp màn hình thật của trang Tạo đơn ở 9 cỡ máy (ảnh có dấu và mã QR nên **không** cất vào kho mã).
 3. `kiem/cham.js`, `kiem/chamchup.js` chấm điểm. Cột "SAI KHÔNG BÁO" phải bằng 0: số nào đọc sai thì trang phải nhắc.
+
+`va/va_nhanh.py`, `va/va_loi.py`: trang Tạo đơn mở nhanh, tự ghi lỗi (bản 2027-01-01f, cầu nối 13). Bài kiểm: `kiem/n_loi.js`, `kiem/so_to_don.js`, `kiem/do_toc_do.js`.

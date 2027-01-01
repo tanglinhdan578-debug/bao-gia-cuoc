@@ -2,6 +2,12 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
+<script>/* Nhớ lỗi trong máy để trang Triển khai gửi về cho người làm web. Không ghi dữ liệu khách */
+window.ghiLoi=function(m,d){try{m=String(m||'').replace(/\d(?:[ .]?\d){8,}/g,'…').slice(0,300);if(!m||/ResizeObserver|^Script error/.test(m))return;
+var K='tk-loi',n=new Date().toDateString(),t=(location.pathname.split('/').pop()||'index.html')+(d?' @'+d:''),L=JSON.parse(localStorage.getItem(K)||'[]').filter(function(x){return x&&(x.n===n||!x.g)}).slice(-25),c=L.filter(function(x){return x.m===m&&x.t===t&&x.n===n})[0];
+if(c)c.s++;else L.push({m:m,t:t,n:n,s:1,at:Date.now()});localStorage.setItem(K,JSON.stringify(L))}catch(x){}};
+addEventListener('error',function(e){if(e.message)ghiLoi(e.message,(e.lineno||0)+':'+(e.colno||0))});
+addEventListener('unhandledrejection',function(e){var x=e.reason;if(x&&x.name==='AbortError')return;ghiLoi('Ngầm: '+(x&&x.message||x))});</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quản lý triển khai đơn hàng</title>
 <meta name="description" content="Bảng quản lý triển khai đơn hàng đá theo 4 bước: sale chọn tên mình và tạo đơn, trưởng phòng duyệt nơi bốc và hạn hoàn thành, kho hoặc xưởng xác nhận soạn hàng, điều phối nhập biển số xe. Tự tính số viên từ quy cách và số m2. Giống một bảng kanban theo dõi đơn hàng.">
@@ -327,10 +333,15 @@ function call(body,giuMay){const p0=phien,bd=Date.now(),doc=body.a==='list',ac=d
     if(doc&&t===chuCu&&phien===p0){docBd=bd;if(veLuc!==mocNgay())renderList();return} // y hệt lần trước: khỏi đọc lại, khỏi vẽ lại (trừ khi vừa qua ngày mới)
     let j;try{j=JSON.parse(t)}catch(e){throw new Error('Máy chủ Google đang chậm')}
     if(j.loi)throw new Error(j.loi);if(doc&&phien!==p0)return;if(!doc)phien++;
-    chuCu=t;docBd=bd;cuBan=!(j.v>=3);googleLuuAnh=!!j.luuAnh;
+    chuCu=t;docBd=bd;cuBan=!(j.v>=3);googleLuuAnh=!!j.luuAnh;if(doc&&j.loiWeb)setTimeout(guiLoi,3000);if(doc&&Date.now()-bd>12000)ghiLoi('Google trả danh sách chậm trên 12 giây');
     if(!!j.tg!==SV){SV=!!j.tg;try{localStorage.setItem('tk-sv',SV?'1':'')}catch(e){}ghiTgst()}
     gocDs=j.ds||[];soatLai();orders=phu(gocDs);if(!cacheHen)cacheHen=setTimeout(catCache,400);pending=false;renderList();if(hop.length)luuHop();
     if(body.a!=='patch')setTimeout(guiCho,0);setTimeout(nhacThu,1500)})}
+// Gửi các lỗi máy này đã nhớ về trang "Lỗi web" (chạy ngầm, hỏng thì để lần sau, không báo gì cho người dùng)
+let dangLoi=false;
+function guiLoi(){if(dangLoi||!MA||document.hidden||hop.length||hang.length)return;let L;try{L=JSON.parse(localStorage.getItem('tk-loi')||'[]')}catch(e){return}
+  const M=L.filter(x=>x&&!x.g);if(!M.length)return;dangLoi=true;
+  cauNoi({a:'loi',ds:M.map(x=>[x.at,x.t,x.m,x.s]),ai:USER.ten,ban:BAN,may:(navigator.userAgent.match(/\(([^)]*)\)/)||[])[1]||''}).then(()=>{const X=JSON.parse(localStorage.getItem('tk-loi')||'[]');X.forEach(x=>{if(M.some(y=>y.m===x.m&&y.t===x.t&&y.n===x.n))x.g=1});localStorage.setItem('tk-loi',JSON.stringify(X))}).catch(()=>{}).then(()=>{setTimeout(()=>{dangLoi=false},60e3)})}
 // Gọi thẳng, chờ Google trả lời (dùng cho tải danh sách, xoá đơn, chuyển tháng)
 function apiCham(fn,a,b){
   if(fn!=='list'&&chiXemQ())return Promise.reject(new Error('Mã này chỉ để xem, không sửa được đơn'));
@@ -435,10 +446,10 @@ async function luuHop(){if(hopChay||!MA||!ready)return;hopChay=true;clearTimeout
       if(k&&(DO_LAI.test(e.lam)||DO_NGAN.test(e.lam))){const y=gocDs.find(x=>cuaDon(x,e.id));if(y){soat.push({id:e.id,lam:e.lam,t:e.t,dau:dauDon(y),luc:Date.now(),lan:e.lan||0,bao:(e.daBao||[]).concat(k.bao.map(x=>x[0]))});setTimeout(load,7000)}}
       xongViec(e,k)}
     catch(err){const m=err&&err.message||String(err);
-      if(loiTam(m)){hoan();break}
+      if(loiTam(m)){if(e.loi===4)ghiLoi('Lưu đơn thử 5 lần chưa được: '+m);hoan();break}
       if(e.a==='del'&&/^Không tìm thấy đơn/.test(m)){xongViec(e);continue}
       const o=gocDs.find(x=>x.goc===e.id);if(o&&!e.doi){e.doi=1;e.id=o.id;continue} // đơn vừa chuyển sang tháng mới
-      if(!e.le)boNhom[e.g]=1;hop=hop.filter(x=>x!==e);hopTg=hopTg.filter(x=>!cung(x)||x.gui);catHop();veLai();baoVuong('⚠️ CHƯA LƯU được thao tác đơn '+(e.id||e.don.id)+': '+m+'. Xem lại đơn rồi làm lại.',9000)}}
+      if(!e.le)boNhom[e.g]=1;hop=hop.filter(x=>x!==e);hopTg=hopTg.filter(x=>!cung(x)||x.gui);catHop();veLai();ghiLoi('CHƯA LƯU đơn '+(e.id||e.don.id)+': '+m);baoVuong('⚠️ CHƯA LƯU được thao tác đơn '+(e.id||e.don.id)+': '+m+'. Xem lại đơn rồi làm lại.',9000)}}
   hopChay=false;veHang()}
 // Tin Telegram: gửi song song với việc lưu đơn đó (e.chay: đã kiểm tra xong, đang lưu); đơn mới / việc phải tính lại thì chờ lưu xong đã. Không tự gửi lại khi không chắc, để nhóm không bị 2 tin
 const tinCho=x=>x.nghi||hop.some(e=>e.loi||!e.lam&&!e.chay&&cungTin(e,x)||e.a==='save'&&e.don.id===x.b.id||e.ca&&e.g===x.g||e.lam&&!e.tgDi&&e.s<x.s&&(e.id===x.b.id||String(x.b.id).indexOf(e.id+'-D')===0));
@@ -943,7 +954,7 @@ async function tdDocAnh(f){if(!f)return;const o=$('#anhDonO');o.hidden=true;
     DOC_ANH.danhMuc(SP);if(!DOC_ANH.daHoc){DOC_ANH.daHoc=1;DOC_ANH.tuDien(orders.map(o=>(o.kh||'')+' '+(o.dc||'')))}const k=await DOC_ANH.doc(f,(t,p)=>tdVe({t,p}));tdVe();k.don.tuAnh=1;
     if(!k.don.items.length&&!k.don.kh)toast('Ảnh này không giống tờ "Đơn đặt hàng" nên web không đọc được. Bạn chọn ảnh khác hoặc nhập tay.',7000);
     else{await tdDien(k.don,k.anh);return k}}
-  catch(err){tdVe();toast('Chưa đọc được ảnh: '+(err&&err.message||err),6000)}
+  catch(err){tdVe();ghiLoi('Đọc ảnh đơn: '+(err&&err.message||err));toast('Chưa đọc được ảnh: '+(err&&err.message||err),6000)}
   finally{o.hidden=false}}
 $('#anhDon').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';tdDocAnh(f)});
 // Máy tính: chụp màn hình xong (Win + Shift + S) thì bấm Ctrl + V ngay ở form
@@ -1671,7 +1682,7 @@ async function guiJob(j){
 async function chayHang(){if(hangChay)return;hangChay=true;clearTimeout(hangHen);let j;
   while(j=hang.find(x=>x.tt==='cho')){j.tt='gui';veHang();
     try{await guiJob(j);try{await api('list')}catch(e){}boHang(j);toast(`✅ Đã gửi xong ${j.n} ảnh của đơn ${j.id}`)}
-    catch(err){if(err.bo){boHang(j);toast(err.message+' – bỏ ảnh đang chờ.')}else{j.tt='loi';veHang()}}
+    catch(err){if(err.bo){boHang(j);toast(err.message+' – bỏ ảnh đang chờ.')}else{ghiLoi('Gửi ảnh hỏng: '+(err&&err.message||err));j.tt='loi';veHang()}}
     renderList()}
   hangChay=false;if(hang.some(x=>x.tt==='loi'))hangHen=setTimeout(thuLaiAnh,20000)}
 function thuLaiAnh(){hang.forEach(j=>{if(j.tt==='loi')j.tt='cho'});if(ready)chayHang()}
@@ -1828,7 +1839,7 @@ view=VIEWS[v0]?v0:'tao-don';
 (function(){let m='';try{m=localStorage.getItem('tk-ma')||''}catch(e){}if(!m||!dangNhap(m,false)){go(v0);$('#login').hidden=false;setTimeout(()=>$('#ma').focus(),100)}})();
 tdHash();load();setInterval(()=>{if(!document.hidden)load()},30000);
 /* ---------- Tự cập nhật bản web mới: điện thoại hay giữ bản cũ trong bộ nhớ ---------- */
-const BAN='2027-01-01e';
+const BAN='2027-01-01f';
 try{const e=document.getElementById('tgst');if(e)e.title='Bản web '+BAN;const v=document.createElement('div');v.textContent='Bản web: '+BAN;e&&e.parentNode&&e.parentNode.insertBefore(v,e.nextSibling)}catch(e){}
 function kiemBan(){if(/^file:/.test(location.protocol))return;
   fetch('trien-khai-ver.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===BAN||!/^[\w.-]{4,30}$/.test(v))return;

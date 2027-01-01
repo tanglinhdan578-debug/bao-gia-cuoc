@@ -2,6 +2,12 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
+<script>/* Nhớ lỗi trong máy để trang Triển khai gửi về cho người làm web. Không ghi dữ liệu khách */
+window.ghiLoi=function(m,d){try{m=String(m||'').replace(/\d(?:[ .]?\d){8,}/g,'…').slice(0,300);if(!m||/ResizeObserver|^Script error/.test(m))return;
+var K='tk-loi',n=new Date().toDateString(),t=(location.pathname.split('/').pop()||'index.html')+(d?' @'+d:''),L=JSON.parse(localStorage.getItem(K)||'[]').filter(function(x){return x&&(x.n===n||!x.g)}).slice(-25),c=L.filter(function(x){return x.m===m&&x.t===t&&x.n===n})[0];
+if(c)c.s++;else L.push({m:m,t:t,n:n,s:1,at:Date.now()});localStorage.setItem(K,JSON.stringify(L))}catch(x){}};
+addEventListener('error',function(e){if(e.message)ghiLoi(e.message,(e.lineno||0)+':'+(e.colno||0))});
+addEventListener('unhandledrejection',function(e){var x=e.reason;if(x&&x.name==='AbortError')return;ghiLoi('Ngầm: '+(x&&x.message||x))});</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Happy Stone · Báo giá cước xe</title>
 <meta name="claude:search" content="Công cụ báo giá cước xe tải chở đá kèm tra cứu tồn kho. Nhập số tấn và km để ra cước, hoặc chuyển sang tab Tồn kho để xem từng loại đá và quy cách còn bao nhiêu, gợi ý loại thay thế khi hết hàng và đưa số tấn sang báo giá. Nền trắng, ô giá màu xanh bạc hà.">
